@@ -280,7 +280,7 @@ const Home: React.FC = () => {
                 {/* Footer */}
                 <footer className="pt-20 border-t border-gray-100 dark:border-white/5 flex flex-col md:flex-row justify-between items-end gap-10 text-gray-300 dark:text-white/10 pb-10">
                     <div className="text-[9px] font-bold tracking-[0.2em] uppercase">
-                        ESTÚDIO ELITE V2.4.0 • SISTEMA ATIVO
+                        RUNA STUDIO V2.4.0 • SISTEMA ATIVO
                     </div>
                 </footer>
             </div>

@@ -94,7 +94,7 @@ const Profile: React.FC = () => {
                 </div>
                 <h1 className="serif text-4xl sm:text-6xl italic font-light tracking-tighter text-black dark:text-white leading-tight">Perfil de Usuário.</h1>
                 <p className="text-[11px] font-bold text-gray-400 dark:text-white/40 uppercase tracking-[0.3em] max-w-2xl leading-relaxed">
-                   SUAS INFORMAÇÕES DE ACESSO, DADOS CADASTRAIS E ASSINATURA NO SISTEMA ARQUITETURA EDITORIAL.
+                   SUAS INFORMAÇÕES DE ACESSO, DADOS CADASTRAIS E ASSINATURA NA PLATAFORMA RUNA.
                 </p>
             </header>
 

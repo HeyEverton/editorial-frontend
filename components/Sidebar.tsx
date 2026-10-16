@@ -108,13 +108,13 @@ const Sidebar: React.FC<SidebarProps> = ({
       <div className="p-8 pb-12 flex items-center justify-between overflow-hidden">
         {!isCollapsed && (
           <div className="animate-in fade-in duration-300">
-            <h1 className="serif text-xl font-bold italic leading-tight tracking-tight">Arquitetura Editorial</h1>
-            <p className="text-[8px] font-bold text-gray-400 tracking-[0.4em] uppercase">THE DIGITAL CURATOR</p>
+            <h1 className="serif text-2xl font-bold tracking-[0.2em] leading-tight">RUNA</h1>
+            <p className="text-[8px] font-bold text-gray-400 tracking-[0.35em] uppercase mt-1">ARQUITETURA EDITORIAL</p>
           </div>
         )}
         {isCollapsed && (
              <div className="flex justify-center w-full animate-in fade-in duration-300">
-                <span className="serif text-2xl font-black italic">A</span>
+                <span className="serif text-2xl font-black italic">R</span>
              </div>
         )}
         {onCloseMobile && (

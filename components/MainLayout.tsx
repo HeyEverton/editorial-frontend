@@ -84,7 +84,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
               </button>
-              <h1 className="serif text-base font-bold italic tracking-tight">Arquitetura Editorial</h1>
+              <h1 className="serif text-base font-bold tracking-[0.2em]">RUNA</h1>
             </div>
 
             <div className="ml-auto flex items-center gap-4">

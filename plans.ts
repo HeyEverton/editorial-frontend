@@ -73,7 +73,7 @@ export const PLANS: Plan[] = [
     equivalentMensalAnual: "R$ 207/mês · Economia de R$ 1.074/ano",
     items: [
       "Tudo do Plano Elite",
-      "Modo White-Label (sem marca Studio OS)",
+      "Modo White-Label (sem marca Runa)",
       "Suporte VIP via WhatsApp",
       "Presets Exclusivos e Customizados",
       "Mentoria Trimestral em Grupo",

@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════════
    SISTEMA DE DESIGN E PADRONIZAÇÃO DE TEMA (THEME DESIGN TOKENS)
-   Elite Editorial Architect
+   Runa — Arquitetura Editorial
 ════════════════════════════════════════════════════════════════════ */
 
 export const theme = {

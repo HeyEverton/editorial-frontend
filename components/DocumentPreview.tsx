@@ -428,7 +428,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
 
                 <div className="flex flex-col items-end pl-8 border-l border-gray-200/30">
                     <div className={`text-[8px] font-bold uppercase tracking-[0.6em] opacity-80 mb-2`}>
-                        {settings.companyName || 'STUDIO OS'}
+                        {settings.companyName || 'RUNA'}
                     </div>
                 </div>
               </div>

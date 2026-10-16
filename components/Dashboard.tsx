@@ -50,7 +50,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                         Bem-vindo, <strong>{user?.nome || user?.email}</strong>!
                     </p>
                     <p style={styles.info}>
-                        Você está autenticado no sistema Editorial Architect.
+                        Você está autenticado no sistema Runa.
                     </p>
                     <p style={styles.email}>
                         Email: {user?.email}

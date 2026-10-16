@@ -430,8 +430,8 @@ const Checkout: React.FC = () => {
             className="flex items-center gap-2 cursor-pointer"
             onClick={() => navigate("/")}
           >
-            <span className="font-serif text-xl font-bold tracking-widest text-black">
-              AE·STUDIO
+            <span className="font-serif text-xl font-bold tracking-[0.2em] text-black">
+              RUNA
             </span>
           </div>
           <div className="flex gap-8 text-[10px] font-bold tracking-widest text-gray-400">
@@ -534,7 +534,7 @@ const Checkout: React.FC = () => {
 
             <div className="w-full h-px bg-gray-100 mb-4" />
             <p className="text-[9px] font-bold tracking-[0.2em] text-gray-400 uppercase">
-              ARQUITETURA EDITORIAL · ACESSO LIBERADO AUTOMATICAMENTE
+              RUNA · ACESSO LIBERADO AUTOMATICAMENTE
             </p>
           </div>
         </main>
@@ -552,8 +552,8 @@ const Checkout: React.FC = () => {
           className="flex items-center gap-2 cursor-pointer"
           onClick={() => navigate("/")}
         >
-          <span className="font-serif text-xl font-bold tracking-widest text-black">
-            AE·STUDIO
+          <span className="font-serif text-xl font-bold tracking-[0.2em] text-black">
+            RUNA
           </span>
         </div>
 
@@ -601,7 +601,7 @@ const Checkout: React.FC = () => {
           <div>
             <h1 className="font-serif text-4xl lg:text-5xl mb-3 text-black">Checkout</h1>
             <p className="text-gray-600 text-sm">
-              Conclua sua assinatura do Arquitetura Editorial.
+              Conclua sua assinatura na Runa.
             </p>
           </div>
 
@@ -949,8 +949,8 @@ const Checkout: React.FC = () => {
                       <div className="absolute top-0 right-0 w-32 h-32 bg-white opacity-[0.03] rounded-full blur-2xl translate-x-10 -translate-y-10" />
 
                       <div className="flex justify-between items-start relative z-10">
-                        <span className="font-serif text-xl tracking-wider text-white">
-                          AE·Studio
+                        <span className="font-serif text-xl tracking-[0.2em] text-white">
+                          RUNA
                         </span>
                         <Wifi size={20} className="rotate-90 opacity-60 text-white" />
                       </div>
@@ -1122,7 +1122,7 @@ const Checkout: React.FC = () => {
 
       <footer className="py-8 px-12 mt-auto flex justify-between items-center bg-[#fafafa]">
         <p className="text-[9px] font-bold tracking-[0.1em] text-black uppercase">
-          © 2026 ARQUITETURA EDITORIAL. Todos os direitos reservados.
+          © 2026 RUNA. Todos os direitos reservados.
         </p>
         <div className="flex gap-6 text-[9px] font-bold tracking-[0.1em] text-gray-400 uppercase">
           <button className="hover:text-black transition-colors">Termos de Serviço</button>

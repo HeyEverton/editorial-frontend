@@ -92,7 +92,7 @@ const Label = ({ children, invert = false }) => (
   </div>
 );
 
-const CTABtn = ({ children = "Acessar o Estúdio Elite", invert = false, large = false }) => {
+const CTABtn = ({ children = "Acessar o Estúdio Runa", invert = false, large = false }) => {
   const [h, sH] = useState(false);
   const navigate = useNavigate();
   return (
@@ -132,11 +132,14 @@ const Navbar = () => {
       borderBottom: sc ? `1px solid ${T.border}` : "none",
       transition: "all 0.4s ease",
     }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <div style={{ width: 26, height: 26, border: `1.5px solid ${T.black}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div style={{ width: 10, height: 10, background: T.black }} />
         </div>
-        <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 17, fontWeight: 700, letterSpacing: 1.5, color: T.black }}>AE·Studio</span>
+        <div style={{ display: "flex", flexDirection: "column", lineHeight: 1 }}>
+          <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, letterSpacing: 4, color: T.black }}>RUNA</span>
+          <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 7, fontWeight: 500, letterSpacing: 2, textTransform: "uppercase", color: T.faint, marginTop: 3 }}>Arquitetura Editorial</span>
+        </div>
       </div>
       <div style={{ display: "flex", gap: 40 }}>
         {[
@@ -182,7 +185,7 @@ const VideoModal = ({ open, onClose }) => {
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div onClick={onClose} role="dialog" aria-modal="true" aria-label="Como funciona o Estúdio Elite" style={{
+    <div onClick={onClose} role="dialog" aria-modal="true" aria-label="Como funciona o Estúdio Runa" style={{
       position: "fixed", inset: 0, zIndex: 500, background: "rgba(0,0,0,0.88)", backdropFilter: "blur(8px)",
       display: "flex", alignItems: "center", justifyContent: "center", padding: 24,
     }}>
@@ -218,7 +221,7 @@ const Hero = () => {
 
       <div style={{ ...a(0.1), display: "flex", alignItems: "center", gap: 14, marginBottom: 44 }}>
         <span style={{ display: "block", width: 36, height: 1, background: "rgba(0,0,0,0.15)" }} />
-        <span style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 9, letterSpacing: 4, textTransform: "uppercase", color: T.muted }}>Estúdio Elite V16 — Ferramenta de Elite</span>
+        <span style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 9, letterSpacing: 4, textTransform: "uppercase", color: T.muted }}>Runa Studio — Arquitetura Editorial de Elite</span>
         <span style={{ display: "block", width: 36, height: 1, background: "rgba(0,0,0,0.15)" }} />
       </div>
 
@@ -229,8 +232,8 @@ const Hero = () => {
         bruta em design irrefutável.
       </h1>
 
-      <p style={{ ...a(0.44), fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 16, lineHeight: 1.9, color: T.muted, maxWidth: 520, marginBottom: 60 }}>
-        O Estúdio Elite para estrategistas que não aceitam o básico. Da <strong style={{ fontWeight: 500, color: T.black }}>engenharia de prompt</strong> à <strong style={{ fontWeight: 500, color: T.black }}>exportação A3</strong> em minutos.
+      <p style={{ ...a(0.44), fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 16, lineHeight: 1.9, color: T.muted, maxWidth: 560, marginBottom: 60 }}>
+        A <strong style={{ fontWeight: 500, color: T.black }}>Runa</strong> é a plataforma de Arquitetura Editorial e Direção Criativa com IA para estrategistas que não aceitam o básico. Da <strong style={{ fontWeight: 500, color: T.black }}>engenharia de prompt</strong> à <strong style={{ fontWeight: 500, color: T.black }}>exportação A3</strong> em minutos.
       </p>
 
       <div style={{ ...a(0.54), display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap", justifyContent: "center", marginBottom: 88 }}>
@@ -251,7 +254,7 @@ const Hero = () => {
             src="/videos/ae_anuncio_16x9.mp4"
             poster="/videos/ae_anuncio_16x9_poster.jpg"
             autoPlay muted loop playsInline
-            aria-label="Filme do Estúdio Elite"
+            aria-label="Filme do Estúdio Runa"
             style={{ width: "100%", aspectRatio: "16 / 9", display: "block", background: T.black }}
           />
         </div>
@@ -471,11 +474,11 @@ const A3Showcase = () => (
         <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: T.black }} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 32, position: "relative" }}>
           <div>
-            <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 8, letterSpacing: 4, textTransform: "uppercase", color: T.faint, marginBottom: 8 }}>Arquitetura Editorial · Documento Estratégico</div>
+            <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 8, letterSpacing: 4, textTransform: "uppercase", color: T.faint, marginBottom: 8 }}>Runa · Documento Estratégico</div>
             <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 28, fontWeight: 700, color: T.black }}>Planejamento Q3 2025</h3>
           </div>
           <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 8, letterSpacing: 2, color: T.faint, textAlign: "right" }}>
-            <div>Versão 1.0</div><div>Formato A3</div><div style={{ color: T.black, marginTop: 4, fontWeight: 700 }}>Elite Studio</div>
+            <div>Versão 1.0</div><div>Formato A3</div><div style={{ color: T.black, marginTop: 4, fontWeight: 700 }}>Runa Studio</div>
           </div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, marginBottom: 10, position: "relative" }}>
@@ -565,10 +568,10 @@ const Social = () => (
 
 /* ── FAQ ── */
 const faqs = [
-  { q: "Preciso saber usar IA para aproveitar a ferramenta?", a: "Não. O formulário guiado foi projetado para estrategistas que dominam marketing, não tecnologia. Você responde 5 perguntas estratégicas; o Estúdio executa a engenharia de prompt de forma completamente invisível." },
+  { q: "Preciso saber usar IA para aproveitar a ferramenta?", a: "Não. O formulário guiado foi projetado para estrategistas que dominam marketing, não tecnologia. Você responde 5 perguntas estratégicas; a Runa executa a engenharia de prompt de forma completamente invisível." },
   { q: "Meus dados e os dos meus clientes são seguros?", a: "Sim. Os briefings são processados em tempo real e não armazenamos dados estratégicos. Toda informação é criptografada em trânsito. Sua propriedade intelectual permanece 100% sua." },
   { q: "O PDF A3 pode ser personalizado com minha marca?", a: "Sim. Você pode adicionar logotipo, marca d'água e a assinatura tripla (Designer, Social Media, Agência) antes de exportar. Cada documento sai com a identidade da sua agência." },
-  { q: "Qual a diferença para geradores de posts genéricos?", a: "Geradores criam conteúdo avulso. O Arquitetura Editorial gera uma estratégia integrada — pilares, formatos, cronograma, scripts e layout visual — com um documento de agência para apresentar ao cliente." },
+  { q: "Qual a diferença para geradores de posts genéricos?", a: "Geradores criam conteúdo avulso. A Runa gera uma estratégia integrada — pilares, formatos, cronograma, scripts e layout visual — com um documento de agência para apresentar ao cliente." },
   { q: "Funciona para qualquer nicho de mercado?", a: "Sim. O formulário estratégico foi validado em mais de 40 nichos. Quanto mais específico você for nas respostas dos 5 pilares, mais precisa e personalizada será a arquitetura gerada." },
   { q: "Posso trocar o preset depois de gerar a arquitetura?", a: "Sim. O Estúdio de Edição em Tempo Real permite trocar o preset a qualquer momento — fonte, cor e layout se atualizam instantaneamente sem perder o conteúdo gerado." },
 ];
@@ -612,7 +615,7 @@ const FinalCTA = () => (
       <Label invert>Acesso Antecipado</Label>
       <Rule invert style={{ marginBottom: 52 }} />
       <h2 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 400, fontSize: "clamp(48px,7vw,96px)", color: T.white, maxWidth: 780, margin: "0 auto 24px", lineHeight: 1.0 }}>
-        Entre para o<br /><em style={{ fontStyle: "italic", opacity: 0.35 }}>Estúdio Elite.</em>
+        Entre para o<br /><em style={{ fontStyle: "italic", opacity: 0.35 }}>Estúdio Runa.</em>
       </h2>
       <p style={{ fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 15, color: "rgba(255,255,255,0.38)", maxWidth: 420, margin: "0 auto 56px", lineHeight: 1.9 }}>Estrategistas premium não entregam listas. Entregam arquitetura. Sua próxima entrega pode mudar a percepção do seu trabalho para sempre.</p>
       <CTABtn large invert />
@@ -635,7 +638,7 @@ const Footer = () => (
         <div style={{ width: 22, height: 22, border: "1px solid rgba(255,255,255,0.18)", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div style={{ width: 9, height: 9, background: T.white }} />
         </div>
-        <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, fontWeight: 700, letterSpacing: 1.5, color: T.white }}>AE·Studio</span>
+        <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, fontWeight: 700, letterSpacing: 4, color: T.white }}>RUNA</span>
       </div>
       <div style={{ display: "flex", gap: 32 }}>
         {["Privacidade", "Termos de Uso", "Contato", "Imprensa"].map(l => (
@@ -644,7 +647,7 @@ const Footer = () => (
             onMouseLeave={e => e.target.style.color = "rgba(255,255,255,0.22)"}>{l}</a>
         ))}
       </div>
-      <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 9, color: "rgba(255,255,255,0.14)" }}>© 2025 Arquitetura Editorial. Todos os direitos reservados.</span>
+      <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 9, letterSpacing: 2, textTransform: "uppercase", color: "rgba(255,255,255,0.25)" }}>© RUNA. TODOS OS DIREITOS RESERVADOS.</span>
     </div>
   </footer>
 );

@@ -245,7 +245,7 @@ const CreateProject: React.FC = () => {
     showFooter: true,
     backgroundPattern: 'none',
     contentDensity: 'elegant',
-    companyName: 'STUDIO OS',
+    companyName: 'RUNA',
     designerSignature: '',
     socialMediaSignature: '',
     agencySignature: '',
@@ -418,7 +418,7 @@ const CreateProject: React.FC = () => {
 
       const opt = {
         margin: [10, 10, 10, 10], // Margem de segurança em milímetros
-        filename: `${doc.title.toLowerCase().replace(/\s/g, '-')}-a2-elite.pdf`,
+        filename: `${doc.title.toLowerCase().replace(/\s/g, '-')}-a2-runa.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: {
           scale: 2,
@@ -549,7 +549,7 @@ const CreateProject: React.FC = () => {
           <div className="absolute inset-0 z-40 backdrop-blur-md bg-white/70 dark:bg-elite-black/80 flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-300">
             <div className="flex flex-col items-center justify-center space-y-6 max-w-lg">
               <p className="text-[9px] font-black tracking-[0.5em] text-gray-400 dark:text-white/40 uppercase">
-                AGÊNCIA EDITORIAL DE ELITE
+                RUNA STUDIO · ARQUITETURA EDITORIAL
               </p>
 
               <RotatingText
@@ -1165,9 +1165,9 @@ const CreateProject: React.FC = () => {
                 </div>
             ) : (
                 <div className="h-full flex flex-col items-center justify-center text-center space-y-8 animate-in fade-in duration-1000">
-                    <div className="serif text-[200px] italic text-black/5 dark:text-white/5">E</div>
+                    <div className="serif text-[200px] italic text-black/5 dark:text-white/5">R</div>
                     <div className="space-y-4">
-                        <h3 className="serif text-4xl italic text-black/10 dark:text-white/10 tracking-widest">Agência de Elite</h3>
+                        <h3 className="serif text-4xl italic text-black/10 dark:text-white/10 tracking-widest">Runa Studio</h3>
                         <p className="text-[10px] font-black uppercase tracking-[0.5em] text-black/20 dark:text-white/10">SELECIONE UM FLUXO PARA COMEÇAR</p>
                     </div>
                     

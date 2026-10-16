@@ -77,9 +77,9 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
         <div className={styles.container}>
             <div className={styles.card}>
                 <div className={styles.header}>
-                    <h1 className={styles.title}>Editorial Architect</h1>
+                    <h1 className={styles.title}>Runa</h1>
                     <p className={styles.subtitle}>
-                        {mode === 'login' ? 'ACCESS CONTROL V11.0' : 'CADASTRAR / REDEFINIR SENHA'}
+                        {mode === 'login' ? 'ARQUITETURA EDITORIAL · ACCESS CONTROL' : 'CADASTRAR / REDEFINIR SENHA'}
                     </p>
                 </div>
 
@@ -95,7 +95,7 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                             id="email"
                             type="email"
                             className={styles.input}
-                            placeholder="editor@elite.com"
+                            placeholder="editor@useruna.com"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             disabled={loading}
