@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { FFMPEG } from './lib/ffmpeg.mjs';
 
 const [film, ...sizes] = process.argv.slice(2);
-const fps = process.env.FPS || '30', sub = process.env.SUB || '3';
+const fps = process.env.FPS || '30', sub = process.env.SUB || '5';
 const run = (cmd, args) => { const r = spawnSync(cmd, args, { stdio: 'inherit' }); if (r.status) process.exit(r.status); };
 
 for (const size of sizes.length ? sizes : ['1920x1080']) {

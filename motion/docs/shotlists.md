@@ -1,32 +1,32 @@
-# Shotlists
+# Shotlists — Runa
 
-120 BPM → batida 0,5 s, compasso 2 s. Todo corte cai numa batida. Telas = capturas reais (`assets/`).
+120 BPM → batida 0,5 s, compasso 2 s. Todo corte cai numa batida. Telas = capturas reais (`assets/`,
+`node capture.mjs`). Conteúdo dos cartões = o plano real que o app gerou na captura (Clínica Lumière).
 
 ## Anúncio — `films/ad.html` · 24 s · 9:16, 1:1, 16:9
 
 | Tempo | Plano | Tela / técnica | Som |
 |---|---|---|---|
-| 0–3 | **Gancho.** "Seu cliente / não paga / por lista." uma linha por batida, risco dourado em "lista". Lista genérica de posts rolando ao fundo. | Tipografia cinética (Playfair 900), fundo tinta | impacto em cada batida, risco |
-| 3–5 | "Ele paga por **arquitetura.**" Lâmina de papel sobe; a marca AE nasce no ponto final. | Máscara de painel, mola pesada | drop |
-| 5–9 | **5 perguntas. Zero prompt.** Formulário real; cursor clica atalhos na batida, campos se preenchem, pílulas dos pilares acendem. Clique em "Arquitetar". | `app_dark_form_*`, câmera segue o campo | cliques + ticks |
-| 9–11 | Íris abre do botão: "gerando arquitetura editorial…" (ShinyText do produto), 4 sessões · 3 formatos · 1 estratégia. | Texto com brilho, contadores | riser, chime |
-| 11–15 | **Troque o preset.** Documento real rolando; Standard → Classic Gold → Dark Onyx → Minimal Sand, um por compasso, wipe diagonal; indicador de aba que estica. | `doc_*_full.png` | clique + swoosh por troca |
-| 15–18 | **Uma estratégia. Todos os formatos.** Carrossel, Reels, Stories, Estratégia caem com mola brincalhona. | Recortes reais do documento | pops |
-| 18–21 | **PDF A3 em minutos.** Folha A3 assenta, cartões revelam, assinatura tripla. | Composição com recortes reais | papel, impacto |
-| 21–24 | AE·Studio · "Entre para o Estúdio Elite." · botão CTA clicado · R$ 67/mês · 7 dias de garantia. | Último quadro = pôster | drop, clique, chime |
+| 0–3 | **Gancho.** "Sua estratégia vale seis dígitos." → "Seu cliente recebe uma planilha." Planilha fria (v7_final_FINAL.xlsx) monta linha a linha e cai acelerando. | Bodoni 500 cinético, chão preto | impacto por frase, tick por linha |
+| 3–5 | **Revelação.** A runa ᚱ é desenhada traço a traço, logotipo RUNA entra por máscara, risco de bronze, "Arquitetura editorial com direção criativa." | Papel, mola pesada | drop, ticks nos traços, chime |
+| 5–11 | **Cérebro Digital Duplo.** "Dois cérebros. Uma só direção." Diretor Criativo × Arquiteto Editorial: um fala a cada batida, o outro responde (gancho, roteiro, carrossel ↔ psicologia do espectador, intenção, hierarquia). Pulso de bronze cruza o vão. | Painéis em degrau de tom, swapAlpha | pop + tick por fala |
+| 11–15 | **Renderização instantânea.** "Do texto bruto à revista de luxo." A página real chega em faixas; câmera desce ao carrossel. "Presets curados." Standard → Classic Gold → Dark Onyx → Minimal Sand na batida, indicador que estica. | `doc_*_full.png`, wipe diagonal | drop, papel, clique + swoosh por preset |
+| 15–19 | **White-label.** "Sua marca. Não a nossa." Runa → Atelier Nobre (marca d'água real, título em Cormorant), câmera empurra até o logo, assinaturas sobem. | `doc_whitelabel_full.png` | swoosh, ticks |
+| 19–21 | **Exportar.** Botão Exportar real clicado; espelho A3 (capa + Sessão 01) assenta. | `app_dark_whitelabel.png` + recortes | clique, papel |
+| 21–24 | **Fechamento (único centralizado).** ᚱ + RUNA, "Do texto bruto à revista de luxo.", CTA bronze clicado. Último quadro = pôster. | | drop, clique, chime |
 
 ## Tutorial "Ver como funciona" — `films/tutorial.html` · 50 s · 16:9
 
 Uma janela do app que nunca corta (conteúdo troca atrás de blur curto). Texto do passo à esquerda,
-trilho de capítulos embaixo (Briefing · Geração · Estilo · Exportação) com indicador que estica.
+"Agora" mostra o pilar/zona em foco, trilho de capítulos embaixo sem números (Sete pilares · Motor ·
+Narrativa · Estúdio Visual · Exportação) com indicador de bronze que estica e enche.
 
 | Tempo | Passo | Ação na tela real |
 |---|---|---|
-| 0–3,5 | "Como funciona em 50 segundos." | janela entra pela direita (Home) |
-| 4–10 | 01 Comece um projeto | clique em CRIAR → card "Formulário Estratégico" destacado e clicado |
-| 10–21 | 02 Responda 5 perguntas | nicho (atalho), público (digitado), objetivo (atalho), dores e desejos (digitados), tom de voz (atalho), diferencial, "Arquitetar" |
-| 21–25,5 | 03 A IA arquiteta o plano | tela "Arquitetando estratégia" + brilho → estúdio com o documento |
-| 25,5–33 | 04 Revise cada sessão | câmera percorre o documento: estratégia base → carrossel slide a slide → roteiro de Reels |
-| 33–42 | 05 Escolha um preset | aba Personalização → Classic Gold → Dark Onyx → Minimal Sand |
-| 42–46 | 06 Exporte em A3 | clique em Exportar, janela recua, folha A3 com assinatura tripla |
-| 46–50 | "Pronto." + CTA | cartela final (pôster) |
+| 0–3,5 | "Veja a Runa trabalhar por você." | janela entra pela direita (Home) |
+| 4–19 | Responda aos sete pilares | Criar → Formulário Estratégico → nicho, público, objetivo, dores, desejos, tom, diferencial (atalhos e digitação) → Arquitetar |
+| 19–24 | O motor monta o plano | tela "Arquitetando estratégia" com push-in → estúdio |
+| 24–32,5 | A narrativa ganha hierarquia | câmera de grua pelo documento: estratégia base → carrossel → Reels → manifesto |
+| 32,5–42 | O Estúdio Visual | aba Personalização → 3 presets → projeto white-label: tipografia (Cormorant) e marca d'água em close |
+| 42–46,4 | Exporte em PDF A3 | foco em Exportar, clique, janela recua, espelho A3 com assinatura tripla |
+| 46,4–50 | "Comece seu primeiro plano." + CTA | cartela final (pôster) |

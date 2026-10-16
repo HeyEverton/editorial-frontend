@@ -1,4 +1,4 @@
-# AE·Studio — estúdio de motion
+# Runa — estúdio de motion
 
 Filmes do produto renderizados a partir de código: `window.seek(t)` → Playwright → ffmpeg.
 Regras: [CLAUDE.md](CLAUDE.md). Roteiros: [docs/shotlists.md](docs/shotlists.md).
@@ -18,12 +18,18 @@ node capture.mjs
 node render.mjs --film ad --w 1080 --h 1920 --stills beat
 node critique.mjs stills ad_1080x1920
 
+# 3b. revisão automática (falha = não renderiza)
+node audit.mjs ad 1080x1920 1080x1080 1920x1080
+
 # 4. render final (vídeo + trilha + SFX + mix -14 LUFS)
 node make.mjs ad 1080x1920 1080x1080 1920x1080
 node make.mjs tutorial 1920x1080
 
 # 5. crítica do vídeo final
 node critique.mjs video out/ad_1080x1920.mp4
+
+# 6. hero da landing: webm VP9 leve (1280 px, sem áudio)
+node webm.mjs out/ad_1920x1080.mp4
 ```
 
 | Arquivo | Papel |

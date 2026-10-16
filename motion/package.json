@@ -1,12 +1,13 @@
 {
-  "name": "ae-studio-motion",
+  "name": "runa-motion",
   "private": true,
   "type": "module",
-  "description": "Estúdio de motion do AE·Studio — filmes renderizados a partir de código (seek(t) + Playwright + ffmpeg).",
+  "description": "Estúdio de motion da Runa — filmes renderizados a partir de código (seek(t) + Playwright + ffmpeg).",
   "scripts": {
     "capture": "node capture.mjs",
-    "render:ad": "node render.mjs --film ad",
-    "render:tutorial": "node render.mjs --film tutorial"
+    "render:ad": "node make.mjs ad 1080x1920 1080x1080 1920x1080",
+    "render:tutorial": "node make.mjs tutorial 1920x1080",
+    "webm:hero": "node webm.mjs out/ad_1920x1080.mp4"
   },
   "devDependencies": {
     "playwright": "^1.55.0"

@@ -1,5 +1,5 @@
 Você é o diretor, animador, sound designer e engenheiro de render de um filme de [DURAÇÃO]
-feito em código para o AE·Studio. Siga motion/CLAUDE.md. Não corra para o render final.
+feito em código para a Runa. Siga motion/CLAUDE.md. Não corra para o render final.
 
 ## O filme em uma linha
 [LOGLINE. O que o espectador deve sentir no fim.]
@@ -11,7 +11,7 @@ feito em código para o AE·Studio. Siga motion/CLAUDE.md. Não corra para o ren
 - Skills disponíveis: /motion-reel, /hyperframes, /remotion-best-practices, /claude-animation.
 
 ## Visual
-Preto/branco editorial, papel #F7F5F0, um acento dourado #B8925A. Playfair / Syne / Inter.
+Quiet luxury: papel #F3F0EA, preto, grafite, um acento bronze #A27C4B. Bodoni Moda / Jost. Runa ᚱ.
 Proibido: título centralizado em gradiente, tudo em fade, rótulos de canto.
 
 ## Beat sheet (120 BPM)

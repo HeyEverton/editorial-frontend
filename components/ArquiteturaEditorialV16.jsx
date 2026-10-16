@@ -196,8 +196,8 @@ const VideoModal = ({ open, onClose }) => {
         </div>
         <video
           ref={videoRef}
-          src="/videos/ae_como_funciona_16x9.mp4"
-          poster="/videos/ae_como_funciona_poster.jpg"
+          src="/videos/runa_como_funciona_16x9.mp4"
+          poster="/videos/runa_como_funciona_poster.jpg"
           controls autoPlay playsInline
           style={{ width: "100%", aspectRatio: "16 / 9", display: "block", background: T.black, boxShadow: "0 48px 120px rgba(0,0,0,0.5)" }}
         />
@@ -251,12 +251,14 @@ const Hero = () => {
           <video
             // React não grava `muted` como atributo; sem isso o navegador bloqueia o autoplay
             ref={v => { if (v && !v.muted) { v.muted = true; v.play().catch(() => {}); } }}
-            src="/videos/ae_anuncio_16x9.mp4"
-            poster="/videos/ae_anuncio_16x9_poster.jpg"
-            autoPlay muted loop playsInline
+            poster="/videos/runa_anuncio_16x9_poster.jpg"
+            autoPlay muted loop playsInline preload="metadata"
             aria-label="Filme do Estúdio Runa"
             style={{ width: "100%", aspectRatio: "16 / 9", display: "block", background: T.black }}
-          />
+          >
+            <source src="/videos/runa_anuncio_16x9.webm" type="video/webm" />
+            <source src="/videos/runa_anuncio_16x9.mp4" type="video/mp4" />
+          </video>
         </div>
       </div>
       <VideoModal open={videoOpen} onClose={() => setVideoOpen(false)} />

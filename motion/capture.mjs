@@ -78,6 +78,22 @@ const project = (id, name, d = doc) => ({
 });
 const projects = [project(1, 'Clínica Lumière'), project(2, 'Arq. Nobre Studio'), project(3, 'Mentoria Mastermind')];
 
+// White-label: o mesmo plano com a marca de uma agência fictícia (logo como marca d'água real
+// do DocumentPreview, título em Cormorant pelo seletor de fonte do Estúdio).
+const agencyLogo = 'data:image/svg+xml;base64,' + Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+   <circle cx="160" cy="160" r="150" fill="none" stroke="#000" stroke-width="6"/>
+   <text x="160" y="196" text-anchor="middle" font-family="Georgia,serif" font-size="120" font-style="italic">AN</text>
+   <text x="160" y="250" text-anchor="middle" font-family="Georgia,serif" font-size="22" letter-spacing="8">ATELIER NOBRE</text></svg>`).toString('base64');
+projects[1].content.settings = {
+  colorBackground: '#fdfbf7', colorText: '#2d2d2d', colorTitle: '#1a1a1a', colorCard: '#ffffff', colorCardText: '#2d2d2d',
+  colorCardAccent: '#9a7b4f', fontStyle: 'classic', fontTitle: 'cormorant', fontBody: 'montserrat', baseFontSize: 16,
+  showCover: true, showArchitecture: true, showDays: true, showFooter: true, backgroundPattern: 'none', contentDensity: 'elegant',
+  companyName: 'ATELIER NOBRE', designerSignature: 'Marina Duarte', socialMediaSignature: 'Paulo Reis', agencySignature: 'Atelier Nobre',
+  watermarkImage: agencyLogo, watermarkOpacity: 0.22, watermarkGrayscale: true, sessionLabelType: 'sessao', showObservation: true,
+  preset: 'luxury_cream',
+};
+
 async function mockApi(page, { generateDelay = 0 } = {}) {
   await page.route(/\/api\//, async (route) => {
     const url = route.request().url();
@@ -87,7 +103,7 @@ async function mockApi(page, { generateDelay = 0 } = {}) {
     if (url.includes('/auth/login')) return json({ message: 'ok', token: 'demo', user });
     if (url.includes('/ai/generate')) { if (generateDelay) await new Promise(r => setTimeout(r, generateDelay)); return json(doc); }
     if (url.includes('/dashboard')) return json({ totalProjects: 4, lastUpdatedProject: projects[0] });
-    if (url.match(/\/projects\/\d+/)) return json(projects[0]);
+    if (url.match(/\/projects\/\d+/)) return json(projects.find((p) => url.includes(`/projects/${p.id}`)) || projects[0]);
     if (url.includes('/projects')) return m === 'GET' ? json(projects) : json(projects[0]);
     return json({});
   });
@@ -212,6 +228,26 @@ for (const theme of ['dark', 'light']) {
     await shot(page, `app_${theme}_preset_${key}`, { wait: 900 });
     await fullDoc(`doc_${key}_full`);
   }
+  await ctx.close();
+}
+
+// ─── White-label (projeto 2 aberto do histórico) ───
+{
+  const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, colorScheme: 'dark' });
+  await ctx.addInitScript(() => { localStorage.setItem('auth_token', 'demo'); localStorage.setItem('themeMode', 'dark'); localStorage.setItem('theme', 'dark'); });
+  const page = await ctx.newPage();
+  await mockApi(page);
+  await page.goto(BASE + '/elite/criar?id=2', { waitUntil: 'networkidle' });
+  await page.locator('#editorial-doc').waitFor({ timeout: 8000 });
+  await shot(page, 'app_dark_whitelabel', { wait: 1500 });
+  await page.getByText('2. PERSONALIZAÇÃO').click();
+  await shot(page, 'app_dark_whitelabel_estilo', { wait: 800 });
+  await box('estilo', 'fonte', page.locator('select').first());
+  await page.setViewportSize({ width: 1920, height: 9000 });
+  await page.addStyleTag({ content: '.sticky,[class*="sticky"]{position:static!important}' });
+  await page.waitForTimeout(800);
+  await page.locator('#editorial-doc').screenshot({ path: `${OUT}/doc_whitelabel_full.png` });
+  console.log('✓ doc_whitelabel_full');
   await ctx.close();
 }
 

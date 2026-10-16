@@ -1,9 +1,9 @@
 ---
 name: ae-motion-reel
-description: Faz vídeos motion do AE·Studio (anúncios, tutoriais, reels de produto) renderizados a partir de código, com telas reais do app. Use quando pedirem um vídeo, anúncio, reel, explainer ou filme da plataforma.
+description: Faz vídeos motion da Runa (anúncios, tutoriais, reels de produto) renderizados a partir de código, com telas reais do app. Use quando pedirem um vídeo, anúncio, reel, explainer ou filme da plataforma.
 ---
 
-# AE·Studio motion reel
+# Runa motion reel
 
 Pipeline em `motion/` (leia `motion/CLAUDE.md` primeiro — regras da casa).
 
