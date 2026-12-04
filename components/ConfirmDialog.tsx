@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle, XCircle, X, AlertTriangle } from 'lucide-react';
 
 interface ConfirmDialogProps {
@@ -56,8 +57,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     onClose();
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/45 backdrop-blur-[4px] p-4 font-sans animate-modal-overlay">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-ink-primary/55 backdrop-blur-[4px] p-4 font-sans animate-modal-overlay">
       <div className="bg-paper dark:bg-charcoal-surface border-[1.5px] border-ink-primary dark:border-paper p-8 shadow-ink-lg dark:shadow-ink-lg-dark max-w-lg w-full relative text-center space-y-6 rounded-[20px] animate-modal-content">
         <button
           onClick={handleClose}
@@ -157,6 +158,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

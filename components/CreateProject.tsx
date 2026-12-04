@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams, Link } from 'react-router-dom';
 import { EditorialDocument, LayoutSettings, SessionPlan } from '../types';
 import { structureContent, AIWorkflowMode } from '../services/geminiService';
@@ -2220,10 +2221,17 @@ const CreateProject: React.FC = () => {
         />
       )}
 
-      {/* Modal Link Interativo de Aprovação de Pauta */}
-      {shareModalOpen && doc && (
-        <div className="fixed inset-0 z-50 bg-ink-primary/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-[16px] border-[1.5px] border-ink-primary dark:border-paper bg-paper-elevated dark:bg-charcoal-surface shadow-ink-lg overflow-hidden">
+      {/* Modal Link Interativo de Aprovação de Pauta via Portal */}
+      {shareModalOpen &&
+        doc &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] bg-[#1A1817]/70 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShareModalOpen(false);
+            }}
+          >
+            <div className="w-full max-w-lg rounded-[16px] border-[1.5px] border-ink-primary dark:border-paper bg-paper-elevated dark:bg-charcoal-surface shadow-ink-lg overflow-hidden">
             <div className="px-6 py-5 border-b-[1.5px] border-border-subtle dark:border-charcoal-border flex items-center justify-between">
               <div>
                 <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-muted dark:text-paper/50 block">
@@ -2329,7 +2337,8 @@ const CreateProject: React.FC = () => {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <ConfirmDialog
