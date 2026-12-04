@@ -10,6 +10,8 @@ export interface SessionFeedback {
     status: SessionFeedbackStatus;
     comment?: string | null;
     reviewerName?: string | null;
+    productionStatus?: 'TODO' | 'IN_PROGRESS' | 'READY';
+    rawAssetUrl?: string | null;
     updatedAt?: string;
 }
 
@@ -21,6 +23,7 @@ export interface Project {
         id: string;
         name: string;
         niche?: string;
+        whatsapp?: string | null;
     } | null;
     name: string;
     shortDescription: string;
@@ -32,6 +35,18 @@ export interface Project {
     shareEnabled?: boolean;
     approvalStatus?: ApprovalStatus;
     approvalUpdatedAt?: string | null;
+    proposalToken?: string | null;
+    proposalEnabled?: boolean;
+    proposalStatus?: string;
+    proposalPackages?: any[] | null;
+    proposalAcceptedPackage?: string | null;
+    proposalAcceptedBy?: string | null;
+    proposalAcceptedAt?: string | null;
+    proposalViewsCount?: number;
+    proposalTotalSeconds?: number;
+    proposalLastViewedAt?: string | null;
+    productionToken?: string | null;
+    productionEnabled?: boolean;
     sessionFeedbacks?: SessionFeedback[];
     createdAt: string;
     updatedAt: string;

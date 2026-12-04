@@ -94,6 +94,13 @@ export interface User {
     billingCycle?: string;
     generationsThisMonth?: number;
     totalProjects?: number;
+    whatsappApiUrl?: string | null;
+    whatsappApiKey?: string | null;
+    whatsappApiKeyMasked?: string | null;
+    hasWhatsappApiKey?: boolean;
+    whatsappInstance?: string | null;
+    whatsappNotifyPhone?: string | null;
+    whatsappConfigured?: boolean;
 }
 
 export interface AuthResponse {
@@ -190,12 +197,40 @@ export async function updateUserProfile(data: {
     phone?: string;
     cpf?: string;
     senha?: string;
+    whatsappApiUrl?: string | null;
+    whatsappApiKey?: string | null;
+    whatsappInstance?: string | null;
+    whatsappNotifyPhone?: string | null;
 }): Promise<{ message: string; user: User }> {
     try {
         const response = await api.put<{ message: string; user: User }>('/auth/profile', data);
         return response.data;
     } catch (error: any) {
         throw error.response?.data || { message: 'Erro ao atualizar perfil' };
+    }
+}
+
+export interface WhatsAppManualSendResponse {
+    sent: boolean;
+    provider: string;
+    link: string;
+    message?: string;
+    error?: string;
+}
+
+// Disparar mensagem manual de WhatsApp (Evolution API configurada ou fallback wa.me)
+export async function sendWhatsAppManual(
+    toPhone: string,
+    text: string
+): Promise<WhatsAppManualSendResponse> {
+    try {
+        const response = await api.post<WhatsAppManualSendResponse>('/whatsapp/send', {
+            toPhone,
+            message: text,
+        });
+        return response.data;
+    } catch (error: any) {
+        throw error.response?.data || { message: 'Erro ao enviar mensagem via WhatsApp.' };
     }
 }
 

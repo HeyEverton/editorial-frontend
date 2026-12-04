@@ -29,6 +29,10 @@ export interface ClientBrandKit {
   agencySignature?: string | null;
   companyName?: string | null;
   notes?: string | null;
+  whatsapp?: string | null;
+  brandVoiceSamples?: string | null;
+  brandVoiceForbidden?: string | null;
+  brandVoiceDna?: string | null;
   createdAt?: string;
   updatedAt?: string;
   _count?: {
@@ -89,5 +93,49 @@ export async function deleteClient(id: string): Promise<void> {
     await api.delete(`/clients/${id}`);
   } catch (error: any) {
     throw error.response?.data || { message: 'Erro ao excluir cliente do Cofre' };
+  }
+}
+
+export async function extractBrandVoiceDna(
+  id: string,
+  payload?: {
+    brandVoiceSamples?: string | null;
+    brandVoiceForbidden?: string | null;
+    toneOfVoice?: string | null;
+  }
+): Promise<{ client: ClientBrandKit; brandVoiceDna: string }> {
+  try {
+    const response = await api.post<{ client: ClientBrandKit; brandVoiceDna: string }>(
+      `/clients/${encodeURIComponent(id)}/extract-voice`,
+      payload || {}
+    );
+    return response.data;
+  } catch (error: any) {
+    throw error.response?.data || { message: 'Erro ao extrair DNA de Voz da Marca' };
+  }
+}
+
+export async function getClientPreviousThemes(
+  id: string
+): Promise<{
+  themes: string[];
+  projectCount: number;
+  projects?: Array<{ id: string; name: string; updatedAt: string; themes: string[] }>;
+}> {
+  try {
+    const response = await api.get<{
+      themes?: string[];
+      projectCount?: number;
+      projects?: Array<{ id: string; name: string; updatedAt: string; themes: string[] }>;
+    }>(`/clients/${encodeURIComponent(id)}/previous-themes`);
+    const data = response.data || {};
+    const projects = Array.isArray(data.projects) ? data.projects : [];
+    return {
+      themes: Array.isArray(data.themes) ? data.themes : [],
+      projectCount: typeof data.projectCount === 'number' ? data.projectCount : projects.length,
+      projects,
+    };
+  } catch (error: any) {
+    throw error.response?.data || { message: 'Erro ao buscar temas anteriores do cliente' };
   }
 }

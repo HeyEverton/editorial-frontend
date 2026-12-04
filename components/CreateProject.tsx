@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams, Link } from 'react-router-dom';
 import { EditorialDocument, LayoutSettings, SessionPlan } from '../types';
@@ -15,7 +15,27 @@ import {
   SessionFeedback
 } from '../services/projectService';
 import { getClients, ClientBrandKit } from '../services/clientService';
-import { getCurrentUser, User } from '../services/authService';
+import api, { getCurrentUser, User } from '../services/authService';
+import {
+  configureProjectProposal,
+  convertProposalToClient,
+  ProposalPackage,
+} from '../services/proposalService';
+import { configureProjectProduction } from '../services/productionService';
+import {
+  BRAZILIAN_SEASONAL_DATES,
+  MONTH_NAMES_PT,
+  getSeasonalDatesForMonthAndNiche,
+  exportEditorialToCsv,
+} from '../utils/brazilianSeasonality';
+import {
+  buildWhatsAppUrl,
+  buildApprovalWhatsAppMessage,
+  buildReminderWhatsAppMessage,
+  buildRecordingDayWhatsAppMessage,
+  buildProposalWhatsAppMessage,
+  buildProductionWhatsAppMessage,
+} from '../utils/whatsappLinks';
 import DocumentPreview from './DocumentPreview';
 import { RunaLogo } from './RunaLogo';
 import { IdeaSparkLoader } from './IdeaSparkLoader';
@@ -40,9 +60,58 @@ import {
   MessageSquareWarning,
   ExternalLink,
   RefreshCw,
+  Calendar,
+  Sparkles,
+  Send,
+  Eye,
+  Clock,
+  Award,
+  UserPlus,
+  Layers,
+  Download,
+  Plus,
+  MessageCircle,
 } from 'lucide-react';
 
 const BASIC_PRESETS = new Set(['standard', 'minimal_sand', 'minimal_gray', 'classic_gold', 'luxury_cream']);
+
+const DEFAULT_PROPOSAL_PACKAGES: ProposalPackage[] = [
+  {
+    name: 'Essencial',
+    price: 'R$ 2.500',
+    period: '/mês',
+    description: 'Planejamento editorial mensal com direção estratégica, roteiros e aprovação interativa.',
+    features: [
+      '12 pautas estratégicas mensais (Reels, Carrosséis e Posts)',
+      'Legendas persuasivas e sugestões de Stories',
+      'Portal de aprovação em 1 clique sem login',
+      'Alinhamento mensal de posicionamento',
+    ],
+    recommended: false,
+  },
+  {
+    name: 'Full Estratégia',
+    price: 'R$ 4.200',
+    period: '/mês',
+    description: 'Gestão editorial completa com direção criativa aprofundada, teleprompter e handoff de produção.',
+    features: [
+      '20 pautas estratégicas mensais sob medida',
+      'Roteiros de Reels prontos para Teleprompter',
+      'Sequências completas de Stories orientadas à venda',
+      'Link dedicado de Modo Produção para Designer e Editor',
+      'Reunião mensal de diagnóstico e otimização',
+    ],
+    recommended: true,
+  },
+];
+
+function formatReadingSeconds(totalSeconds?: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds || 0));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  if (mins === 0) return `${secs}s`;
+  return `${mins}m ${secs}s`;
+}
 
 const html2pdf = (window as any).html2pdf;
 
@@ -247,6 +316,57 @@ const CreateProject: React.FC = () => {
     diferenciais: '',
   });
 
+  // Fase 2: Mês 2 Inteligente, Radar Sazonal BR, Proposta Comercial, Modo Produção & WhatsApp 1-Clique
+  const [previousThemes, setPreviousThemes] = useState<string[]>([]);
+  const [avoidPreviousThemes, setAvoidPreviousThemes] = useState<boolean>(true);
+  const [loadingPreviousThemes, setLoadingPreviousThemes] = useState<boolean>(false);
+
+  const [seasonalMonth, setSeasonalMonth] = useState<number>(() => new Date().getMonth() + 1);
+  const [selectedSeasonalIds, setSelectedSeasonalIds] = useState<string[]>([]);
+
+  const [proposalModalOpen, setProposalModalOpen] = useState(false);
+  const [proposalLoading, setProposalLoading] = useState(false);
+  const [convertingClient, setConvertingClient] = useState(false);
+  const [proposalInfo, setProposalInfo] = useState<{
+    proposalToken?: string | null;
+    proposalEnabled: boolean;
+    proposalStatus: string;
+    proposalPackages: ProposalPackage[];
+    proposalAcceptedPackage?: string | null;
+    proposalAcceptedBy?: string | null;
+    proposalAcceptedAt?: string | null;
+    proposalViewsCount: number;
+    proposalTotalSeconds: number;
+    proposalLastViewedAt?: string | null;
+  }>({
+    proposalToken: null,
+    proposalEnabled: false,
+    proposalStatus: 'DRAFT',
+    proposalPackages: DEFAULT_PROPOSAL_PACKAGES,
+    proposalAcceptedPackage: null,
+    proposalAcceptedBy: null,
+    proposalAcceptedAt: null,
+    proposalViewsCount: 0,
+    proposalTotalSeconds: 0,
+    proposalLastViewedAt: null,
+  });
+  const [proposalPackagesDraft, setProposalPackagesDraft] = useState<ProposalPackage[]>(
+    DEFAULT_PROPOSAL_PACKAGES
+  );
+
+  const [productionModalOpen, setProductionModalOpen] = useState(false);
+  const [productionLoading, setProductionLoading] = useState(false);
+  const [productionInfo, setProductionInfo] = useState<{
+    productionToken?: string | null;
+    productionEnabled: boolean;
+  }>({
+    productionToken: null,
+    productionEnabled: false,
+  });
+
+  const [sendingWhatsAppKey, setSendingWhatsAppKey] = useState<string | null>(null);
+  const [loadedProjectClientWhatsapp, setLoadedProjectClientWhatsapp] = useState<string | null>(null);
+
   // Capacidades do plano atual
   const isAdmin = Boolean(
     currentUser?.isSystemAdmin || (currentUser?.role || '').toLowerCase().includes('admin')
@@ -373,46 +493,121 @@ const CreateProject: React.FC = () => {
       .catch(() => {});
   }, []);
 
-  const applyClientBrandKit = useCallback((client: ClientBrandKit) => {
-    setSelectedClientId(client.id);
-    setGuidedForm({
-      nicho: client.niche || '',
-      publico: client.targetAudience || '',
-      objetivo: '',
-      dores: client.pains || '',
-      desejos: client.desires || '',
-      tomVoz: client.toneOfVoice || '',
-      diferencial: client.differential || '',
-    });
-    setDiagnosticForm((prev) => ({
-      ...prev,
-      cliente: client.name || prev.cliente,
-      nicho: client.niche || prev.nicho,
-      diferenciais: client.differential || prev.diferenciais,
-    }));
-    setLayoutSettings((prev) => ({
-      ...prev,
-      preset: client.preset || prev.preset,
-      colorBackground: client.colorBackground || prev.colorBackground,
-      colorTitle: client.colorTitle || prev.colorTitle,
-      colorText: client.colorText || prev.colorText,
-      colorCard: client.colorCard || prev.colorCard,
-      colorCardText: client.colorCardText || prev.colorCardText,
-      colorCardAccent: client.colorCardAccent || prev.colorCardAccent,
-      fontStyle: client.fontStyle || prev.fontStyle,
-      fontTitle: client.fontTitle || prev.fontTitle,
-      fontBody: client.fontBody || prev.fontBody,
-      backgroundPattern: client.backgroundPattern || prev.backgroundPattern,
-      watermarkImage: client.watermarkImage || prev.watermarkImage,
-      watermarkOpacity: client.watermarkOpacity ?? prev.watermarkOpacity,
-      watermarkGrayscale: client.watermarkGrayscale ?? prev.watermarkGrayscale,
-      socialMediaSignature: client.socialMediaSignature || prev.socialMediaSignature,
-      designerSignature: client.designerSignature || prev.designerSignature,
-      agencySignature: client.agencySignature || prev.agencySignature,
-      companyName: client.companyName || prev.companyName,
-    }));
-    showToast(`Brand Kit "${client.name}" carregado.`);
+  const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3500);
   }, []);
+
+  const activeClient = useMemo(
+    () => clients.find((c) => c.id === selectedClientId) || null,
+    [clients, selectedClientId]
+  );
+
+  const activeClientWhatsapp = useMemo(
+    () => ((activeClient as any)?.whatsapp as string | null | undefined) || loadedProjectClientWhatsapp || null,
+    [activeClient, loadedProjectClientWhatsapp]
+  );
+
+  const activeClientHasVoiceDna = Boolean(
+    (activeClient as any)?.brandVoiceDna && String((activeClient as any).brandVoiceDna).trim()
+  );
+
+  const seasonalNicheHint = guidedForm.nicho || activeClient?.niche || '';
+
+  const seasonalDatesForMonth = useMemo(
+    () => getSeasonalDatesForMonthAndNiche(seasonalMonth, seasonalNicheHint),
+    [seasonalMonth, seasonalNicheHint]
+  );
+
+  const selectedSeasonalLabels = useMemo(() => {
+    if (selectedSeasonalIds.length === 0) return [];
+    return selectedSeasonalIds
+      .map((id) => BRAZILIAN_SEASONAL_DATES.find((item) => item.id === id))
+      .filter((item): item is (typeof BRAZILIAN_SEASONAL_DATES)[number] => Boolean(item))
+      .map(
+        (item) =>
+          `${item.day} de ${MONTH_NAMES_PT[item.month - 1]} — ${item.title}: ${item.editorialAngle}`
+      );
+  }, [selectedSeasonalIds]);
+
+  const toggleSeasonalDate = useCallback((id: string) => {
+    setSelectedSeasonalIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }, []);
+
+  // Mês 2 Inteligente: carregar temas dos projetos anteriores do cliente selecionado
+  useEffect(() => {
+    if (!selectedClientId) {
+      setPreviousThemes([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingPreviousThemes(true);
+    api
+      .get<{ themes?: string[] }>(`/clients/${encodeURIComponent(selectedClientId)}/previous-themes`)
+      .then((res) => {
+        if (!cancelled) {
+          const list = Array.isArray(res.data?.themes) ? res.data.themes : [];
+          setPreviousThemes(list);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPreviousThemes([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingPreviousThemes(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedClientId]);
+
+  const applyClientBrandKit = useCallback(
+    (client: ClientBrandKit, options?: { silent?: boolean }) => {
+      setSelectedClientId(client.id);
+      setGuidedForm({
+        nicho: client.niche || '',
+        publico: client.targetAudience || '',
+        objetivo: '',
+        dores: client.pains || '',
+        desejos: client.desires || '',
+        tomVoz: client.toneOfVoice || '',
+        diferencial: client.differential || '',
+      });
+      setDiagnosticForm((prev) => ({
+        ...prev,
+        cliente: client.name || prev.cliente,
+        nicho: client.niche || prev.nicho,
+        diferenciais: client.differential || prev.diferenciais,
+      }));
+      setLayoutSettings((prev) => ({
+        ...prev,
+        preset: client.preset || prev.preset,
+        colorBackground: client.colorBackground || prev.colorBackground,
+        colorTitle: client.colorTitle || prev.colorTitle,
+        colorText: client.colorText || prev.colorText,
+        colorCard: client.colorCard || prev.colorCard,
+        colorCardText: client.colorCardText || prev.colorCardText,
+        colorCardAccent: client.colorCardAccent || prev.colorCardAccent,
+        fontStyle: client.fontStyle || prev.fontStyle,
+        fontTitle: client.fontTitle || prev.fontTitle,
+        fontBody: client.fontBody || prev.fontBody,
+        backgroundPattern: client.backgroundPattern || prev.backgroundPattern,
+        watermarkImage: client.watermarkImage || prev.watermarkImage,
+        watermarkOpacity: client.watermarkOpacity ?? prev.watermarkOpacity,
+        watermarkGrayscale: client.watermarkGrayscale ?? prev.watermarkGrayscale,
+        socialMediaSignature: client.socialMediaSignature || prev.socialMediaSignature,
+        designerSignature: client.designerSignature || prev.designerSignature,
+        agencySignature: client.agencySignature || prev.agencySignature,
+        companyName: client.companyName || prev.companyName,
+      }));
+      if (!options?.silent) {
+        showToast(`Brand Kit "${client.name}" carregado.`);
+      }
+    },
+    [showToast]
+  );
 
   useEffect(() => {
     const fetchHistoryAndQueryProject = async () => {
@@ -421,8 +616,9 @@ const CreateProject: React.FC = () => {
           getProjects(),
           getClients().catch(() => ({ clients: [], limits: { maxClients: 1, currentCount: 0, planName: '' } })),
         ]);
+        const loadedClients = clientsData.clients || [];
         setHistory(projects);
-        setClients(clientsData.clients || []);
+        setClients(loadedClients);
 
         const projectIdParam = searchParams.get('id');
         const clientIdParam = searchParams.get('clientId');
@@ -437,8 +633,153 @@ const CreateProject: React.FC = () => {
               loadFromHistory(fetched);
             }
           }
-        } else if (clientIdParam) {
-          const foundClient = (clientsData.clients || []).find((c) => c.id === clientIdParam);
+          return;
+        }
+
+        // Auto-carregar briefing pendente enviado pelo Cofre de Clientes
+        const rawPendingBriefing = sessionStorage.getItem('runa_pending_briefing');
+        if (rawPendingBriefing) {
+          sessionStorage.removeItem('runa_pending_briefing');
+          try {
+            const parsed = JSON.parse(rawPendingBriefing);
+            const briefing = parsed?.briefing || parsed || {};
+            const targetClientId =
+              parsed?.clientId || briefing?.clientId || clientIdParam || null;
+            const matchedClient = targetClientId
+              ? loadedClients.find((c) => c.id === targetClientId) || null
+              : null;
+
+            if (matchedClient) {
+              applyClientBrandKit(matchedClient, { silent: true });
+            } else if (targetClientId) {
+              setSelectedClientId(targetClientId);
+            }
+
+            const responses: Record<string, string> =
+              briefing?.responses || parsed?.responses || {};
+            const audioTranscript: string = String(
+              briefing?.audioTranscript || parsed?.audioTranscript || ''
+            ).trim();
+            const strategicContext = parsed?.strategicContext || {};
+            const briefingType: string =
+              briefing?.type || parsed?.type || 'ONBOARDING';
+
+            if (briefingType === 'MONTHLY_CHECKIN') {
+              const checkinLines = [
+                'CHECK-IN MÊS 2 + TRANSCRIÇÃO DE ÁUDIO',
+                responses.focusProduct
+                  ? `FOCO COMERCIAL / PRODUTO DO MÊS: ${responses.focusProduct}`
+                  : '',
+                responses.eventsOrPromos
+                  ? `EVENTOS, DATAS OU AÇÕES COMERCIAIS: ${responses.eventsOrPromos}`
+                  : '',
+                responses.newObjections
+                  ? `NOVAS OBJEÇÕES E DÚVIDAS DO PÚBLICO: ${responses.newObjections}`
+                  : '',
+                responses.extraNotes
+                  ? `OBSERVAÇÕES EXTRAS DO CLIENTE: ${responses.extraNotes}`
+                  : '',
+                audioTranscript
+                  ? `TRANSCRIÇÃO DE ÁUDIO DO CLIENTE:\n${audioTranscript}`
+                  : '',
+              ].filter(Boolean);
+
+              const checkinBlock = checkinLines.join('\n\n');
+              const clientHeader = matchedClient
+                ? [
+                    `CLIENTE: ${matchedClient.name}`,
+                    matchedClient.niche ? `NICHO: ${matchedClient.niche}` : '',
+                    matchedClient.targetAudience
+                      ? `PÚBLICO-ALVO: ${matchedClient.targetAudience}`
+                      : '',
+                    matchedClient.toneOfVoice
+                      ? `TOM DE VOZ: ${matchedClient.toneOfVoice}`
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join('\n')
+                : '';
+
+              setGuidedForm((prev) => ({
+                ...prev,
+                nicho: prev.nicho || matchedClient?.niche || '',
+                publico: prev.publico || matchedClient?.targetAudience || '',
+                objetivo: [prev.objetivo, checkinBlock].filter(Boolean).join('\n\n'),
+              }));
+
+              setInput(
+                [clientHeader, checkinBlock].filter(Boolean).join('\n\n---\n\n')
+              );
+              setStep('entrada-livre');
+            } else {
+              const extraObjetivoParts = [
+                responses.goals || responses.objetivo || strategicContext.monthlyFocus || '',
+                responses.focusProduct ? `Foco principal: ${responses.focusProduct}` : '',
+                audioTranscript
+                  ? `CHECK-IN / TRANSCRIÇÃO DE ÁUDIO:\n${audioTranscript}`
+                  : '',
+              ].filter(Boolean);
+
+              setGuidedForm({
+                nicho:
+                  responses.niche ||
+                  responses.nicho ||
+                  strategicContext.niche ||
+                  matchedClient?.niche ||
+                  '',
+                publico:
+                  responses.targetAudience ||
+                  responses.publicoAlvo ||
+                  strategicContext.targetAudience ||
+                  matchedClient?.targetAudience ||
+                  '',
+                objetivo: extraObjetivoParts.join('\n\n'),
+                dores:
+                  responses.pains ||
+                  responses.dores ||
+                  strategicContext.pains ||
+                  matchedClient?.pains ||
+                  '',
+                desejos:
+                  responses.desires ||
+                  responses.desejos ||
+                  strategicContext.desires ||
+                  matchedClient?.desires ||
+                  '',
+                tomVoz:
+                  responses.toneOfVoice ||
+                  responses.tomDeVoz ||
+                  strategicContext.toneOfVoice ||
+                  matchedClient?.toneOfVoice ||
+                  '',
+                diferencial:
+                  responses.differential ||
+                  responses.diferencial ||
+                  strategicContext.differential ||
+                  matchedClient?.differential ||
+                  '',
+              });
+
+              if (responses.references) {
+                setReference(responses.references);
+              }
+              if (audioTranscript) {
+                setInput(
+                  `CHECK-IN MÊS 2 + TRANSCRIÇÃO DE ÁUDIO\n\n${audioTranscript}`
+                );
+              }
+              setStep('entrada-guiada');
+            }
+
+            showToast('Briefing do cliente carregado no Estúdio!');
+            return;
+          } catch (parseErr) {
+            console.error('Erro ao ler briefing pendente do sessionStorage:', parseErr);
+          }
+        }
+
+        if (clientIdParam) {
+          const foundClient = loadedClients.find((c) => c.id === clientIdParam);
           if (foundClient) {
             applyClientBrandKit(foundClient);
             setStep('entrada-guiada');
@@ -449,12 +790,7 @@ const CreateProject: React.FC = () => {
       }
     };
     fetchHistoryAndQueryProject();
-  }, [searchParams, applyClientBrandKit]);
-
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  };
+  }, [searchParams, applyClientBrandKit, showToast]);
 
   const saveToBackend = useCallback(async (
     newDoc: EditorialDocument,
@@ -472,11 +808,31 @@ const CreateProject: React.FC = () => {
         setCurrentProjectId(String(savedProject.id));
         showToast('Projeto salvo com sucesso');
       }
+      setLoadedProjectClientWhatsapp(savedProject.client?.whatsapp || null);
       setShareInfo({
         shareToken: savedProject.shareToken || null,
         shareEnabled: Boolean(savedProject.shareEnabled),
         approvalStatus: savedProject.approvalStatus || 'DRAFT',
         sessionFeedbacks: savedProject.sessionFeedbacks || [],
+      });
+      setProposalInfo({
+        proposalToken: savedProject.proposalToken || null,
+        proposalEnabled: Boolean(savedProject.proposalEnabled),
+        proposalStatus: savedProject.proposalStatus || 'DRAFT',
+        proposalPackages:
+          Array.isArray(savedProject.proposalPackages) && savedProject.proposalPackages.length > 0
+            ? savedProject.proposalPackages
+            : DEFAULT_PROPOSAL_PACKAGES,
+        proposalAcceptedPackage: savedProject.proposalAcceptedPackage || null,
+        proposalAcceptedBy: savedProject.proposalAcceptedBy || null,
+        proposalAcceptedAt: savedProject.proposalAcceptedAt || null,
+        proposalViewsCount: savedProject.proposalViewsCount || 0,
+        proposalTotalSeconds: savedProject.proposalTotalSeconds || 0,
+        proposalLastViewedAt: savedProject.proposalLastViewedAt || null,
+      });
+      setProductionInfo({
+        productionToken: savedProject.productionToken || null,
+        productionEnabled: Boolean(savedProject.productionEnabled),
       });
       
       // Refresh history
@@ -485,7 +841,7 @@ const CreateProject: React.FC = () => {
     } catch (e: any) {
       setError(`Erro ao salvar no backend: ${e.message}`);
     }
-  }, [currentProjectId, selectedClientId]);
+  }, [currentProjectId, selectedClientId, showToast]);
 
   const [deleteConfirmState, setDeleteConfirmState] = useState<{
     isOpen: boolean;
@@ -525,11 +881,33 @@ const CreateProject: React.FC = () => {
     }));
     setCurrentProjectId(String(project.id));
     setSelectedClientId(project.clientId || null);
+    setLoadedProjectClientWhatsapp(project.client?.whatsapp || null);
     setShareInfo({
       shareToken: project.shareToken || null,
       shareEnabled: Boolean(project.shareEnabled),
       approvalStatus: project.approvalStatus || 'DRAFT',
       sessionFeedbacks: project.sessionFeedbacks || [],
+    });
+    const loadedPackages =
+      Array.isArray(project.proposalPackages) && project.proposalPackages.length > 0
+        ? (project.proposalPackages as ProposalPackage[])
+        : DEFAULT_PROPOSAL_PACKAGES;
+    setProposalInfo({
+      proposalToken: project.proposalToken || null,
+      proposalEnabled: Boolean(project.proposalEnabled),
+      proposalStatus: project.proposalStatus || 'DRAFT',
+      proposalPackages: loadedPackages,
+      proposalAcceptedPackage: project.proposalAcceptedPackage || null,
+      proposalAcceptedBy: project.proposalAcceptedBy || null,
+      proposalAcceptedAt: project.proposalAcceptedAt || null,
+      proposalViewsCount: project.proposalViewsCount || 0,
+      proposalTotalSeconds: project.proposalTotalSeconds || 0,
+      proposalLastViewedAt: project.proposalLastViewedAt || null,
+    });
+    setProposalPackagesDraft(loadedPackages);
+    setProductionInfo({
+      productionToken: project.productionToken || null,
+      productionEnabled: Boolean(project.productionEnabled),
     });
     setStep('studio');
   };
@@ -540,7 +918,11 @@ const CreateProject: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const structuredDoc = await structureContent(textToProcess, reference, mode);
+      const structuredDoc = await structureContent(textToProcess, reference, mode, {
+        clientId: selectedClientId,
+        avoidThemes: avoidPreviousThemes ? previousThemes : [],
+        seasonalDates: selectedSeasonalLabels,
+      });
       setDoc(structuredDoc);
       await saveToBackend(structuredDoc, layoutSettings, currentProjectId);
       setStep('studio');
@@ -549,7 +931,17 @@ const CreateProject: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [input, reference, layoutSettings, currentProjectId, saveToBackend]);
+  }, [
+    input,
+    reference,
+    layoutSettings,
+    currentProjectId,
+    saveToBackend,
+    selectedClientId,
+    avoidPreviousThemes,
+    previousThemes,
+    selectedSeasonalLabels,
+  ]);
 
   const updateLayout = (key: keyof LayoutSettings, value: any) => {
     setLayoutSettings(prev => ({ ...prev, [key]: value }));
@@ -678,6 +1070,17 @@ const CreateProject: React.FC = () => {
     }
   };
 
+  const ensureSavedProjectId = async (): Promise<string | null> => {
+    if (!doc) return null;
+    if (currentProjectId) return currentProjectId;
+    const created = await createProject(doc.title, doc, layoutSettings, selectedClientId);
+    const id = String(created.id);
+    setCurrentProjectId(id);
+    const updatedHistory = await getProjects().catch(() => null);
+    if (updatedHistory) setHistory(updatedHistory);
+    return id;
+  };
+
   const handleToggleShare = async (enabled: boolean, regenerate = false) => {
     if (!doc) return;
     if (!canUseProFeatures) {
@@ -687,12 +1090,8 @@ const CreateProject: React.FC = () => {
 
     try {
       setShareLoading(true);
-      let projectId = currentProjectId;
-      if (!projectId) {
-        const created = await createProject(doc.title, doc, layoutSettings, selectedClientId);
-        projectId = String(created.id);
-        setCurrentProjectId(projectId);
-      }
+      const projectId = await ensureSavedProjectId();
+      if (!projectId) return;
       const res = await toggleProjectShare(projectId, { enabled, regenerate });
       setShareInfo({
         shareToken: res.shareToken,
@@ -707,6 +1106,190 @@ const CreateProject: React.FC = () => {
       setShareLoading(false);
     }
   };
+
+  const handleSendWhatsApp = async (
+    key: string,
+    toPhone: string | null | undefined,
+    text: string
+  ) => {
+    setSendingWhatsAppKey(key);
+    try {
+      const cleanPhone = (toPhone || '').trim();
+      if (cleanPhone) {
+        const res = await api
+          .post<{ sent?: boolean; link?: string }>('/whatsapp/send', {
+            toPhone: cleanPhone,
+            text,
+          })
+          .catch(() => null);
+        if (res?.data?.sent === true) {
+          showToast('Mensagem enviada via WhatsApp API!');
+          return;
+        }
+      }
+      const fallbackUrl = buildWhatsAppUrl(cleanPhone || null, text);
+      window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
+      showToast('Abrindo WhatsApp com mensagem pronta.');
+    } catch {
+      const fallbackUrl = buildWhatsAppUrl(toPhone || null, text);
+      window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
+      showToast('Abrindo WhatsApp com mensagem pronta.');
+    } finally {
+      setSendingWhatsAppKey(null);
+    }
+  };
+
+  const handleConfigureProposal = async (enabled: boolean, regenerate = false) => {
+    if (!doc) return;
+    if (!canUseProFeatures) {
+      showToast('Proposta Comercial Interativa disponível nos planos Estrategista e Boutique.', 'error');
+      return;
+    }
+    const cleanPackages = proposalPackagesDraft
+      .map((pkg) => ({
+        ...pkg,
+        name: pkg.name.trim(),
+        price: pkg.price.trim(),
+        period: pkg.period.trim() || '/mês',
+        description: pkg.description.trim(),
+        features: (pkg.features || []).map((f) => f.trim()).filter(Boolean),
+      }))
+      .filter((pkg) => pkg.name.length > 0);
+
+    if (enabled && cleanPackages.length === 0) {
+      showToast('Adicione pelo menos um pacote de investimento com nome.', 'error');
+      return;
+    }
+
+    try {
+      setProposalLoading(true);
+      const projectId = await ensureSavedProjectId();
+      if (!projectId) return;
+      const res = await configureProjectProposal(projectId, {
+        enabled,
+        packages: cleanPackages,
+        regenerate,
+      });
+      const updatedPackages =
+        Array.isArray(res.proposalPackages) && res.proposalPackages.length > 0
+          ? res.proposalPackages
+          : cleanPackages;
+      setProposalInfo((prev) => ({
+        ...prev,
+        proposalToken: res.proposalToken || prev.proposalToken,
+        proposalEnabled: Boolean(res.proposalEnabled),
+        proposalStatus: res.proposalStatus || (enabled ? 'SENT' : prev.proposalStatus),
+        proposalPackages: updatedPackages,
+        proposalViewsCount: res.proposalViewsCount ?? prev.proposalViewsCount,
+        proposalTotalSeconds: res.proposalTotalSeconds ?? prev.proposalTotalSeconds,
+        proposalLastViewedAt: res.proposalLastViewedAt ?? prev.proposalLastViewedAt,
+        proposalAcceptedAt: res.proposalAcceptedAt ?? (regenerate ? null : prev.proposalAcceptedAt),
+        proposalAcceptedPackage:
+          res.proposalAcceptedPackage ?? (regenerate ? null : prev.proposalAcceptedPackage),
+        proposalAcceptedBy: res.proposalAcceptedBy ?? (regenerate ? null : prev.proposalAcceptedBy),
+      }));
+      setProposalPackagesDraft(updatedPackages);
+      showToast(
+        res.message ||
+          (enabled ? 'Link da proposta comercial ativado!' : 'Link da proposta desativado.')
+      );
+    } catch (err: any) {
+      showToast(err?.message || 'Erro ao configurar proposta comercial.', 'error');
+    } finally {
+      setProposalLoading(false);
+    }
+  };
+
+  const handleConvertProposalToClient = async () => {
+    if (!doc) return;
+    try {
+      setConvertingClient(true);
+      const projectId = await ensureSavedProjectId();
+      if (!projectId) return;
+      const res = await convertProposalToClient(projectId);
+      const clientsData = await getClients().catch(() => null);
+      if (clientsData?.clients) {
+        setClients(clientsData.clients);
+      }
+      if (res.client?.id) {
+        setSelectedClientId(res.client.id);
+      }
+      showToast(res.message || 'Prospecto convertido em cliente no Cofre!');
+    } catch (err: any) {
+      showToast(err?.message || 'Erro ao converter prospecto em cliente.', 'error');
+    } finally {
+      setConvertingClient(false);
+    }
+  };
+
+  const updateProposalPackage = (idx: number, patch: Partial<ProposalPackage>) => {
+    setProposalPackagesDraft((prev) =>
+      prev.map((pkg, i) => {
+        if (patch.recommended === true) {
+          return i === idx ? { ...pkg, ...patch, recommended: true } : { ...pkg, recommended: false };
+        }
+        return i === idx ? { ...pkg, ...patch } : pkg;
+      })
+    );
+  };
+
+  const addProposalPackage = () => {
+    if (proposalPackagesDraft.length >= 4) return;
+    setProposalPackagesDraft((prev) => [
+      ...prev,
+      {
+        name: `Pacote 0${prev.length + 1}`,
+        price: 'R$ 5.800',
+        period: '/mês',
+        description: 'Escopo personalizado com acompanhamento estratégico dedicado.',
+        features: ['Estratégia editorial completa', 'Direção criativa e roteiros'],
+        recommended: false,
+      },
+    ]);
+  };
+
+  const removeProposalPackage = (idx: number) => {
+    if (proposalPackagesDraft.length <= 1) return;
+    setProposalPackagesDraft((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleToggleProduction = async (enabled: boolean, regenerate = false) => {
+    if (!doc) return;
+    if (!canUseProFeatures) {
+      showToast('Modo Produção disponível nos planos Estrategista e Boutique.', 'error');
+      return;
+    }
+    try {
+      setProductionLoading(true);
+      const projectId = await ensureSavedProjectId();
+      if (!projectId) return;
+      const res = await configureProjectProduction(projectId, { enabled, regenerate });
+      setProductionInfo({
+        productionToken: res.productionToken,
+        productionEnabled: Boolean(res.productionEnabled),
+      });
+      showToast(
+        res.message || (enabled ? 'Link do Modo Produção ativado!' : 'Link de produção desativado.')
+      );
+    } catch (err: any) {
+      showToast(err?.message || 'Erro ao configurar link de produção.', 'error');
+    } finally {
+      setProductionLoading(false);
+    }
+  };
+
+  const productionSummary = useMemo(() => {
+    const total = doc?.sessions?.length || 0;
+    let ready = 0;
+    let inProgress = 0;
+    for (let i = 0; i < total; i++) {
+      const fb = shareInfo.sessionFeedbacks.find((f) => f.sessionIndex === i);
+      if (fb?.productionStatus === 'READY') ready += 1;
+      else if (fb?.productionStatus === 'IN_PROGRESS') inProgress += 1;
+    }
+    const todo = Math.max(0, total - ready - inProgress);
+    return { total, todo, inProgress, ready };
+  }, [doc, shareInfo.sessionFeedbacks]);
 
   const handleGenerateDiagnostic = () => {
     if (!canUseProFeatures) {
@@ -728,11 +1311,30 @@ const CreateProject: React.FC = () => {
     setDoc(null);
     setCurrentProjectId(null);
     setSelectedClientId(null);
+    setLoadedProjectClientWhatsapp(null);
+    setSelectedSeasonalIds([]);
     setShareInfo({
       shareToken: null,
       shareEnabled: false,
       approvalStatus: 'DRAFT',
       sessionFeedbacks: [],
+    });
+    setProposalInfo({
+      proposalToken: null,
+      proposalEnabled: false,
+      proposalStatus: 'DRAFT',
+      proposalPackages: DEFAULT_PROPOSAL_PACKAGES,
+      proposalAcceptedPackage: null,
+      proposalAcceptedBy: null,
+      proposalAcceptedAt: null,
+      proposalViewsCount: 0,
+      proposalTotalSeconds: 0,
+      proposalLastViewedAt: null,
+    });
+    setProposalPackagesDraft(DEFAULT_PROPOSAL_PACKAGES);
+    setProductionInfo({
+      productionToken: null,
+      productionEnabled: false,
     });
     setStep('inicio');
     setInput('');
@@ -779,6 +1381,178 @@ const CreateProject: React.FC = () => {
     `;
     handleGenerate('generative', prompt);
   };
+
+  const refreshActiveProjectMeta = useCallback(async () => {
+    if (!currentProjectId) return;
+    try {
+      const latest = await getProjectById(currentProjectId);
+      setLoadedProjectClientWhatsapp(latest.client?.whatsapp || null);
+      setShareInfo({
+        shareToken: latest.shareToken || null,
+        shareEnabled: Boolean(latest.shareEnabled),
+        approvalStatus: latest.approvalStatus || 'DRAFT',
+        sessionFeedbacks: latest.sessionFeedbacks || [],
+      });
+      const latestPackages =
+        Array.isArray(latest.proposalPackages) && latest.proposalPackages.length > 0
+          ? (latest.proposalPackages as ProposalPackage[])
+          : proposalPackagesDraft;
+      setProposalInfo({
+        proposalToken: latest.proposalToken || null,
+        proposalEnabled: Boolean(latest.proposalEnabled),
+        proposalStatus: latest.proposalStatus || 'DRAFT',
+        proposalPackages: latestPackages,
+        proposalAcceptedPackage: latest.proposalAcceptedPackage || null,
+        proposalAcceptedBy: latest.proposalAcceptedBy || null,
+        proposalAcceptedAt: latest.proposalAcceptedAt || null,
+        proposalViewsCount: latest.proposalViewsCount || 0,
+        proposalTotalSeconds: latest.proposalTotalSeconds || 0,
+        proposalLastViewedAt: latest.proposalLastViewedAt || null,
+      });
+      if (Array.isArray(latest.proposalPackages) && latest.proposalPackages.length > 0) {
+        setProposalPackagesDraft(latest.proposalPackages as ProposalPackage[]);
+      }
+      setProductionInfo({
+        productionToken: latest.productionToken || null,
+        productionEnabled: Boolean(latest.productionEnabled),
+      });
+    } catch {
+      // Silencioso para não interromper abertura do modal
+    }
+  }, [currentProjectId, proposalPackagesDraft]);
+
+  const renderClientIntelligenceStrip = () => {
+    if (!selectedClientId || !activeClient) return null;
+    return (
+      <div className="p-4 rounded-[12px] border-[1.5px] border-ink-primary/25 dark:border-paper/25 bg-paper dark:bg-charcoal-bg/80 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Briefcase size={13} className="text-ink-primary dark:text-paper shrink-0" />
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-primary dark:text-paper truncate">
+              {activeClient.name}
+            </span>
+          </div>
+          <span
+            className={`font-mono text-[9px] font-semibold uppercase tracking-[0.14em] px-2 py-0.5 rounded-[6px] border inline-flex items-center gap-1 ${
+              activeClientHasVoiceDna
+                ? 'bg-semantic-success-bg text-semantic-success border-semantic-success/40 dark:bg-semantic-success/20 dark:text-[#7CCBA2] dark:border-semantic-success/40'
+                : 'bg-paper-subtle dark:bg-charcoal-hover text-ink-secondary dark:text-paper/70 border-border-subtle dark:border-charcoal-border'
+            }`}
+          >
+            <Sparkles size={10} />
+            {activeClientHasVoiceDna ? 'BRAND VOICE DNA ATIVO' : 'BRAND KIT ATIVO'}
+          </span>
+        </div>
+
+        {loadingPreviousThemes ? (
+          <p className="font-mono text-[10px] text-ink-muted dark:text-paper/45">
+            Verificando histórico editorial do cliente...
+          </p>
+        ) : previousThemes.length > 0 ? (
+          <label className="flex items-start gap-2.5 cursor-pointer pt-1 border-t border-border-subtle/70 dark:border-charcoal-border/70">
+            <input
+              type="checkbox"
+              checked={avoidPreviousThemes}
+              onChange={(e) => setAvoidPreviousThemes(e.target.checked)}
+              className="ui-checkbox mt-0.5 shrink-0"
+            />
+            <span className="font-sans text-[11px] font-semibold text-ink-primary dark:text-paper leading-snug">
+              Mês 2 Inteligente: evitar {previousThemes.length} tema(s) do mês anterior
+            </span>
+          </label>
+        ) : (
+          <p className="font-sans text-[11px] text-ink-secondary dark:text-paper/55">
+            Primeiro ciclo editorial deste cliente no Cofre.
+          </p>
+        )}
+      </div>
+    );
+  };
+
+  const renderSeasonalRadarWidget = () => (
+    <div className="p-4 rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-subtle/50 dark:bg-charcoal-bg/60 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <Calendar size={13} className="text-ink-primary dark:text-paper shrink-0" />
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-primary dark:text-paper">
+            RADAR SAZONAL BR
+          </span>
+          {selectedSeasonalIds.length > 0 && (
+            <span className="font-mono text-[9px] font-semibold px-1.5 py-0.5 rounded-[5px] bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary">
+              {selectedSeasonalIds.length}
+            </span>
+          )}
+        </div>
+        <select
+          value={seasonalMonth}
+          onChange={(e) => setSeasonalMonth(Number(e.target.value))}
+          aria-label="Mês do Radar Sazonal"
+          className="ui-select px-2.5 py-1 text-[10px] font-mono font-semibold uppercase tracking-wider"
+        >
+          {MONTH_NAMES_PT.map((monthName, idx) => (
+            <option key={monthName} value={idx + 1}>
+              {monthName}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <p className="font-sans text-[11px] text-ink-secondary dark:text-paper/60 leading-relaxed">
+        Clique nas datas estratégicas para injetar ângulos anti-clichê automaticamente na pauta.
+      </p>
+
+      <div className="flex flex-wrap gap-1.5">
+        {seasonalDatesForMonth.map((item) => {
+          const isSelected = selectedSeasonalIds.includes(item.id);
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => toggleSeasonalDate(item.id)}
+              title={item.editorialAngle}
+              className={`rounded-[6px] border-[1.5px] px-2.5 py-1.5 text-left transition-all cursor-pointer ${
+                isSelected
+                  ? 'bg-ink-primary text-paper border-ink-primary shadow-ink-sm dark:bg-paper dark:text-ink-primary dark:border-paper dark:shadow-ink-sm-dark'
+                  : 'bg-paper-elevated dark:bg-charcoal-surface text-ink-primary dark:text-paper border-border-subtle dark:border-charcoal-border hover:border-ink-primary dark:hover:border-paper'
+              }`}
+            >
+              <span className="font-mono text-[9px] uppercase tracking-[0.12em] opacity-75 mr-1.5">
+                {item.day}
+              </span>
+              <span className="font-sans text-[11px] font-semibold">{item.title}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {selectedSeasonalIds.length > 0 && (
+        <div className="pt-2 border-t border-border-subtle/70 dark:border-charcoal-border/70 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-muted dark:text-paper/50">
+              ÂNGULOS INJETADOS NA IA
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedSeasonalIds([])}
+              className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/60 hover:text-ink-primary dark:hover:text-paper underline cursor-pointer"
+            >
+              Limpar
+            </button>
+          </div>
+          {selectedSeasonalIds.map((id) => {
+            const found = BRAZILIAN_SEASONAL_DATES.find((d) => d.id === id);
+            if (!found) return null;
+            return (
+              <p key={id} className="font-sans text-[11px] text-ink-secondary dark:text-paper/70 leading-snug">
+                <strong className="text-ink-primary dark:text-paper">{found.title}:</strong>{' '}
+                {found.editorialAngle}
+              </p>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 
   const renderColorPicker = (label: string, key: keyof LayoutSettings) => (
     <div className="space-y-3">
@@ -1784,6 +2558,8 @@ const CreateProject: React.FC = () => {
                 </p>
               </div>
 
+              {renderClientIntelligenceStrip()}
+
               <div className="space-y-6">
                 {/* NICHO */}
                 <div className="space-y-2">
@@ -1941,6 +2717,8 @@ const CreateProject: React.FC = () => {
                     className="ui-input w-full px-3.5 py-3 text-xs font-medium"
                   />
                 </div>
+
+                {renderSeasonalRadarWidget()}
               </div>
 
               <button
@@ -1961,6 +2739,7 @@ const CreateProject: React.FC = () => {
                 >
                   ← VOLTAR
                 </button>
+                {renderClientIntelligenceStrip()}
                 <div className="space-y-2">
                   <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                     BRIEFING LIVRE
@@ -1972,6 +2751,7 @@ const CreateProject: React.FC = () => {
                       placeholder="Briefing..."
                   />
                 </div>
+                {renderSeasonalRadarWidget()}
                 <button
                   onClick={() => handleGenerate(step === 'entrada-texto' ? 'structural' : 'generative')}
                   disabled={loading}
@@ -2173,7 +2953,10 @@ const CreateProject: React.FC = () => {
                             <span>TELEPROMPTER</span>
                         </button>
                         <button
-                            onClick={() => setShareModalOpen(true)}
+                            onClick={() => {
+                              setShareModalOpen(true);
+                              refreshActiveProjectMeta();
+                            }}
                             className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
                             title="Link Interativo de Aprovação de Pauta"
                         >
@@ -2189,6 +2972,40 @@ const CreateProject: React.FC = () => {
                                     : 'bg-ink-primary dark:bg-paper'
                                 }`}
                               />
+                            )}
+                        </button>
+                        <button
+                            onClick={() => {
+                              setProposalModalOpen(true);
+                              refreshActiveProjectMeta();
+                            }}
+                            className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
+                            title="Proposta Comercial Interativa com Read Receipt"
+                        >
+                            <Award size={12} />
+                            <span>PROPOSTA</span>
+                            {proposalInfo.proposalEnabled && (
+                              <span
+                                className={`w-2 h-2 rounded-full ${
+                                  proposalInfo.proposalStatus === 'ACCEPTED'
+                                    ? 'bg-semantic-success'
+                                    : 'bg-ink-primary dark:bg-paper'
+                                }`}
+                              />
+                            )}
+                        </button>
+                        <button
+                            onClick={() => {
+                              setProductionModalOpen(true);
+                              refreshActiveProjectMeta();
+                            }}
+                            className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
+                            title="Modo Produção / Handoff para Designer e Editor"
+                        >
+                            <Layers size={12} />
+                            <span>PRODUÇÃO</span>
+                            {productionInfo.productionEnabled && (
+                              <span className="w-2 h-2 rounded-full bg-ink-primary dark:bg-paper" />
                             )}
                         </button>
                         <button
@@ -2340,6 +3157,75 @@ const CreateProject: React.FC = () => {
                         </button>
                       </div>
 
+                      {/* WhatsApp 1-Clique */}
+                      <div className="p-4 rounded-[12px] bg-paper-subtle/70 dark:bg-charcoal-bg/70 border-[1.5px] border-border-subtle dark:border-charcoal-border space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-primary dark:text-paper inline-flex items-center gap-1.5">
+                            <MessageCircle size={12} /> WHATSAPP 1-CLIQUE
+                          </span>
+                          <span className="font-mono text-[9px] text-ink-muted dark:text-paper/50 uppercase tracking-[0.1em]">
+                            {activeClientWhatsapp ? activeClientWhatsapp : 'Abre no WhatsApp'}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <button
+                            type="button"
+                            disabled={sendingWhatsAppKey !== null}
+                            onClick={() => {
+                              const url = `${window.location.origin}/aprovar/${shareInfo.shareToken}`;
+                              const text = buildApprovalWhatsAppMessage({
+                                clientName: activeClient?.name,
+                                projectName: doc.title,
+                                url,
+                              });
+                              handleSendWhatsApp('approval', activeClientWhatsapp, text);
+                            }}
+                            className="btn-runa-secondary px-2.5 py-2 text-[10px] font-bold uppercase tracking-[0.1em] inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                          >
+                            <Send size={11} />
+                            <span>{sendingWhatsAppKey === 'approval' ? 'Enviando...' : 'Enviar Pauta'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={sendingWhatsAppKey !== null}
+                            onClick={() => {
+                              const url = `${window.location.origin}/aprovar/${shareInfo.shareToken}`;
+                              const text = buildReminderWhatsAppMessage({
+                                clientName: activeClient?.name,
+                                projectName: doc.title,
+                                url,
+                              });
+                              handleSendWhatsApp('reminder', activeClientWhatsapp, text);
+                            }}
+                            className="btn-runa-secondary px-2.5 py-2 text-[10px] font-bold uppercase tracking-[0.1em] inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                          >
+                            <Clock size={11} />
+                            <span>{sendingWhatsAppKey === 'reminder' ? 'Enviando...' : 'Lembrete 48h'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={sendingWhatsAppKey !== null}
+                            onClick={() => {
+                              const url = `${window.location.origin}/aprovar/${shareInfo.shareToken}`;
+                              const reelsCount = doc.sessions.filter(
+                                (s) => (s.format || '').toUpperCase().includes('REEL')
+                              ).length;
+                              const text = buildRecordingDayWhatsAppMessage({
+                                clientName: activeClient?.name,
+                                projectName: doc.title,
+                                reelsCount,
+                                url,
+                              });
+                              handleSendWhatsApp('recording', activeClientWhatsapp, text);
+                            }}
+                            className="btn-runa-secondary px-2.5 py-2 text-[10px] font-bold uppercase tracking-[0.1em] inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                          >
+                            <Film size={11} />
+                            <span>{sendingWhatsAppKey === 'recording' ? 'Enviando...' : 'Dia de Gravação'}</span>
+                          </button>
+                        </div>
+                      </div>
+
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                         <a
                           href={`/aprovar/${shareInfo.shareToken}`}
@@ -2390,6 +3276,530 @@ const CreateProject: React.FC = () => {
         </div>,
         document.body
       )}
+
+      {/* Modal Proposta Comercial Interativa via Portal */}
+      {proposalModalOpen &&
+        doc &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] bg-[#1A1817]/70 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setProposalModalOpen(false);
+            }}
+          >
+            <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-[16px] border-[1.5px] border-ink-primary dark:border-paper bg-paper-elevated dark:bg-charcoal-surface shadow-ink-lg overflow-hidden">
+              <div className="px-6 py-5 border-b-[1.5px] border-border-subtle dark:border-charcoal-border flex items-center justify-between shrink-0">
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-muted dark:text-paper/50 block">
+                    FECHAMENTO COMERCIAL &amp; READ RECEIPT
+                  </span>
+                  <h3 className="font-display text-2xl font-bold text-ink-primary dark:text-paper">
+                    Proposta Comercial Interativa
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setProposalModalOpen(false)}
+                  className="p-2 rounded-[10px] text-ink-secondary dark:text-paper/70 hover:bg-paper-subtle dark:hover:bg-charcoal-hover cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-5 overflow-y-auto flex-1">
+                {!canUseProFeatures ? (
+                  <div className="p-4 rounded-[12px] bg-semantic-warning-bg/70 border border-semantic-warning/40 space-y-3">
+                    <p className="text-xs text-semantic-warning leading-relaxed">
+                      A <strong>Proposta Comercial Interativa</strong> com pacotes de investimento, rastreamento de leitura e aceite em 1 clique é exclusiva dos planos <strong>Estrategista</strong> e <strong>Boutique</strong>.
+                    </p>
+                    <Link
+                      to="/#planos"
+                      className="btn-runa-primary inline-flex items-center px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em]"
+                    >
+                      Ver Planos
+                    </Link>
+                  </div>
+                ) : (
+                  <>
+                    {/* Barra Live Read Receipt */}
+                    {proposalInfo.proposalEnabled && (
+                      <div className="p-4 rounded-[12px] bg-paper dark:bg-charcoal-bg border-[1.5px] border-border-subtle dark:border-charcoal-border space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-secondary dark:text-paper/65">
+                            TELEMETRIA DE LEITURA (READ RECEIPT)
+                          </span>
+                          {proposalInfo.proposalStatus === 'ACCEPTED' ? (
+                            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] px-2.5 py-1 rounded-[6px] bg-semantic-success-bg text-semantic-success border border-semantic-success/40 dark:bg-semantic-success/20 dark:text-[#7CCBA2]">
+                              <CheckCircle2 size={12} />
+                              PROPOSTA ACEITA
+                            </span>
+                          ) : (
+                            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] px-2.5 py-0.5 rounded-[6px] bg-paper-subtle dark:bg-charcoal-hover text-ink-secondary dark:text-paper/75 border border-border-subtle dark:border-charcoal-border">
+                              LINK ATIVO
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-3">
+                          <div className="p-3 rounded-[10px] bg-paper-subtle/60 dark:bg-charcoal-surface border border-border-subtle dark:border-charcoal-border">
+                            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-muted dark:text-paper/50 inline-flex items-center gap-1">
+                              <Eye size={10} /> VISUALIZAÇÕES
+                            </span>
+                            <p className="font-display text-2xl font-bold text-ink-primary dark:text-paper mt-1">
+                              {proposalInfo.proposalViewsCount}
+                            </p>
+                          </div>
+                          <div className="p-3 rounded-[10px] bg-paper-subtle/60 dark:bg-charcoal-surface border border-border-subtle dark:border-charcoal-border">
+                            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-muted dark:text-paper/50 inline-flex items-center gap-1">
+                              <Clock size={10} /> TEMPO LIDO
+                            </span>
+                            <p className="font-display text-2xl font-bold text-ink-primary dark:text-paper mt-1">
+                              {formatReadingSeconds(proposalInfo.proposalTotalSeconds)}
+                            </p>
+                          </div>
+                          <div className="p-3 rounded-[10px] bg-paper-subtle/60 dark:bg-charcoal-surface border border-border-subtle dark:border-charcoal-border">
+                            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-muted dark:text-paper/50 block">
+                              ÚLTIMA VISITA
+                            </span>
+                            <p className="font-mono text-[10px] font-semibold text-ink-primary dark:text-paper mt-2 leading-tight">
+                              {proposalInfo.proposalLastViewedAt
+                                ? new Date(proposalInfo.proposalLastViewedAt).toLocaleString('pt-BR', {
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })
+                                : 'Aguardando'}
+                            </p>
+                          </div>
+                        </div>
+
+                        {proposalInfo.proposalStatus === 'ACCEPTED' && (
+                          <div className="p-3.5 rounded-[10px] bg-semantic-success-bg/80 dark:bg-semantic-success/15 border border-semantic-success/40 flex flex-wrap items-center justify-between gap-2">
+                            <div className="text-xs text-semantic-success dark:text-[#7CCBA2]">
+                              <strong className="font-mono text-[10px] uppercase tracking-[0.14em] block">
+                                ACEITE CONFIRMADO PELO CLIENTE
+                              </strong>
+                              <span className="font-sans text-xs">
+                                {proposalInfo.proposalAcceptedBy || 'Cliente'} escolheu{' '}
+                                <strong>{proposalInfo.proposalAcceptedPackage || 'Pacote selecionado'}</strong>
+                                {proposalInfo.proposalAcceptedAt
+                                  ? ` em ${new Date(proposalInfo.proposalAcceptedAt).toLocaleDateString('pt-BR')}`
+                                  : ''}
+                                .
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Link ativo + ações rápidas */}
+                    {proposalInfo.proposalEnabled && proposalInfo.proposalToken && (
+                      <div className="space-y-3">
+                        <div className="p-3 rounded-[10px] bg-paper dark:bg-charcoal-bg border border-border-subtle dark:border-charcoal-border flex items-center justify-between gap-2">
+                          <code className="font-mono text-[11px] text-ink-primary dark:text-paper truncate">
+                            {`${window.location.origin}/proposta/${proposalInfo.proposalToken}`}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(
+                                `${window.location.origin}/proposta/${proposalInfo.proposalToken}`
+                              );
+                              showToast('Link da proposta copiado!');
+                            }}
+                            className="btn-runa-primary px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                          >
+                            <Copy size={12} />
+                            <span>Copiar</span>
+                          </button>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <a
+                            href={`/proposta/${proposalInfo.proposalToken}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-runa-secondary px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1.5"
+                          >
+                            <ExternalLink size={12} />
+                            <span>Visualizar</span>
+                          </a>
+                          <button
+                            type="button"
+                            disabled={sendingWhatsAppKey !== null}
+                            onClick={() => {
+                              const url = `${window.location.origin}/proposta/${proposalInfo.proposalToken}`;
+                              const text = buildProposalWhatsAppMessage({
+                                clientName: activeClient?.name || proposalInfo.proposalAcceptedBy,
+                                projectName: doc.title,
+                                url,
+                              });
+                              handleSendWhatsApp('proposal', activeClientWhatsapp, text);
+                            }}
+                            className="btn-runa-secondary px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          >
+                            <Send size={12} />
+                            <span>
+                              {sendingWhatsAppKey === 'proposal' ? 'Enviando...' : 'Enviar no WhatsApp'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={convertingClient}
+                            onClick={handleConvertProposalToClient}
+                            className="btn-runa-secondary px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          >
+                            <UserPlus size={12} />
+                            <span>
+                              {convertingClient
+                                ? 'Convertendo...'
+                                : 'Converter Prospecto em Cliente no Cofre'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={proposalLoading}
+                            onClick={() => handleConfigureProposal(false)}
+                            className="px-3 py-2 rounded-[10px] border border-semantic-danger/40 text-semantic-danger text-[10px] font-bold uppercase tracking-[0.12em] hover:bg-semantic-danger hover:text-white transition-colors cursor-pointer"
+                          >
+                            Desativar
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Editor de Pacotes de Investimento */}
+                    <div className="space-y-3 pt-2 border-t-[1.5px] border-border-subtle dark:border-charcoal-border">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-secondary dark:text-paper/65">
+                          PACOTES DE INVESTIMENTO ({proposalPackagesDraft.length})
+                        </span>
+                        {proposalPackagesDraft.length < 4 && (
+                          <button
+                            type="button"
+                            onClick={addProposalPackage}
+                            className="btn-runa-secondary px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Plus size={11} /> Adicionar Pacote
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="space-y-3">
+                        {proposalPackagesDraft.map((pkg, idx) => (
+                          <div
+                            key={idx}
+                            className={`p-4 rounded-[12px] border-[1.5px] space-y-3 ${
+                              pkg.recommended
+                                ? 'border-ink-primary dark:border-paper bg-paper dark:bg-charcoal-bg/80'
+                                : 'border-border-subtle dark:border-charcoal-border bg-paper-subtle/40 dark:bg-charcoal-bg/40'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted dark:text-paper/50">
+                                PACOTE 0{idx + 1}
+                              </span>
+                              <div className="flex items-center gap-3">
+                                <label className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-primary dark:text-paper cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(pkg.recommended)}
+                                    onChange={(e) =>
+                                      updateProposalPackage(idx, { recommended: e.target.checked })
+                                    }
+                                    className="ui-checkbox"
+                                  />
+                                  <span>Recomendado</span>
+                                </label>
+                                {proposalPackagesDraft.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => removeProposalPackage(idx)}
+                                    className="text-semantic-danger hover:underline font-mono text-[10px] uppercase tracking-wider cursor-pointer"
+                                  >
+                                    Remover
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                              <input
+                                type="text"
+                                value={pkg.name}
+                                onChange={(e) => updateProposalPackage(idx, { name: e.target.value })}
+                                placeholder="Nome do pacote"
+                                className="ui-input px-3 py-2 text-xs font-semibold"
+                              />
+                              <input
+                                type="text"
+                                value={pkg.price}
+                                onChange={(e) => updateProposalPackage(idx, { price: e.target.value })}
+                                placeholder="Ex: R$ 4.200"
+                                className="ui-input px-3 py-2 text-xs font-mono font-semibold"
+                              />
+                              <input
+                                type="text"
+                                value={pkg.period}
+                                onChange={(e) => updateProposalPackage(idx, { period: e.target.value })}
+                                placeholder="Ex: /mês"
+                                className="ui-input px-3 py-2 text-xs font-mono"
+                              />
+                            </div>
+
+                            <input
+                              type="text"
+                              value={pkg.description}
+                              onChange={(e) =>
+                                updateProposalPackage(idx, { description: e.target.value })
+                              }
+                              placeholder="Resumo do escopo e valor entregue..."
+                              className="ui-input w-full px-3 py-2 text-xs"
+                            />
+
+                            <div className="space-y-1">
+                              <label className="block font-mono text-[9px] uppercase tracking-[0.14em] text-ink-muted dark:text-paper/50">
+                                ENTREGÁVEIS (1 POR LINHA)
+                              </label>
+                              <textarea
+                                rows={3}
+                                value={(pkg.features || []).join('\n')}
+                                onChange={(e) =>
+                                  updateProposalPackage(idx, {
+                                    features: e.target.value.split('\n'),
+                                  })
+                                }
+                                placeholder="Um entregável por linha..."
+                                className="ui-input w-full px-3 py-2 text-xs leading-relaxed"
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
+                      {!proposalInfo.proposalEnabled && (
+                        <button
+                          type="button"
+                          disabled={convertingClient}
+                          onClick={handleConvertProposalToClient}
+                          className="btn-runa-secondary px-3.5 py-2.5 text-[10px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          <UserPlus size={12} />
+                          <span>
+                            {convertingClient ? 'Convertendo...' : 'Converter em Cliente no Cofre'}
+                          </span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={proposalLoading}
+                        onClick={() => handleConfigureProposal(true)}
+                        className="btn-runa-primary flex-1 py-3.5 px-5 text-xs font-bold uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                      >
+                        <Award size={14} />
+                        <span>
+                          {proposalLoading
+                            ? 'Salvando proposta...'
+                            : proposalInfo.proposalEnabled
+                            ? 'Atualizar Link da Proposta'
+                            : 'Ativar Link da Proposta'}
+                        </span>
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Modal Modo Produção / Handoff via Portal */}
+      {productionModalOpen &&
+        doc &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] bg-[#1A1817]/70 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setProductionModalOpen(false);
+            }}
+          >
+            <div className="w-full max-w-lg rounded-[16px] border-[1.5px] border-ink-primary dark:border-paper bg-paper-elevated dark:bg-charcoal-surface shadow-ink-lg overflow-hidden">
+              <div className="px-6 py-5 border-b-[1.5px] border-border-subtle dark:border-charcoal-border flex items-center justify-between">
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-muted dark:text-paper/50 block">
+                    HANDOFF PARA DESIGNER &amp; EDITOR DE VÍDEO
+                  </span>
+                  <h3 className="font-display text-2xl font-bold text-ink-primary dark:text-paper">
+                    Modo Produção &amp; Exportação
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setProductionModalOpen(false)}
+                  className="p-2 rounded-[10px] text-ink-secondary dark:text-paper/70 hover:bg-paper-subtle dark:hover:bg-charcoal-hover cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-5">
+                {/* Resumo compacto do status de produção */}
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div className="p-3 rounded-[10px] bg-paper-subtle/70 dark:bg-charcoal-bg border border-border-subtle dark:border-charcoal-border text-center">
+                    <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-muted dark:text-paper/50 block">
+                      A FAZER
+                    </span>
+                    <span className="font-display text-2xl font-bold text-ink-primary dark:text-paper">
+                      {productionSummary.todo}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-[10px] bg-semantic-warning-bg/50 dark:bg-semantic-warning/15 border border-semantic-warning/30 text-center">
+                    <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-semantic-warning block">
+                      EM EDIÇÃO
+                    </span>
+                    <span className="font-display text-2xl font-bold text-semantic-warning">
+                      {productionSummary.inProgress}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-[10px] bg-semantic-success-bg/60 dark:bg-semantic-success/15 border border-semantic-success/35 text-center">
+                    <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-semantic-success dark:text-[#7CCBA2] block">
+                      PRONTAS
+                    </span>
+                    <span className="font-display text-2xl font-bold text-semantic-success dark:text-[#7CCBA2]">
+                      {productionSummary.ready}
+                    </span>
+                  </div>
+                </div>
+
+                {!canUseProFeatures ? (
+                  <div className="p-4 rounded-[12px] bg-semantic-warning-bg/70 border border-semantic-warning/40 space-y-3">
+                    <p className="text-xs text-semantic-warning leading-relaxed">
+                      O link dedicado de <strong>Modo Produção</strong> (sem dados comerciais, com cópia em 1 clique e checklist de status) está disponível nos planos <strong>Estrategista</strong> e <strong>Boutique</strong>.
+                    </p>
+                    <Link
+                      to="/#planos"
+                      className="btn-runa-primary inline-flex items-center px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em]"
+                    >
+                      Ver Planos
+                    </Link>
+                  </div>
+                ) : productionInfo.productionEnabled && productionInfo.productionToken ? (
+                  <div className="space-y-3">
+                    <div className="p-3 rounded-[10px] bg-paper dark:bg-charcoal-bg border border-border-subtle dark:border-charcoal-border flex items-center justify-between gap-2">
+                      <code className="font-mono text-[11px] text-ink-primary dark:text-paper truncate">
+                        {`${window.location.origin}/producao/${productionInfo.productionToken}`}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(
+                            `${window.location.origin}/producao/${productionInfo.productionToken}`
+                          );
+                          showToast('Link de produção copiado!');
+                        }}
+                        className="btn-runa-primary px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                      >
+                        <Copy size={12} />
+                        <span>Copiar</span>
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <a
+                        href={`/producao/${productionInfo.productionToken}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-runa-secondary px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1.5"
+                      >
+                        <ExternalLink size={12} />
+                        <span>Abrir Página</span>
+                      </a>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={productionLoading}
+                          onClick={() => handleToggleProduction(true, true)}
+                          className="btn-runa-secondary px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1 cursor-pointer"
+                          title="Gerar novo link (invalida o anterior)"
+                        >
+                          <RefreshCw size={11} />
+                          <span>Novo Link</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={productionLoading}
+                          onClick={() => handleToggleProduction(false)}
+                          className="px-3 py-2 rounded-[10px] border border-semantic-danger/40 text-semantic-danger text-[10px] font-bold uppercase tracking-[0.12em] hover:bg-semantic-danger hover:text-white transition-colors cursor-pointer"
+                        >
+                          Desativar
+                        </button>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={sendingWhatsAppKey !== null}
+                      onClick={() => {
+                        const url = `${window.location.origin}/producao/${productionInfo.productionToken}`;
+                        const text = buildProductionWhatsAppMessage({
+                          projectName: doc.title,
+                          url,
+                        });
+                        handleSendWhatsApp('production', null, text);
+                      }}
+                      className="btn-runa-secondary w-full py-2.5 px-4 text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <Send size={12} />
+                      <span>
+                        {sendingWhatsAppKey === 'production'
+                          ? 'Preparando WhatsApp...'
+                          : 'Enviar Link para Designer/Editor no WhatsApp'}
+                      </span>
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={productionLoading}
+                    onClick={() => handleToggleProduction(true)}
+                    className="btn-runa-primary w-full py-3.5 text-xs font-bold uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                  >
+                    <Layers size={14} />
+                    <span>
+                      {productionLoading
+                        ? 'Ativando Modo Produção...'
+                        : 'Ativar Link do Modo Produção'}
+                    </span>
+                  </button>
+                )}
+
+                {/* Exportação CSV Universal */}
+                <div className="pt-4 border-t-[1.5px] border-border-subtle dark:border-charcoal-border space-y-2">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-secondary dark:text-paper/65 block">
+                    EXPORTAÇÃO DE PLANILHA / CRONOGRAMA
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      exportEditorialToCsv(doc, doc.title);
+                      showToast('CSV editorial exportado com sucesso!');
+                    }}
+                    className="btn-runa-secondary w-full py-3 px-4 text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Download size={13} />
+                    <span>Exportar CSV (Notion / ClickUp / Trello / mLabs)</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       <ConfirmDialog
         isOpen={deleteConfirmState.isOpen}

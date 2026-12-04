@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getDashboardStats, getProjects, Project, DashboardStats } from '../services/projectService';
 import { getCurrentUser, User } from '../services/authService';
-import { RotateCw } from 'lucide-react';
+import { RotateCw, Briefcase } from 'lucide-react';
 
 const CURATOR_NOTES_PACKS = [
   {
@@ -243,16 +243,25 @@ const Home: React.FC = () => {
                 {/* Seção Central - Manuscritos Recentes + Notas do Curador */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
                     <div className="lg:col-span-2 space-y-8 page-unfold unfold-stagger-2">
-                        <div className="flex justify-between items-end border-b-[1.5px] border-border-subtle dark:border-charcoal-border pb-5">
+                        <div className="flex flex-wrap justify-between items-end gap-4 border-b-[1.5px] border-border-subtle dark:border-charcoal-border pb-5">
                             <h3 className="font-display text-3xl italic font-medium text-ink-primary dark:text-paper">
                                 Manuscritos Recentes
                             </h3>
-                            <button
-                                onClick={() => navigate('/elite/criar')}
-                                className="font-mono text-[10px] font-semibold tracking-[0.2em] uppercase text-ink-secondary dark:text-paper/60 hover:text-ink-primary dark:hover:text-paper transition-colors cursor-pointer"
-                            >
-                                VER GALERIA COMPLETA →
-                            </button>
+                            <div className="flex flex-wrap items-center gap-3">
+                                <button
+                                    onClick={() => navigate('/elite/clientes')}
+                                    className="btn-runa-secondary px-3.5 py-2 font-mono text-[10px] font-semibold tracking-[0.16em] uppercase inline-flex items-center gap-1.5 cursor-pointer"
+                                >
+                                    <Briefcase size={12} />
+                                    <span>COFRE DE CLIENTES &amp; BRIEFINGS</span>
+                                </button>
+                                <button
+                                    onClick={() => navigate('/elite/criar')}
+                                    className="font-mono text-[10px] font-semibold tracking-[0.2em] uppercase text-ink-secondary dark:text-paper/60 hover:text-ink-primary dark:hover:text-paper transition-colors cursor-pointer"
+                                >
+                                    VER GALERIA COMPLETA →
+                                </button>
+                            </div>
                         </div>
 
                         <div className="space-y-5">
@@ -309,6 +318,16 @@ const Home: React.FC = () => {
                                                             : item.approvalStatus === 'CHANGES_REQUESTED'
                                                             ? 'AJUSTE SOLICITADO'
                                                             : 'EM APROVAÇÃO'}
+                                                    </span>
+                                                )}
+                                                {item.proposalEnabled && item.proposalStatus === 'ACCEPTED' && (
+                                                    <span className="inline-block font-mono text-[9px] font-semibold tracking-[0.14em] uppercase px-2.5 py-0.5 rounded-[6px] border bg-semantic-success-bg text-semantic-success border-semantic-success/40 dark:bg-semantic-success/20 dark:text-[#7CCBA2] dark:border-semantic-success/40">
+                                                        PROPOSTA ACEITA
+                                                    </span>
+                                                )}
+                                                {item.proposalEnabled && item.proposalStatus !== 'ACCEPTED' && (item.proposalViewsCount || 0) > 0 && (
+                                                    <span className="inline-block font-mono text-[9px] font-semibold tracking-[0.14em] uppercase px-2.5 py-0.5 rounded-[6px] border bg-paper-subtle dark:bg-charcoal-hover text-ink-secondary dark:text-paper/75 border-border-subtle dark:border-charcoal-border">
+                                                        PROPOSTA · {item.proposalViewsCount} {item.proposalViewsCount === 1 ? 'VISITA' : 'VISITAS'}
                                                     </span>
                                                 )}
                                             </div>

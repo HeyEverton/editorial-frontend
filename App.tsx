@@ -6,6 +6,9 @@ import Home from './components/Home';
 import CreateProject from './components/CreateProject';
 import ClientVault from './components/ClientVault';
 import ClientApprovalPage from './components/ClientApprovalPage';
+import PublicBriefingPage from './components/PublicBriefingPage';
+import PublicProposalPage from './components/PublicProposalPage';
+import ProductionHandoffPage from './components/ProductionHandoffPage';
 import Settings from './components/Settings';
 import Profile from './components/Profile';
 import { RolesManagement } from './components/admin/RolesManagement';
@@ -212,6 +215,9 @@ const App: React.FC = () => {
         <Route path="/" element={<ArquiteturaEditorialV16 />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/aprovar/:token" element={<ClientApprovalPage />} />
+        <Route path="/briefing/:token" element={<PublicBriefingPage />} />
+        <Route path="/proposta/:token" element={<PublicProposalPage />} />
+        <Route path="/producao/:token" element={<ProductionHandoffPage />} />
         <Route path="/termos" element={<LegalPage type="termos" />} />
         <Route path="/privacidade" element={<LegalPage type="privacidade" />} />
         <Route 
