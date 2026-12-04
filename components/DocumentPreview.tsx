@@ -6,9 +6,10 @@ import { RunaLogo } from './RunaLogo';
 interface DocumentPreviewProps {
   doc: EditorialDocument;
   settings: LayoutSettings;
+  exportMode?: 'a3' | 'mobile' | null;
 }
 
-const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSettings }) => {
+const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSettings, exportMode = null }) => {
   // Check background lightness for border contrast
   const isDarkColor = (color: string) => {
     if (!color) return false;
@@ -160,32 +161,19 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
 
   const globalScale = (settings.baseFontSize || 16) / 16;
 
+  const exportClasses =
+    exportMode === 'a3'
+      ? 'pdf-export-mode pdf-mode-a3'
+      : exportMode === 'mobile'
+      ? 'pdf-export-mode pdf-mode-mobile'
+      : '';
+
   return (
-    <>
-    <style>{`
-      #editorial-doc {
-        --doc-scale: ${globalScale};
-        font-family: ${resolvedBodyFont};
-      }
-      #editorial-doc .doc-heading {
-        font-family: ${resolvedTitleFont} !important;
-      }
-      #editorial-doc .text-xs { font-size: calc(0.75rem * var(--doc-scale)); line-height: calc(1rem * var(--doc-scale)); }
-      #editorial-doc .text-sm { font-size: calc(0.875rem * var(--doc-scale)); line-height: calc(1.25rem * var(--doc-scale)); }
-      #editorial-doc .text-base, #editorial-doc p { font-size: calc(1rem * var(--doc-scale)); line-height: calc(1.5rem * var(--doc-scale)); }
-      #editorial-doc .text-lg { font-size: calc(1.125rem * var(--doc-scale)); line-height: calc(1.75rem * var(--doc-scale)); }
-      #editorial-doc .text-xl { font-size: calc(1.25rem * var(--doc-scale)); line-height: calc(1.75rem * var(--doc-scale)); }
-      #editorial-doc .text-2xl { font-size: calc(1.5rem * var(--doc-scale)); line-height: calc(2rem * var(--doc-scale)); }
-      #editorial-doc .text-3xl { font-size: calc(1.875rem * var(--doc-scale)); line-height: calc(2.25rem * var(--doc-scale)); }
-      #editorial-doc .text-4xl { font-size: calc(2.25rem * var(--doc-scale)); line-height: calc(2.5rem * var(--doc-scale)); }
-      #editorial-doc .text-5xl { font-size: calc(3rem * var(--doc-scale)); line-height: 1; }
-      #editorial-doc .text-7xl { font-size: calc(4.5rem * var(--doc-scale)); line-height: 1; }
-    `}</style>
     <div 
       id="editorial-doc" 
-      className={`shadow-2xl min-h-screen max-w-5xl mx-auto border transition-all duration-500 overflow-hidden relative ${densityClasses[settings.contentDensity] || densityClasses.elegant}`}
+      className={`shadow-2xl min-h-screen max-w-5xl mx-auto border transition-all duration-500 overflow-hidden relative ${densityClasses[settings.contentDensity] || densityClasses.elegant} ${exportClasses}`}
       style={{ 
-        padding: '20mm', 
+        padding: exportMode === 'mobile' ? '10mm' : exportMode === 'a3' ? '18mm' : '20mm', 
         backgroundColor: settings.colorBackground,
         color: settings.colorText,
         fontFamily: resolvedBodyFont,
@@ -193,6 +181,25 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
         borderColor: isBgDark ? '#333' : '#eee'
       }}
     >
+      <style>{`
+        #editorial-doc {
+          --doc-scale: ${globalScale};
+          font-family: ${resolvedBodyFont};
+        }
+        #editorial-doc .doc-heading {
+          font-family: ${resolvedTitleFont} !important;
+        }
+        #editorial-doc .text-xs { font-size: calc(0.75rem * var(--doc-scale)); line-height: calc(1rem * var(--doc-scale)); }
+        #editorial-doc .text-sm { font-size: calc(0.875rem * var(--doc-scale)); line-height: calc(1.25rem * var(--doc-scale)); }
+        #editorial-doc .text-base, #editorial-doc p { font-size: calc(1rem * var(--doc-scale)); line-height: calc(1.5rem * var(--doc-scale)); }
+        #editorial-doc .text-lg { font-size: calc(1.125rem * var(--doc-scale)); line-height: calc(1.75rem * var(--doc-scale)); }
+        #editorial-doc .text-xl { font-size: calc(1.25rem * var(--doc-scale)); line-height: calc(1.75rem * var(--doc-scale)); }
+        #editorial-doc .text-2xl { font-size: calc(1.5rem * var(--doc-scale)); line-height: calc(2rem * var(--doc-scale)); }
+        #editorial-doc .text-3xl { font-size: calc(1.875rem * var(--doc-scale)); line-height: calc(2.25rem * var(--doc-scale)); }
+        #editorial-doc .text-4xl { font-size: calc(2.25rem * var(--doc-scale)); line-height: calc(2.5rem * var(--doc-scale)); }
+        #editorial-doc .text-5xl { font-size: calc(3rem * var(--doc-scale)); line-height: 1; }
+        #editorial-doc .text-7xl { font-size: calc(4.5rem * var(--doc-scale)); line-height: 1; }
+      `}</style>
       {/* 1. CAPA DO PLANEJAMENTO */}
       {settings.showCover && (
         <header className={`mb-24 page-break-avoid relative z-10 ${currentStyle.border}`} style={{ borderColor: settings.colorTitle }}>
@@ -240,12 +247,12 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
 
       {/* 3. CALENDÁRIO DIÁRIO */}
       {settings.showDays && (
-        <section className="space-y-32 mb-32 relative z-10">
+        <section className="space-y-20 mb-24 relative z-10">
           <h2 className={`text-[10px] font-bold tracking-[0.4em] uppercase mb-0 flex items-center gap-4`} style={{ color: settings.colorTitle }}>
             PLANO DE EXECUÇÃO <span className={`h-px flex-1`} style={{ backgroundColor: docBorderColor }}></span>
           </h2>
           {doc.sessions.map((sessionPlan, idx) => (
-            <div key={idx} className={`border-t pt-16 page-break-avoid relative overflow-hidden`} style={{ borderColor: docBorderColor }}>
+            <div key={idx} className={`border-t pt-12 relative overflow-hidden`} style={{ borderColor: docBorderColor }}>
               
               {settings.watermarkImage && (
                 <img 
@@ -290,11 +297,11 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                     </div>
                   </div>
 
-                  <div className={`p-8 shadow-2xl break-words`} style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
+                  <div className={`p-8 shadow-2xl break-words page-break-avoid`} style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
                     <p className={`text-[9px] font-bold uppercase tracking-[0.4em] mb-6 border-b pb-2`} style={{ borderColor: settings.colorBackground }}>
                       STORIES SUGERIDOS
                     </p>
-                    <ul className="space-y-5">
+                    <ul className="space-y-5 list-none p-0 m-0">
                       {sessionPlan.storySuggestions.map((story, sIdx) => (
                         <li key={sIdx} className={`text-[11px] leading-relaxed relative pl-4 border-l break-words`} style={{ borderColor: settings.colorBackground }}>
                           {story}
@@ -321,9 +328,9 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                         </p>
                       </div>
                       
-                      <div className="space-y-12">
+                      <div className="space-y-10">
                         {sessionPlan.reelsScript.scenes.map((scene) => (
-                          <div key={scene.sceneNumber} className="relative pl-12 border-l" style={{ borderColor: docBorderColor }}>
+                          <div key={scene.sceneNumber} className="relative pl-12 border-l page-break-avoid" style={{ borderColor: docBorderColor }}>
                             <span className="absolute -left-3 top-0 text-[36px] font-bold leading-none opacity-20" style={{ color: settings.colorTitle }}>
                               {scene.sceneNumber}
                             </span>
@@ -415,7 +422,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                 </p>
               )}
               
-              <div className="flex flex-row gap-12 items-end">
+              <div className="flex flex-row flex-wrap gap-8 md:gap-12 items-end">
                 {settings.socialMediaSignature && (
                   <div className="flex flex-col items-end">
                      <span className={`text-[7px] uppercase tracking-[0.4em] opacity-50 mb-1 block`}>SOCIAL MEDIA</span>
@@ -441,7 +448,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                 )}
 
                 <div
-                  className="flex flex-col items-end pl-8 border-l"
+                  className="flex flex-col items-end pl-8 border-l shrink-0"
                   style={{ borderColor: docBorderColor, color: settings.colorText }}
                 >
                   {!settings.companyName || settings.companyName.trim().toUpperCase() === 'RUNA' ? (
@@ -459,7 +466,6 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
         </footer>
       )}
     </div>
-    </>
   );
 };
 

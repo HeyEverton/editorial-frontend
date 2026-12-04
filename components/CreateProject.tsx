@@ -28,6 +28,7 @@ import {
   getSeasonalDatesForMonthAndNiche,
   exportEditorialToCsv,
 } from '../utils/brazilianSeasonality';
+import { exportEditorialToPdf } from '../utils/pdfExport';
 import {
   buildWhatsAppUrl,
   buildApprovalWhatsAppMessage,
@@ -1023,41 +1024,22 @@ const CreateProject: React.FC = () => {
     const element = document.getElementById('editorial-doc');
     if (!element || !doc) return;
     const activeFormat: 'a3' | 'mobile' = pdfFormat === 'mobile' ? 'mobile' : 'a3';
-    const modeClass = activeFormat === 'mobile' ? 'pdf-mode-mobile' : 'pdf-mode-a3';
-    const targetPxWidth = activeFormat === 'mobile' ? 446 : 1123;
 
     setExporting(true);
     try {
-      element.classList.add('pdf-export-mode', modeClass);
-      await new Promise(resolve => setTimeout(resolve, 450));
-
-      const jsPdfFormat: any = activeFormat === 'mobile' ? [118, 210] : 'a3';
-
-      const opt = {
-        margin: [0, 0, 0, 0],
-        filename: `${doc.title.toLowerCase().replace(/\s+/g, '-')}-${activeFormat}-runa.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: {
-          scale: 2,
-          useCORS: true,
-          scrollX: 0,
-          scrollY: 0,
-          x: 0,
-          y: 0,
-          width: targetPxWidth,
-          windowWidth: targetPxWidth,
-          letterRendering: true
-        },
-        jsPDF: { unit: 'mm', format: jsPdfFormat, orientation: 'portrait' },
-        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
-      };
-
-      await html2pdf().set(opt).from(element).save();
+      // Aguarda React aplicar exportMode + reflow do layout A3/Mobile
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      await exportEditorialToPdf({
+        element,
+        doc,
+        format: activeFormat,
+        backgroundColor: layoutSettings.colorBackground,
+      });
       showToast(`PDF ${activeFormat === 'mobile' ? 'Mobile (WhatsApp)' : 'A3'} exportado com sucesso`);
-    } catch (err) {
-      setError('Erro ao exportar PDF.');
+    } catch (err: any) {
+      console.error('[PDF Export Error]', err);
+      setError(err?.message || 'Erro ao exportar PDF.');
     } finally {
-      element.classList.remove('pdf-export-mode', 'pdf-mode-a3', 'pdf-mode-mobile');
       setExporting(false);
     }
   };
@@ -3003,7 +2985,11 @@ const CreateProject: React.FC = () => {
                     exporting ? 'max-w-none overflow-visible w-fit' : 'max-w-4xl overflow-hidden'
                   }`}
                 >
-                    <DocumentPreview doc={doc} settings={layoutSettings} />
+                    <DocumentPreview
+                      doc={doc}
+                      settings={layoutSettings}
+                      exportMode={exporting ? pdfFormat : null}
+                    />
                 </div>
             ) : (
                 <div className="relative z-10 min-h-[70vh] h-full flex flex-col items-center justify-center text-center space-y-7 page-unfold">

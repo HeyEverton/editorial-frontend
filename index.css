@@ -116,6 +116,29 @@ html.dark body {
   padding: 10mm !important;
 }
 
+/* Garante layout mobile de coluna única já no DOM vivo antes do cálculo de pagebreak do html2pdf */
+.pdf-mode-mobile .grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.pdf-mode-mobile .grid > * {
+  grid-column: auto !important;
+}
+.pdf-mode-mobile h1 {
+  font-size: 1.75rem !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0.08em !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+}
+.pdf-mode-mobile footer {
+  margin-top: 3rem !important;
+}
+.pdf-mode-mobile footer > div {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 1.5rem !important;
+}
+
 .page-break-avoid {
   page-break-inside: avoid !important;
   break-inside: avoid !important;

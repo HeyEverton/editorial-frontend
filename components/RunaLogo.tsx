@@ -120,7 +120,7 @@ export const RunaLogo: React.FC<RunaLogoProps> = ({
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox={RUNA_LOGO_VIEWBOX.full}
-          fill="currentColor"
+          fill={color || 'currentColor'}
           style={{ height: size, width: 'auto' }}
           className="block"
           aria-hidden="true"
