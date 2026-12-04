@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, Eye } from 'lucide-react';
 import { UserModal } from './UserModal';
 import api from '../../services/authService';
+import IdeaSparkLoader from '../IdeaSparkLoader';
 
 interface UserListItem {
   id: string;
@@ -72,30 +73,29 @@ export const UsersManagement: React.FC = () => {
   });
 
   return (
-    <div className="min-h-full bg-[#fcfcfc] dark:bg-elite-black transition-colors duration-500 font-sans">
-      <div className="p-6 sm:p-12 space-y-12 sm:space-y-16 max-w-7xl mx-auto overflow-hidden animate-in fade-in slide-in-from-bottom-8 duration-700">
-        
+    <div className="min-h-full bg-paper dark:bg-charcoal-bg text-ink-primary dark:text-paper transition-colors duration-300 font-sans">
+      <div className="p-6 sm:p-12 space-y-12 max-w-7xl mx-auto overflow-hidden page-unfold">
         {/* ── HEADER DA PÁGINA ── */}
-        <header className="space-y-6">
+        <header className="space-y-5">
           <div className="flex items-center gap-4">
-            <span className="text-[9px] font-bold text-black/20 dark:text-white/20 tracking-[0.4em] uppercase">
+            <span className="font-mono text-[10px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.28em] uppercase">
               GESTÃO DE ASSINANTES E CONTAS
             </span>
-            <div className="h-px w-20 bg-black/5 dark:bg-white/5" />
+            <div className="h-[1.5px] w-16 bg-border-subtle dark:bg-charcoal-border" />
           </div>
           <div className="space-y-2">
-            <h1 className="serif text-4xl sm:text-7xl italic font-light tracking-tighter text-black dark:text-white leading-tight">
+            <h1 className="font-display text-4xl sm:text-6xl italic font-normal tracking-tight text-ink-primary dark:text-paper leading-tight">
               Gestão de Usuários
             </h1>
           </div>
-          <p className="text-[11px] font-bold text-gray-400 dark:text-white/40 tracking-[0.2em] uppercase leading-relaxed max-w-2xl">
+          <p className="text-xs font-medium text-ink-secondary dark:text-paper/65 leading-relaxed max-w-2xl">
             Pesquise, consulte as fichas de assinantes, edite dados cadastrais (telefone, CPF), modifique planos e acompanhe o saldo de tokens.
           </p>
-          <div className="h-px w-40 bg-black/10 dark:bg-white/10 mt-8" />
+          <div className="h-[1.5px] w-32 bg-border-subtle dark:bg-charcoal-border mt-6" />
         </header>
 
         {/* ── SEÇÃO DE TABELA DE USUÁRIOS ── */}
-        <div className="p-8 bg-white dark:bg-elite-gray border border-gray-100 dark:border-white/5 space-y-6">
+        <div className="ui-card rounded-[14px] p-6 sm:p-8 space-y-6">
           {/* Search Bar */}
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="max-w-md w-full relative">
@@ -104,84 +104,95 @@ export const UsersManagement: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Pesquisar por nome, e-mail, telefone, CPF, cargo ou plano..."
-                className="ui-input w-full px-4 py-3 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs font-light text-black dark:text-white tracking-wider placeholder:text-gray-400 focus:outline-none"
+                className="ui-input w-full pl-4 pr-11 py-2.5 text-xs placeholder:text-ink-muted dark:placeholder:text-paper/40"
               />
-              <Search size={16} className="absolute right-4 top-3.5 text-gray-400" />
+              <Search size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-muted dark:text-paper/45 pointer-events-none" />
             </div>
-            <div className="text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.3em] uppercase">
+            <div className="font-mono text-[10px] font-semibold text-ink-muted dark:text-paper/50 tracking-[0.18em] uppercase">
               TOTAL DE {filteredUsers.length} USUÁRIOS ENCONTRADOS
             </div>
           </div>
 
           {/* Table */}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-gray-100 dark:border-white/5 text-[9px] font-black tracking-[0.4em] uppercase text-gray-400 dark:text-white/30">
-                  <th className="py-4 px-4">NOME / E-MAIL</th>
-                  <th className="py-4 px-4">CONTATO / CPF</th>
-                  <th className="py-4 px-4">CARGO</th>
-                  <th className="py-4 px-4">PLANO & CICLO</th>
-                  <th className="py-4 px-4">TOKENS</th>
-                  <th className="py-4 px-4 text-right">AÇÕES</th>
+                <tr className="bg-paper-subtle dark:bg-charcoal-hover border-b-[1.5px] border-border-subtle dark:border-charcoal-border font-mono text-[10px] font-semibold tracking-[0.16em] uppercase text-ink-secondary dark:text-paper/60">
+                  <th className="py-3.5 px-4">NOME / E-MAIL</th>
+                  <th className="py-3.5 px-4">CONTATO / CPF</th>
+                  <th className="py-3.5 px-4">CARGO</th>
+                  <th className="py-3.5 px-4">PLANO & CICLO</th>
+                  <th className="py-3.5 px-4">TOKENS</th>
+                  <th className="py-3.5 px-4 text-right">AÇÕES</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50 dark:divide-white/5 text-xs">
+              <tbody className="divide-y divide-border-subtle/70 dark:divide-charcoal-border text-xs">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-gray-400">
-                      <div className="w-6 h-6 border-2 border-black dark:border-white border-t-transparent animate-spin mx-auto mb-2" />
-                      Carregando assinantes...
+                    <td colSpan={6} className="py-12 text-center text-ink-muted dark:text-paper/50">
+                      <div className="flex flex-col items-center gap-3">
+                        <IdeaSparkLoader compact size={40} />
+                        <span className="font-mono text-[11px] uppercase tracking-[0.14em]">Carregando assinantes...</span>
+                      </div>
                     </td>
                   </tr>
                 ) : filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-gray-400 font-serif italic text-base">
+                    <td colSpan={6} className="py-12 text-center text-ink-muted dark:text-paper/50 font-display italic text-base">
                       Nenhum usuário encontrado com os filtros selecionados.
                     </td>
                   </tr>
                 ) : (
                   filteredUsers.map((user) => (
-                    <tr key={user.id} className="hover:bg-gray-50/50 dark:hover:bg-white/5 transition-colors">
-                      <td className="py-4 px-4 font-normal text-black dark:text-white">
-                        <div className="flex items-center gap-4">
-                          <div className="w-9 h-9 border border-gray-200 dark:border-white/10 font-serif italic text-black dark:text-white font-bold flex items-center justify-center text-sm shrink-0 bg-gray-50 dark:bg-white/5">
+                    <tr
+                      key={user.id}
+                      className="hover:bg-paper-subtle/45 dark:hover:bg-charcoal-hover/45 transition-colors"
+                    >
+                      <td className="py-4 px-4 font-normal text-ink-primary dark:text-paper">
+                        <div className="flex items-center gap-3.5">
+                          <div className="w-9 h-9 rounded-[10px] border-[1.5px] border-border-subtle dark:border-charcoal-border font-display italic text-ink-primary dark:text-paper font-semibold flex items-center justify-center text-sm shrink-0 bg-paper-subtle dark:bg-charcoal-hover">
                             {user.name.charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <span className="serif text-base italic block leading-snug">{user.name}</span>
-                            <span className="text-[11px] font-light text-gray-400 dark:text-white/40">{user.email}</span>
+                            <span className="font-display text-base italic font-medium block leading-snug">
+                              {user.name}
+                            </span>
+                            <span className="font-mono text-[11px] text-ink-secondary dark:text-paper/55">
+                              {user.email}
+                            </span>
                           </div>
                         </div>
                       </td>
-                      <td className="py-4 px-4 font-light text-gray-500 dark:text-white/40">
+                      <td className="py-4 px-4 text-ink-secondary dark:text-paper/65">
                         <div className="space-y-0.5">
                           <span className="block text-xs font-mono">{user.phone || 'Sem telefone'}</span>
-                          <span className="block text-[10px] text-gray-400 font-mono">{user.cpf ? `CPF: ${user.cpf}` : 'Sem CPF'}</span>
+                          <span className="block text-[10px] text-ink-muted dark:text-paper/45 font-mono">
+                            {user.cpf ? `CPF: ${user.cpf}` : 'Sem CPF'}
+                          </span>
                         </div>
                       </td>
                       <td className="py-4 px-4">
-                        <span className="px-3 py-1 bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 text-[9px] font-bold text-black dark:text-white tracking-[0.2em] uppercase">
+                        <span className="px-3 py-1 rounded-full bg-paper dark:bg-charcoal-bg border border-border-subtle dark:border-charcoal-border font-mono text-[10px] font-semibold text-ink-primary dark:text-paper tracking-[0.12em] uppercase">
                           {user.role}
                         </span>
                       </td>
                       <td className="py-4 px-4">
-                        <div className="space-y-0.5">
-                          <span className="px-3 py-1 bg-black text-white dark:bg-white dark:text-black text-[9px] font-black tracking-[0.2em] uppercase inline-block">
+                        <div className="space-y-1">
+                          <span className="px-3 py-0.5 rounded-full bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary font-mono text-[10px] font-bold tracking-[0.12em] uppercase inline-block">
                             {user.plan}
                           </span>
-                          <span className="block text-[9px] font-bold text-gray-400 uppercase tracking-widest">
+                          <span className="block font-mono text-[10px] text-ink-muted dark:text-paper/50 uppercase tracking-wider">
                             {user.billingCycle}
                           </span>
                         </div>
                       </td>
-                      <td className="py-4 px-4 font-serif italic text-base text-black dark:text-white">
+                      <td className="py-4 px-4 font-display italic font-semibold text-base text-ink-primary dark:text-paper">
                         {user.tokens}
                       </td>
                       <td className="py-4 px-4 text-right">
                         <button
                           onClick={() => handleOpenUserModal(user.id)}
-                          className="px-4 py-2 bg-white dark:bg-white/10 text-black dark:text-white border border-gray-200 dark:border-white/10 text-[9px] font-black tracking-[0.2em] uppercase hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all shadow-sm flex items-center gap-1.5 ml-auto"
+                          className="btn-runa-secondary px-4 py-2 text-[10px] font-semibold tracking-[0.12em] uppercase flex items-center gap-1.5 ml-auto"
                         >
                           <Eye size={13} /> FICHA / EDITAR
                         </button>

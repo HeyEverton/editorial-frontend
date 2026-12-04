@@ -3,6 +3,7 @@ import { Search, Copy, Edit2 } from 'lucide-react';
 import { RoleModal } from './RoleModal';
 import { ConfirmDialog } from '../ConfirmDialog';
 import api from '../../services/authService';
+import IdeaSparkLoader from '../IdeaSparkLoader';
 
 interface Role {
   id: string;
@@ -117,109 +118,126 @@ export const RolesManagement: React.FC = () => {
   );
 
   return (
-    <div className="min-h-full bg-[#fcfcfc] dark:bg-elite-black transition-colors duration-500 font-sans">
-      <div className="p-6 sm:p-12 space-y-12 sm:space-y-16 max-w-7xl mx-auto overflow-hidden animate-in fade-in slide-in-from-bottom-8 duration-700">
-        
+    <div className="min-h-full bg-paper dark:bg-charcoal-bg text-ink-primary dark:text-paper transition-colors duration-300 font-sans">
+      <div className="p-6 sm:p-12 space-y-12 max-w-7xl mx-auto overflow-hidden page-unfold">
         {/* ── HEADER DA PÁGINA ── */}
-        <header className="space-y-6">
+        <header className="space-y-5">
           <div className="flex items-center gap-4">
-            <span className="text-[9px] font-bold text-black/20 dark:text-white/20 tracking-[0.4em] uppercase">
+            <span className="font-mono text-[10px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.28em] uppercase">
               GESTÃO DE ACESSO E GOVERNANÇA
             </span>
-            <div className="h-px w-20 bg-black/5 dark:bg-white/5" />
+            <div className="h-[1.5px] w-16 bg-border-subtle dark:bg-charcoal-border" />
           </div>
           <div className="space-y-2">
-            <h1 className="serif text-4xl sm:text-7xl italic font-light tracking-tighter text-black dark:text-white leading-tight">
+            <h1 className="font-display text-4xl sm:text-6xl italic font-normal tracking-tight text-ink-primary dark:text-paper leading-tight">
               Lista de perfis
             </h1>
           </div>
-          <p className="text-[11px] font-bold text-gray-400 dark:text-white/40 tracking-[0.2em] uppercase leading-relaxed max-w-2xl">
+          <p className="text-xs font-medium text-ink-secondary dark:text-paper/65 leading-relaxed max-w-2xl">
             Um perfil dá acesso a menus e recursos pré-definidos, de modo que, dependendo do perfil atribuído, um administrador pode acessar o que precisa.
           </p>
-          <div className="h-px w-40 bg-black/10 dark:bg-white/10 mt-8" />
+          <div className="h-[1.5px] w-32 bg-border-subtle dark:bg-charcoal-border mt-6" />
         </header>
 
         {/* ── GRID DE CARDS DE PERFIS ── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-          {roles.map((role) => (
-            <div
-              key={role.id}
-              className="p-6 sm:p-8 bg-white dark:bg-elite-gray border border-gray-100 dark:border-white/10 flex flex-col justify-between transition-all group relative ui-card-hover"
-            >
-              <div className="space-y-4">
-                <div className="flex justify-between items-start">
-                  <p className="text-[8px] font-black text-gray-400 dark:text-white/30 tracking-[0.4em] uppercase">
-                    PERFIL DE SISTEMA
-                  </p>
-                  <button className="text-gray-300 hover:text-black dark:hover:text-white transition-colors p-1" title="Copiar ID">
-                    <Copy size={14} />
-                  </button>
-                </div>
-                <h3 className="serif text-2xl lg:text-3xl italic font-bold tracking-tight text-black dark:text-white">
-                  {role.name}
-                </h3>
-              </div>
-
-              <div className="pt-8 mt-6 border-t border-gray-100 dark:border-white/5 flex items-center justify-between">
-                <button
-                  onClick={() => {
-                    setRoleToEdit(role);
-                    setIsModalOpen(true);
-                  }}
-                  className="text-[9px] font-black tracking-[0.3em] uppercase text-black dark:text-white hover:opacity-60 transition-opacity"
-                >
-                  EDITAR PERFIL
-                </button>
-
-                {!role.isSystem && (
-                  <button
-                    onClick={() => handleDeleteRole(role)}
-                    className="text-[9px] font-black tracking-[0.3em] uppercase text-rose-500 hover:opacity-60 transition-opacity"
-                  >
-                    EXCLUIR PERFIL
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-
-          {/* Card Criar Perfil */}
-          <div className="p-6 sm:p-8 bg-white dark:bg-elite-gray border border-gray-100 dark:border-white/10 flex flex-col justify-between transition-all ui-card-hover">
-            <div className="flex justify-between items-start">
-              <p className="text-[8px] font-black text-gray-400 dark:text-white/30 tracking-[0.4em] uppercase">
-                NOVO ACESSO
-              </p>
-            </div>
-            <div className="space-y-2 py-4">
-              <h3 className="serif text-xl italic font-light text-black dark:text-white">Criar novo perfil de usuário</h3>
-              <p className="text-[9px] font-bold text-gray-400 dark:text-white/40 tracking-[0.2em] uppercase">Crie um perfil se não existir.</p>
-            </div>
-            <button
-              onClick={() => {
-                setRoleToEdit(null);
-                setIsModalOpen(true);
-              }}
-              className="w-full py-4 bg-white dark:bg-white/10 text-black dark:text-white border border-gray-200 dark:border-white/10 text-[9px] font-black tracking-[0.3em] uppercase hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all shadow-sm"
-            >
-              CRIAR PERFIL
-            </button>
+        {isLoading && roles.length === 0 ? (
+          <div className="py-12 flex flex-col items-center gap-3">
+            <IdeaSparkLoader compact size={44} />
+            <p className="font-mono text-xs text-ink-muted dark:text-paper/50 uppercase tracking-[0.16em]">
+              Carregando perfis...
+            </p>
           </div>
-        </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+            {roles.map((role) => (
+              <div
+                key={role.id}
+                className="ui-card ui-card-hover rounded-[14px] p-6 sm:p-7 flex flex-col justify-between group relative"
+              >
+                <div className="space-y-4">
+                  <div className="flex justify-between items-start gap-2">
+                    <p className="font-mono text-[10px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.18em] uppercase">
+                      {role.isSystem ? 'PERFIL DE SISTEMA' : 'PERFIL PERSONALIZADO'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => navigator.clipboard?.writeText(role.id)}
+                      className="text-ink-muted hover:text-ink-primary dark:text-paper/45 dark:hover:text-paper transition-colors p-1 rounded-[6px] hover:bg-paper-subtle dark:hover:bg-charcoal-hover"
+                      title="Copiar ID"
+                    >
+                      <Copy size={14} />
+                    </button>
+                  </div>
+                  <h3 className="font-display text-2xl lg:text-3xl italic font-semibold tracking-tight text-ink-primary dark:text-paper">
+                    {role.name}
+                  </h3>
+                </div>
+
+                <div className="pt-6 mt-6 border-t border-border-subtle dark:border-charcoal-border flex items-center justify-between gap-2">
+                  <button
+                    onClick={() => {
+                      setRoleToEdit(role);
+                      setIsModalOpen(true);
+                    }}
+                    className="font-mono text-[10px] font-bold tracking-[0.16em] uppercase text-ink-primary dark:text-paper hover:opacity-65 transition-opacity"
+                  >
+                    EDITAR PERFIL
+                  </button>
+
+                  {!role.isSystem && (
+                    <button
+                      onClick={() => handleDeleteRole(role)}
+                      className="font-mono text-[10px] font-bold tracking-[0.16em] uppercase text-semantic-danger dark:text-[#E88379] hover:opacity-70 transition-opacity"
+                    >
+                      EXCLUIR PERFIL
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {/* Card Criar Perfil */}
+            <div className="ui-card ui-card-hover rounded-[14px] p-6 sm:p-7 flex flex-col justify-between border-dashed">
+              <div className="flex justify-between items-start">
+                <p className="font-mono text-[10px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.18em] uppercase">
+                  NOVO ACESSO
+                </p>
+              </div>
+              <div className="space-y-2 py-4">
+                <h3 className="font-display text-xl italic font-normal text-ink-primary dark:text-paper">
+                  Criar novo perfil de usuário
+                </h3>
+                <p className="text-xs text-ink-secondary dark:text-paper/60">
+                  Crie um perfil personalizado caso não exista.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  setRoleToEdit(null);
+                  setIsModalOpen(true);
+                }}
+                className="btn-runa-primary w-full py-3.5 text-[11px] font-semibold tracking-[0.16em] uppercase"
+              >
+                CRIAR PERFIL
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* ── TABELA DE USUÁRIOS COM FUNÇÕES ── */}
-        <div className="space-y-8 pt-6">
-          <div className="flex justify-between items-end border-b border-gray-100 dark:border-white/5 pb-6">
-            <div className="space-y-2">
-              <h3 className="serif text-3xl italic text-black dark:text-white">
+        <div className="space-y-6 pt-4">
+          <div className="flex justify-between items-end border-b-[1.5px] border-border-subtle dark:border-charcoal-border pb-5">
+            <div className="space-y-1.5">
+              <h3 className="font-display text-3xl italic font-normal text-ink-primary dark:text-paper">
                 Total de usuários com suas funções
               </h3>
-              <p className="text-[9px] font-bold text-gray-400 dark:text-white/40 tracking-[0.2em] uppercase">
-                Encontre todas as contas de administrador da sua empresa e suas funções associadas.
+              <p className="text-xs text-ink-secondary dark:text-paper/65">
+                Encontre todas as contas da plataforma e suas funções associadas.
               </p>
             </div>
           </div>
 
-          <div className="p-8 bg-white dark:bg-elite-gray border border-gray-100 dark:border-white/5 space-y-6">
+          <div className="ui-card rounded-[14px] p-6 sm:p-8 space-y-6">
             {/* Search Input */}
             <div className="max-w-md relative">
               <input
@@ -227,32 +245,37 @@ export const RolesManagement: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Pesquisar por nome, e-mail ou cargo..."
-                className="ui-input w-full px-4 py-3 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs font-light text-black dark:text-white tracking-wider placeholder:text-gray-400 focus:outline-none"
+                className="ui-input w-full pl-4 pr-11 py-2.5 text-xs placeholder:text-ink-muted dark:placeholder:text-paper/40"
               />
-              <Search size={16} className="absolute right-4 top-3.5 text-gray-400" />
+              <Search size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-muted dark:text-paper/45 pointer-events-none" />
             </div>
 
             {/* Table */}
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-gray-100 dark:border-white/5 text-[9px] font-black tracking-[0.4em] uppercase text-gray-400 dark:text-white/30">
-                    <th className="py-4 px-4">NOME</th>
-                    <th className="py-4 px-4">E-MAIL</th>
-                    <th className="py-4 px-4">CARGO</th>
-                    <th className="py-4 px-4 text-right">AÇÕES</th>
+                  <tr className="bg-paper-subtle dark:bg-charcoal-hover border-b-[1.5px] border-border-subtle dark:border-charcoal-border font-mono text-[10px] font-semibold tracking-[0.16em] uppercase text-ink-secondary dark:text-paper/60">
+                    <th className="py-3.5 px-4">NOME</th>
+                    <th className="py-3.5 px-4">E-MAIL</th>
+                    <th className="py-3.5 px-4">CARGO</th>
+                    <th className="py-3.5 px-4 text-right">AÇÕES</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-50 dark:divide-white/5 text-xs">
+                <tbody className="divide-y divide-border-subtle/70 dark:divide-charcoal-border text-xs">
                   {filteredUsers.map((user) => (
-                    <tr key={user.id} className="hover:bg-gray-50/50 dark:hover:bg-white/5 transition-colors">
-                      <td className="py-4 px-4 font-normal text-black dark:text-white flex items-center gap-4">
-                        <div className="w-8 h-8 border border-gray-200 dark:border-white/10 font-serif italic text-black dark:text-white font-bold flex items-center justify-center text-xs shrink-0 bg-gray-50 dark:bg-white/5">
+                    <tr
+                      key={user.id}
+                      className="hover:bg-paper-subtle/45 dark:hover:bg-charcoal-hover/45 transition-colors"
+                    >
+                      <td className="py-4 px-4 font-normal text-ink-primary dark:text-paper flex items-center gap-3.5">
+                        <div className="w-8 h-8 rounded-[10px] border-[1.5px] border-border-subtle dark:border-charcoal-border font-display italic text-ink-primary dark:text-paper font-semibold flex items-center justify-center text-xs shrink-0 bg-paper-subtle dark:bg-charcoal-hover">
                           {user.name.charAt(0).toUpperCase()}
                         </div>
-                        <span className="serif text-base italic">{user.name}</span>
+                        <span className="font-display text-base italic font-medium">{user.name}</span>
                       </td>
-                      <td className="py-4 px-4 font-light text-gray-500 dark:text-white/40">{user.email}</td>
+                      <td className="py-4 px-4 font-mono text-[11px] text-ink-secondary dark:text-paper/60">
+                        {user.email}
+                      </td>
                       <td className="py-4 px-4">
                         {editingUser?.id === user.id ? (
                           <select
@@ -261,7 +284,7 @@ export const RolesManagement: React.FC = () => {
                               setSelectedUserRoleId(e.target.value);
                               handleSaveUserRole(user.id, e.target.value);
                             }}
-                            className="ui-select border border-black dark:border-white px-3 py-1 text-xs bg-white dark:bg-elite-black text-black dark:text-white font-mono uppercase"
+                            className="ui-select px-3 py-1.5 text-xs font-mono uppercase"
                           >
                             {roles.map((r) => (
                               <option key={r.id} value={r.id}>
@@ -270,7 +293,7 @@ export const RolesManagement: React.FC = () => {
                             ))}
                           </select>
                         ) : (
-                          <span className="px-3 py-1 bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 text-[9px] font-bold text-black dark:text-white tracking-[0.2em] uppercase">
+                          <span className="px-3 py-1 rounded-full bg-paper dark:bg-charcoal-bg border border-border-subtle dark:border-charcoal-border font-mono text-[10px] font-semibold text-ink-primary dark:text-paper tracking-[0.12em] uppercase">
                             {user.role}
                           </span>
                         )}
@@ -281,7 +304,7 @@ export const RolesManagement: React.FC = () => {
                             setEditingUser(user);
                             setSelectedUserRoleId(user.roleId || '');
                           }}
-                          className="p-2 text-gray-400 hover:text-black dark:hover:text-white transition-colors"
+                          className="p-2 rounded-[8px] text-ink-muted hover:text-ink-primary dark:text-paper/50 dark:hover:text-paper hover:bg-paper-subtle dark:hover:bg-charcoal-hover transition-colors"
                           title="Alterar Cargo"
                         >
                           <Edit2 size={15} />

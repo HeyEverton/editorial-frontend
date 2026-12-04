@@ -591,9 +591,11 @@ const CreateProject: React.FC = () => {
   };
 
   const renderColorPicker = (label: string, key: keyof LayoutSettings) => (
-    <div className="space-y-4">
-      <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-gray-400">{label}</label>
-      <div className="flex flex-wrap gap-2">
+    <div className="space-y-3">
+      <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+        {label}
+      </label>
+      <div className="flex flex-wrap gap-2.5">
         {ELITE_COLORS.map(color => (
           <button
             key={color.hex}
@@ -612,7 +614,11 @@ const CreateProject: React.FC = () => {
                 }));
               }
             }}
-            className={`w-8 h-8 rounded-full border transition-all ${layoutSettings[key] === color.hex ? 'ring-2 ring-black ring-offset-2 scale-110' : 'border-gray-100'}`}
+            className={`w-8 h-8 rounded-full border-[1.5px] transition-all cursor-pointer ${
+              layoutSettings[key] === color.hex
+                ? 'border-ink-primary dark:border-paper ring-2 ring-ink-primary dark:ring-paper ring-offset-2 ring-offset-paper-elevated dark:ring-offset-charcoal-surface scale-110'
+                : 'border-border-subtle dark:border-charcoal-border hover:scale-105'
+            }`}
             style={{ backgroundColor: color.hex }}
             title={color.name}
           />
@@ -622,12 +628,14 @@ const CreateProject: React.FC = () => {
   );
 
   const renderFontSelector = (label: string, key: keyof LayoutSettings) => (
-    <div className="space-y-4">
-      <label className="text-[9px] font-bold uppercase tracking-[0.2em] text-gray-400">{label}</label>
-      <select 
-        value={layoutSettings[key] as string} 
+    <div className="space-y-2.5">
+      <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+        {label}
+      </label>
+      <select
+        value={layoutSettings[key] as string}
         onChange={(e) => updateLayout(key, e.target.value)}
-        className="w-full p-4 text-[10px] font-bold uppercase tracking-widest border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 text-black dark:text-white outline-none"
+        className="ui-select w-full px-3.5 py-3 text-xs font-semibold uppercase tracking-wider"
       >
         <option value="playfair">Playfair Display (Serif)</option>
         <option value="syne">Syne (Modern)</option>
@@ -641,84 +649,79 @@ const CreateProject: React.FC = () => {
   );
 
   return (
-    <div className="flex flex-col h-full bg-[#fcfcfc] dark:bg-elite-black transition-colors duration-500 overflow-hidden relative">
+    <div className="flex flex-col h-full bg-paper dark:bg-charcoal-bg transition-colors duration-300 overflow-hidden relative">
       <main className="flex flex-col md:flex-row flex-1 overflow-hidden h-full relative">
         {loading && (
-          <div className="absolute inset-0 z-40 backdrop-blur-md bg-white/70 dark:bg-elite-black/80 flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-300">
-            <div className="flex flex-col items-center justify-center space-y-6 max-w-lg">
-              <p className="text-[9px] font-black tracking-[0.5em] text-gray-400 dark:text-white/40 uppercase">
-                RUNA STUDIO · ARQUITETURA EDITORIAL
-              </p>
-
-              <RotatingText
-                texts={[
-                  'ARQUITETANDO ESTRATÉGIA',
-                  'ESTRUTURANDO CONTEÚDO',
-                  'APLICANDO DESIGN DE ELITE',
-                  'GERANDO GANCHOS MAGNÉTICOS',
-                  'REFINANDO DIREÇÃO CRIATIVA',
-                  'FINALIZANDO MANUSCRITO'
-                ]}
-                mainClassName="px-4 py-2 sm:px-5 sm:py-2.5 bg-black dark:bg-white text-white dark:text-black font-mono text-xs sm:text-sm uppercase tracking-[0.25em] font-bold shadow-2xl justify-center"
-                staggerFrom="last"
-                initial={{ y: "100%" }}
-                animate={{ y: 0 }}
-                exit={{ y: "-120%" }}
-                staggerDuration={0.025}
-                splitLevelClassName="overflow-hidden pb-0.5 sm:pb-1"
-                transition={{ type: "spring", damping: 30, stiffness: 400 }}
-                rotationInterval={2000}
-                splitBy="characters"
-                auto
-                loop
-              />
-
-              <p className="text-[10px] text-gray-500 dark:text-white/50 tracking-[0.2em] uppercase font-light leading-relaxed">
-                Sintetizando inteligência em um planejamento irrefutável...
-              </p>
-            </div>
+          <div className="absolute inset-0 z-40 bg-paper/85 dark:bg-charcoal-bg/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center page-unfold">
+            <IdeaSparkLoader
+              messages={[
+                'ESBOÇANDO ROTEIRO...',
+                'ARQUITETANDO ESTRATÉGIA...',
+                'POLINDO ARTE...',
+                'FINALIZANDO POST...',
+              ]}
+              size={84}
+            />
           </div>
         )}
+
         {/* Painel Lateral de Edição (Responsivo no mobile, redimensionável e ocultável no desktop) */}
-        <aside 
+        <aside
           style={{ ['--studio-panel-width' as any]: `${panelWidth}px` }}
-          className={`no-print border-b md:border-b-0 md:border-r border-gray-100 dark:border-white/5 bg-white dark:bg-elite-dark flex flex-col overflow-y-auto shrink-0 relative transition-all duration-300 ease-out ${
+          className={`no-print border-b-[1.5px] md:border-b-0 md:border-r-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-elevated dark:bg-charcoal-surface flex flex-col overflow-y-auto shrink-0 relative transition-all duration-300 ease-atelier ${
             isPanelCollapsed
               ? 'h-0 md:h-auto w-0 opacity-0 overflow-hidden border-none pointer-events-none'
               : 'w-full max-h-[55vh] md:max-h-none md:w-[var(--studio-panel-width)] opacity-100'
           }`}
         >
           {step === 'inicio' && (
-            <div className="p-10 space-y-12 animate-in fade-in duration-500">
-               <div className="space-y-4">
-                 <h2 className="serif text-6xl font-light italic text-black dark:text-white leading-tight">Seja bem-vindo.</h2>
-                 <p className="text-[10px] text-gray-400 dark:text-white/40 uppercase tracking-[0.2em] leading-relaxed">
+            <div className="p-7 sm:p-9 space-y-10 page-unfold">
+               <div className="space-y-3">
+                 <span className="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-ink-muted dark:text-paper/45 block">
+                   ATELIÊ DE CRIAÇÃO
+                 </span>
+                 <h2 className="font-display text-5xl sm:text-6xl font-normal italic text-ink-primary dark:text-paper leading-[1.04]">
+                   Seja bem-vindo.
+                 </h2>
+                 <p className="font-sans text-xs text-ink-secondary dark:text-paper/60 leading-relaxed">
                    Transforme estratégia bruta em design irrefutável.
                  </p>
                </div>
-               
+
                {history.length > 0 && (
-                <div className="space-y-5">
-                  <h3 className="text-[9px] font-bold uppercase tracking-[0.4em] text-gray-300">PROJETOS RECENTES</h3>
-                  <div className="space-y-3">
+                <div className="space-y-4">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                    PROJETOS RECENTES
+                  </h3>
+                  <div className="space-y-2.5">
                     {history.map(project => (
-                      <div 
-                        key={project.id} 
+                      <div
+                        key={project.id}
                         onClick={() => loadFromHistory(project)}
-                        className="p-5 border border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/5 hover:border-black dark:hover:border-white/20 cursor-pointer transition-all flex justify-between items-center group"
+                        className={`ui-card ui-card-hover rounded-[14px] p-4 bg-paper dark:bg-charcoal-bg/70 cursor-pointer flex justify-between items-center gap-3 group ${
+                          currentProjectId === String(project.id)
+                            ? 'border-[2px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark'
+                            : ''
+                        }`}
                       >
-                         <div className="space-y-1">
-                           <p className="text-[10px] font-bold uppercase tracking-widest group-hover:underline text-black dark:text-white">{project.name}</p>
-                           <p className="text-[8px] text-gray-400 uppercase font-bold">{new Date(project.updatedAt).toLocaleString('pt-BR')}</p>
+                         <div className="space-y-1 min-w-0">
+                           <p className="font-sans text-xs font-bold uppercase tracking-wider group-hover:underline text-ink-primary dark:text-paper truncate">
+                             {project.name}
+                           </p>
+                           <p className="font-mono text-[10px] text-ink-muted dark:text-paper/45">
+                             {new Date(project.updatedAt).toLocaleString('pt-BR')}
+                           </p>
                          </div>
-                         <div className="flex items-center gap-3">
-                           <button 
+                         <div className="flex items-center gap-3 shrink-0">
+                           <button
                              onClick={(e) => handleOpenDeleteDialog(e, project)}
-                             className="text-[9px] text-red-500 opacity-0 group-hover:opacity-100 transition-all hover:underline"
+                             className="font-mono text-[10px] font-semibold uppercase tracking-wider text-semantic-danger opacity-0 group-hover:opacity-100 transition-opacity hover:underline cursor-pointer"
                            >
                              EXCLUIR
                            </button>
-                           <span className="text-[9px] text-black dark:text-white opacity-0 group-hover:opacity-100 transition-all">ABRIR →</span>
+                           <span className="font-mono text-[10px] font-semibold text-ink-primary dark:text-paper opacity-0 group-hover:opacity-100 transition-opacity">
+                             ABRIR →
+                           </span>
                          </div>
                        </div>
                     ))}
@@ -726,149 +729,231 @@ const CreateProject: React.FC = () => {
                 </div>
                )}
 
-              <div className="grid grid-cols-1 gap-5 pb-20">
+              <div className="grid grid-cols-1 gap-4 pb-16">
                 {[
-                    { id: 'entrada-guiada', label: 'FLUXO GUIADO', title: 'FORMULÁRIO ESTRATÉGICO', desc: 'Preencha o briefing estratégico guiado e deixe a engenharia de prompt invisível agir.' },
-                    { id: 'entrada-livre', label: 'FLUXO CRIATIVO', title: 'GERAR COM TEXTO LIVRE', desc: 'Explique sua ideia em um texto solto e a IA arquiteta o plano.' },
+                    { id: 'entrada-guiada', label: '01 · FLUXO GUIADO', title: 'FORMULÁRIO ESTRATÉGICO', desc: 'Preencha o briefing estratégico guiado e deixe a engenharia de prompt invisível agir.' },
+                    { id: 'entrada-livre', label: '02 · FLUXO CRIATIVO', title: 'GERAR COM TEXTO LIVRE', desc: 'Explique sua ideia em um texto solto e a IA arquiteta o plano.' },
                 ].map(flow => (
-                    <button key={flow.id} onClick={() => setStep(flow.id as WorkflowStep)} className="group p-10 border border-gray-100 dark:border-white/5 text-left hover:border-black dark:hover:border-white/20 transition-all hover:shadow-2xl bg-gray-50/50 dark:bg-white/5">
-                        <span className="text-[9px] font-bold uppercase tracking-[0.4em] text-gray-300 dark:text-white/30 group-hover:text-black dark:group-hover:text-white mb-6 block">{flow.label}</span>
-                        <h3 className="serif text-2xl font-bold italic mb-3 text-black dark:text-white">{flow.title}</h3>
-                        <p className="text-xs font-light text-gray-500 dark:text-white/40 leading-relaxed">{flow.desc}</p>
+                    <button
+                      key={flow.id}
+                      onClick={() => setStep(flow.id as WorkflowStep)}
+                      className="ui-card ui-card-hover rounded-[14px] group p-7 text-left cursor-pointer"
+                    >
+                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted dark:text-paper/45 group-hover:text-ink-primary dark:group-hover:text-paper mb-4 block transition-colors">
+                          {flow.label}
+                        </span>
+                        <h3 className="font-display text-2xl font-bold italic mb-2.5 text-ink-primary dark:text-paper">
+                          {flow.title}
+                        </h3>
+                        <p className="font-sans text-xs text-ink-secondary dark:text-paper/60 leading-relaxed">
+                          {flow.desc}
+                        </p>
                     </button>
                 ))}
-                
-                <button onClick={handleStartManual} className="group p-10 border-2 border-dashed border-gray-200 dark:border-white/10 text-left hover:border-black dark:hover:border-white/30 hover:bg-black/5 dark:hover:bg-white/5 transition-all">
-                  <span className="text-[9px] font-bold uppercase tracking-[0.4em] text-black/40 dark:text-white/30 group-hover:text-black dark:group-hover:text-white mb-6 block">FLUXO EXPRESSO</span>
-                  <h3 className="serif text-2xl font-bold italic mb-3 text-black dark:text-white">CRIAR DO ZERO</h3>
-                  <p className="text-xs font-light text-gray-400 dark:text-white/40 leading-relaxed">Modo direto. Crie e edite seu planejamento em tempo real.</p>
+
+                <button
+                  onClick={handleStartManual}
+                  className="ui-card-hover rounded-[14px] group p-7 border-[1.5px] border-dashed border-border-input dark:border-charcoal-border bg-paper/70 dark:bg-charcoal-bg/50 text-left cursor-pointer"
+                >
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted dark:text-paper/45 group-hover:text-ink-primary dark:group-hover:text-paper mb-4 block transition-colors">
+                    03 · FLUXO EXPRESSO
+                  </span>
+                  <h3 className="font-display text-2xl font-bold italic mb-2.5 text-ink-primary dark:text-paper">
+                    CRIAR DO ZERO
+                  </h3>
+                  <p className="font-sans text-xs text-ink-secondary dark:text-paper/60 leading-relaxed">
+                    Modo direto. Crie e edite seu planejamento em tempo real.
+                  </p>
                 </button>
               </div>
             </div>
           )}
 
           {step === 'studio' && doc && (
-            <div className="flex flex-col h-full bg-white dark:bg-elite-dark transition-colors duration-500">
-              <nav className="flex border-b border-gray-100 dark:border-white/5 bg-gray-50 dark:bg-elite-gray">
-                <button onClick={() => setStudioTab('conteudo')} className={`flex-1 py-6 text-[10px] font-bold uppercase tracking-[0.2em] relative transition-colors ${studioTab === 'conteudo' ? 'bg-white dark:bg-white/5 text-black dark:text-white' : 'text-gray-400'}`}>
+            <div className="flex flex-col h-full bg-paper-elevated dark:bg-charcoal-surface transition-colors duration-300">
+              <nav className="flex border-b-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-subtle dark:bg-charcoal-bg p-2 gap-2">
+                <button
+                  onClick={() => setStudioTab('conteudo')}
+                  className={`flex-1 py-3 px-3 rounded-[10px] font-mono text-[10px] font-semibold uppercase tracking-[0.16em] transition-all cursor-pointer ${
+                    studioTab === 'conteudo'
+                      ? 'bg-paper-elevated dark:bg-charcoal-surface text-ink-primary dark:text-paper border-[1.5px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark'
+                      : 'text-ink-secondary dark:text-paper/55 border-[1.5px] border-transparent hover:text-ink-primary dark:hover:text-paper'
+                  }`}
+                >
                   1. CONTEÚDO
                 </button>
-                <button onClick={() => setStudioTab('estilo')} className={`flex-1 py-6 text-[10px] font-bold uppercase tracking-[0.2em] relative transition-colors ${studioTab === 'estilo' ? 'bg-white dark:bg-white/5 text-black dark:text-white' : 'text-gray-400'}`}>
+                <button
+                  onClick={() => setStudioTab('estilo')}
+                  className={`flex-1 py-3 px-3 rounded-[10px] font-mono text-[10px] font-semibold uppercase tracking-[0.16em] transition-all cursor-pointer ${
+                    studioTab === 'estilo'
+                      ? 'bg-paper-elevated dark:bg-charcoal-surface text-ink-primary dark:text-paper border-[1.5px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark'
+                      : 'text-ink-secondary dark:text-paper/55 border-[1.5px] border-transparent hover:text-ink-primary dark:hover:text-paper'
+                  }`}
+                >
                   2. PERSONALIZAÇÃO
                 </button>
               </nav>
 
-              <div className="p-8 flex-1 overflow-y-auto space-y-12">
+              <div className="p-6 sm:p-7 flex-1 overflow-y-auto space-y-10">
                  {studioTab === 'conteudo' && (
-                     <div className="space-y-8 animate-in fade-in duration-300">
+                     <div className="space-y-7 page-unfold">
                         {/* Campos Principais do Documento */}
-                        <div className="space-y-4">
-                            <label className="text-[9px] font-black uppercase tracking-[0.4em] text-gray-400 dark:text-white/40">TÍTULO PRINCIPAL</label>
-                            <input 
-                              type="text" 
-                              value={doc.title} 
-                              onChange={(e) => updateDoc('title', e.target.value)} 
-                              className="w-full p-4 text-xs border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 dark:text-white font-bold uppercase tracking-widest outline-none focus:border-black dark:focus:border-white" 
+                        <div className="space-y-2">
+                            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                              TÍTULO PRINCIPAL
+                            </label>
+                            <input
+                              type="text"
+                              value={doc.title}
+                              onChange={(e) => updateDoc('title', e.target.value)}
+                              className="ui-input w-full px-3.5 py-3 text-xs font-bold uppercase tracking-wider"
                             />
                         </div>
 
-                        <div className="space-y-4">
-                            <label className="text-[9px] font-black uppercase tracking-[0.4em] text-gray-400 dark:text-white/40">SUBTÍTULO DE IMPACTO</label>
-                            <input 
-                              type="text" 
-                              value={doc.subtitle || ''} 
-                              onChange={(e) => updateDoc('subtitle', e.target.value)} 
+                        <div className="space-y-2">
+                            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                              SUBTÍTULO DE IMPACTO
+                            </label>
+                            <input
+                              type="text"
+                              value={doc.subtitle || ''}
+                              onChange={(e) => updateDoc('subtitle', e.target.value)}
                               placeholder="Insira o subtítulo estratégico..."
-                              className="w-full p-4 text-xs border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 dark:text-white font-medium outline-none focus:border-black dark:focus:border-white" 
+                              className="ui-input w-full px-3.5 py-3 text-xs font-medium"
                             />
                         </div>
 
-                        <div className="space-y-4">
-                            <label className="text-[9px] font-black uppercase tracking-[0.4em] text-gray-400 dark:text-white/40">FRASE DE POSICIONAMENTO</label>
-                            <input 
-                              type="text" 
-                              value={doc.positionPhrase || ''} 
-                              onChange={(e) => updateDoc('positionPhrase', e.target.value)} 
+                        <div className="space-y-2">
+                            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                              FRASE DE POSICIONAMENTO
+                            </label>
+                            <input
+                              type="text"
+                              value={doc.positionPhrase || ''}
+                              onChange={(e) => updateDoc('positionPhrase', e.target.value)}
                               placeholder="Insira a frase de impacto ou conceito do acervo..."
-                              className="w-full p-4 text-xs border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 dark:text-white font-serif italic outline-none focus:border-black dark:focus:border-white" 
+                              className="ui-input w-full px-3.5 py-3 text-xs font-display italic"
                             />
                         </div>
 
                         {/* Arquitetura Estratégica */}
-                        <div className="p-6 bg-gray-50 dark:bg-white/5 space-y-6 border border-gray-100 dark:border-white/10">
-                           <label className="text-[9px] font-black uppercase tracking-[0.4em] text-gray-400 dark:text-white/40 block">ARQUITETURA ESTRATÉGICA</label>
-                           <div className="space-y-4">
-                              <div className="space-y-1">
-                                 <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">SENSAÇÃO DESEJADA (FEELING)</label>
-                                 <input type="text" value={doc.architecture?.feeling || ''} onChange={(e) => updateDoc('architecture', { ...doc.architecture, feeling: e.target.value })} className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-dark dark:text-white outline-none" />
+                        <div className="p-5 bg-paper-subtle/60 dark:bg-charcoal-bg/60 space-y-4 rounded-[14px] border-[1.5px] border-border-subtle dark:border-charcoal-border">
+                           <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                             ARQUITETURA ESTRATÉGICA
+                           </label>
+                           <div className="space-y-3.5">
+                              <div className="space-y-1.5">
+                                 <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                   SENSAÇÃO DESEJADA (FEELING)
+                                 </label>
+                                 <input
+                                   type="text"
+                                   value={doc.architecture?.feeling || ''}
+                                   onChange={(e) => updateDoc('architecture', { ...doc.architecture, feeling: e.target.value })}
+                                   className="ui-input w-full px-3.5 py-2.5 text-xs"
+                                 />
                               </div>
-                              <div className="space-y-1">
-                                 <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">DOR ATACADA (PAIN)</label>
-                                 <input type="text" value={doc.architecture?.pain || ''} onChange={(e) => updateDoc('architecture', { ...doc.architecture, pain: e.target.value })} className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-dark dark:text-white outline-none" />
+                              <div className="space-y-1.5">
+                                 <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                   DOR ATACADA (PAIN)
+                                 </label>
+                                 <input
+                                   type="text"
+                                   value={doc.architecture?.pain || ''}
+                                   onChange={(e) => updateDoc('architecture', { ...doc.architecture, pain: e.target.value })}
+                                   className="ui-input w-full px-3.5 py-2.5 text-xs"
+                                 />
                               </div>
-                              <div className="space-y-1">
-                                 <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">ELEMENTO DE AUTORIDADE (AUTHORITY)</label>
-                                 <input type="text" value={doc.architecture?.authority || ''} onChange={(e) => updateDoc('architecture', { ...doc.architecture, authority: e.target.value })} className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-dark dark:text-white outline-none" />
+                              <div className="space-y-1.5">
+                                 <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                   ELEMENTO DE AUTORIDADE (AUTHORITY)
+                                 </label>
+                                 <input
+                                   type="text"
+                                   value={doc.architecture?.authority || ''}
+                                   onChange={(e) => updateDoc('architecture', { ...doc.architecture, authority: e.target.value })}
+                                   className="ui-input w-full px-3.5 py-2.5 text-xs"
+                                 />
                               </div>
                            </div>
                         </div>
-                        
+
                         {/* Editor de Sessões */}
-                        <div className="space-y-5">
-                            <div className="flex justify-between items-center border-b border-gray-100 dark:border-white/5 pb-3">
-                                <label className="text-[9px] font-black uppercase tracking-[0.4em] text-gray-400 dark:text-white/40">
+                        <div className="space-y-4">
+                            <div className="flex justify-between items-center border-b-[1.5px] border-border-subtle dark:border-charcoal-border pb-3 gap-2">
+                                <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                                   SESSÕES DO DOCUMENTO ({doc.sessions.length})
                                 </label>
-                                <button onClick={addSession} className="text-[9px] font-bold uppercase tracking-widest text-black dark:text-white border border-black dark:border-white px-3 py-1.5 hover:bg-black dark:hover:bg-white hover:text-white dark:hover:text-black transition-all">
+                                <button
+                                  onClick={addSession}
+                                  className="btn-runa-secondary px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] cursor-pointer shrink-0"
+                                >
                                     + ADICIONAR SESSÃO
                                 </button>
                             </div>
-                            
+
                             {doc.sessions.map((s, idx) => {
                                 const isExpanded = editingSessionIdx === idx;
                                 return (
-                                  <div key={idx} className="border border-gray-200 dark:border-white/10 overflow-hidden mb-3 bg-white dark:bg-elite-dark transition-all">
-                                       <button 
-                                          onClick={() => setEditingSessionIdx(isExpanded ? null : idx)} 
-                                          className={`w-full p-4 text-left text-xs font-bold flex justify-between items-center transition-all ${
-                                            isExpanded ? 'bg-black text-white dark:bg-white dark:text-black' : 'bg-gray-50/80 dark:bg-white/5 text-black dark:text-white hover:bg-gray-100 dark:hover:bg-white/10'
+                                  <div
+                                    key={idx}
+                                    className={`rounded-[14px] overflow-hidden mb-3 bg-paper-elevated dark:bg-charcoal-surface transition-all ${
+                                      isExpanded
+                                        ? 'border-[2px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark'
+                                        : 'border-[1.5px] border-border-subtle dark:border-charcoal-border ui-card-hover'
+                                    }`}
+                                  >
+                                       <button
+                                          onClick={() => setEditingSessionIdx(isExpanded ? null : idx)}
+                                          className={`w-full p-4 text-left text-xs font-bold flex justify-between items-center transition-colors cursor-pointer ${
+                                            isExpanded
+                                              ? 'bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary'
+                                              : 'bg-paper dark:bg-charcoal-bg/50 text-ink-primary dark:text-paper hover:bg-paper-subtle dark:hover:bg-charcoal-hover'
                                           }`}
                                        >
-                                          <div className="flex items-center gap-3">
-                                            <span className="font-mono text-[10px] tracking-wider uppercase opacity-70">
+                                          <div className="flex items-center gap-3 min-w-0">
+                                            <span className="font-mono text-[10px] tracking-wider uppercase opacity-70 shrink-0">
                                               S{idx + 1}
                                             </span>
-                                            <span className="serif italic text-sm">{s.theme || s.session || `SESSÃO 0${idx + 1}`}</span>
+                                            <span className="font-display italic text-sm font-medium truncate">
+                                              {s.theme || s.session || `SESSÃO 0${idx + 1}`}
+                                            </span>
                                             {s.format && (
-                                              <span className={`text-[8px] font-black px-2 py-0.5 tracking-widest uppercase ${
-                                                isExpanded ? 'bg-white/20 text-white dark:bg-black/20 dark:text-black' : 'bg-gray-200 dark:bg-white/10 text-gray-700 dark:text-white/70'
+                                              <span className={`font-mono text-[9px] font-semibold px-2 py-0.5 rounded-[6px] tracking-wider uppercase shrink-0 ${
+                                                isExpanded
+                                                  ? 'bg-paper/20 text-paper dark:bg-ink-primary/15 dark:text-ink-primary'
+                                                  : 'bg-paper-subtle dark:bg-charcoal-hover text-ink-secondary dark:text-paper/70 border border-border-subtle dark:border-charcoal-border'
                                               }`}>
                                                 {s.format}
                                               </span>
                                             )}
                                           </div>
-                                          <span className="font-mono text-sm">{isExpanded ? '−' : '+'}</span>
+                                          <span className="font-mono text-sm ml-2 shrink-0">{isExpanded ? '−' : '+'}</span>
                                        </button>
 
                                        {/* Formulário Interno de Edição da Sessão */}
                                        {isExpanded && (
-                                         <div className="p-6 space-y-5 bg-white dark:bg-elite-dark border-t border-gray-100 dark:border-white/5 animate-in fade-in duration-200">
+                                         <div className="p-5 space-y-4 bg-paper-elevated dark:bg-charcoal-surface border-t-[1.5px] border-border-subtle dark:border-charcoal-border page-unfold">
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                               <div className="space-y-1">
-                                                  <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">IDENTIFICADOR</label>
-                                                  <input 
-                                                    type="text" 
-                                                    value={s.session} 
-                                                    onChange={(e) => updateSession(idx, 'session', e.target.value)} 
-                                                    className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 text-black dark:text-white font-bold"
+                                               <div className="space-y-1.5">
+                                                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                                    IDENTIFICADOR
+                                                  </label>
+                                                  <input
+                                                    type="text"
+                                                    value={s.session}
+                                                    onChange={(e) => updateSession(idx, 'session', e.target.value)}
+                                                    className="ui-input w-full px-3 py-2.5 text-xs font-bold"
                                                   />
                                                </div>
-                                               <div className="space-y-1">
-                                                  <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">FORMATO</label>
-                                                  <select 
-                                                    value={s.format} 
-                                                    onChange={(e) => updateSession(idx, 'format', e.target.value)} 
-                                                    className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 text-black dark:text-white font-bold uppercase"
+                                               <div className="space-y-1.5">
+                                                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                                    FORMATO
+                                                  </label>
+                                                  <select
+                                                    value={s.format}
+                                                    onChange={(e) => updateSession(idx, 'format', e.target.value)}
+                                                    className="ui-select w-full px-3 py-2.5 text-xs font-bold uppercase"
                                                   >
                                                      <option value="REELS">REELS</option>
                                                      <option value="CARROSSEL">CARROSSEL</option>
@@ -880,86 +965,100 @@ const CreateProject: React.FC = () => {
                                                </div>
                                             </div>
 
-                                            <div className="space-y-1">
-                                               <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">TEMA / TÍTULO DA SESSÃO</label>
-                                               <input 
-                                                 type="text" 
-                                                 value={s.theme} 
-                                                 onChange={(e) => updateSession(idx, 'theme', e.target.value)} 
+                                            <div className="space-y-1.5">
+                                               <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                                 TEMA / TÍTULO DA SESSÃO
+                                               </label>
+                                               <input
+                                                 type="text"
+                                                 value={s.theme}
+                                                 onChange={(e) => updateSession(idx, 'theme', e.target.value)}
                                                  placeholder="Ex: O erro clássico de preencher antes de tratar..."
-                                                 className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 text-black dark:text-white font-medium"
+                                                 className="ui-input w-full px-3 py-2.5 text-xs font-medium"
                                                />
                                             </div>
 
-                                            <div className="space-y-1">
-                                               <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">INTENÇÃO ESTRATÉGICA</label>
-                                               <input 
-                                                 type="text" 
-                                                 value={s.strategicIntent} 
-                                                 onChange={(e) => updateSession(idx, 'strategicIntent', e.target.value)} 
+                                            <div className="space-y-1.5">
+                                               <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                                 INTENÇÃO ESTRATÉGICA
+                                               </label>
+                                               <input
+                                                 type="text"
+                                                 value={s.strategicIntent}
+                                                 onChange={(e) => updateSession(idx, 'strategicIntent', e.target.value)}
                                                  placeholder="Ex: Conscientizar sobre a firmeza da pele..."
-                                                 className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 text-black dark:text-white"
+                                                 className="ui-input w-full px-3 py-2.5 text-xs"
                                                />
                                             </div>
 
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                               <div className="space-y-1">
-                                                  <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">DIREÇÃO CRIATIVA / VISUAL</label>
-                                                  <textarea 
+                                               <div className="space-y-1.5">
+                                                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                                    DIREÇÃO CRIATIVA / VISUAL
+                                                  </label>
+                                                  <textarea
                                                     rows={2}
-                                                    value={s.creativeDirection} 
-                                                    onChange={(e) => updateSession(idx, 'creativeDirection', e.target.value)} 
-                                                    className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 text-black dark:text-white"
+                                                    value={s.creativeDirection}
+                                                    onChange={(e) => updateSession(idx, 'creativeDirection', e.target.value)}
+                                                    className="ui-input w-full px-3 py-2.5 text-xs"
                                                   />
                                                </div>
-                                               <div className="space-y-1">
-                                                  <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">PSICOLOGIA DO ESPECTADOR</label>
-                                                  <textarea 
+                                               <div className="space-y-1.5">
+                                                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                                    PSICOLOGIA DO ESPECTADOR
+                                                  </label>
+                                                  <textarea
                                                     rows={2}
-                                                    value={s.viewerPsychology} 
-                                                    onChange={(e) => updateSession(idx, 'viewerPsychology', e.target.value)} 
-                                                    className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 text-black dark:text-white"
+                                                    value={s.viewerPsychology}
+                                                    onChange={(e) => updateSession(idx, 'viewerPsychology', e.target.value)}
+                                                    className="ui-input w-full px-3 py-2.5 text-xs"
                                                   />
                                                </div>
                                             </div>
 
-                                            <div className="space-y-1">
-                                               <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">ESTRATÉGIA DE ABORDAGEM / GANCHO</label>
-                                               <input 
-                                                 type="text" 
-                                                 value={s.approachStrategy} 
-                                                 onChange={(e) => updateSession(idx, 'approachStrategy', e.target.value)} 
-                                                 className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 text-black dark:text-white font-mono"
+                                            <div className="space-y-1.5">
+                                               <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                                 ESTRATÉGIA DE ABORDAGEM / GANCHO
+                                               </label>
+                                               <input
+                                                 type="text"
+                                                 value={s.approachStrategy}
+                                                 onChange={(e) => updateSession(idx, 'approachStrategy', e.target.value)}
+                                                 className="ui-input w-full px-3 py-2.5 text-xs font-mono"
                                                />
                                             </div>
 
-                                            <div className="space-y-1">
-                                               <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">LEGENDA / COPY COMPLETA</label>
-                                               <textarea 
+                                            <div className="space-y-1.5">
+                                               <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                                 LEGENDA / COPY COMPLETA
+                                               </label>
+                                               <textarea
                                                  rows={4}
-                                                 value={s.caption} 
-                                                 onChange={(e) => updateSession(idx, 'caption', e.target.value)} 
-                                                 className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 text-black dark:text-white font-sans leading-relaxed"
+                                                 value={s.caption}
+                                                 onChange={(e) => updateSession(idx, 'caption', e.target.value)}
+                                                 className="ui-input w-full px-3 py-2.5 text-xs font-sans leading-relaxed"
                                                />
                                             </div>
 
-                                            <div className="space-y-1">
-                                               <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">SUGESTÕES DE STORIES (UMA POR LINHA)</label>
-                                               <textarea 
+                                            <div className="space-y-1.5">
+                                               <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                                 SUGESTÕES DE STORIES (UMA POR LINHA)
+                                               </label>
+                                               <textarea
                                                  rows={3}
-                                                 value={Array.isArray(s.storySuggestions) ? s.storySuggestions.join('\n') : ''} 
-                                                 onChange={(e) => updateSession(idx, 'storySuggestions', e.target.value.split('\n'))} 
+                                                 value={Array.isArray(s.storySuggestions) ? s.storySuggestions.join('\n') : ''}
+                                                 onChange={(e) => updateSession(idx, 'storySuggestions', e.target.value.split('\n'))}
                                                  placeholder="Story 01&#10;Story 02&#10;Story 03"
-                                                 className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 text-black dark:text-white font-mono"
+                                                 className="ui-input w-full px-3 py-2.5 text-xs font-mono"
                                                />
                                             </div>
 
-                                            <div className="pt-3 border-t border-gray-100 dark:border-white/5 flex justify-end">
+                                            <div className="pt-3 border-t-[1.5px] border-border-subtle dark:border-charcoal-border flex justify-end">
                                                {doc.sessions.length > 1 && (
-                                                 <button 
+                                                 <button
                                                    type="button"
-                                                   onClick={() => removeSession(idx)} 
-                                                   className="text-[9px] font-bold text-red-500 hover:text-red-700 tracking-widest uppercase transition-colors"
+                                                   onClick={() => removeSession(idx)}
+                                                   className="font-mono text-[10px] font-semibold text-semantic-danger hover:underline tracking-[0.14em] uppercase transition-colors cursor-pointer"
                                                  >
                                                     EXCLUIR SESSÃO
                                                  </button>
@@ -973,29 +1072,33 @@ const CreateProject: React.FC = () => {
                         </div>
 
                         {/* Observações Gerais */}
-                        <div className="space-y-2 pt-4 border-t border-gray-100 dark:border-white/10">
-                            <label className="text-[9px] font-black uppercase tracking-[0.4em] text-gray-400 dark:text-white/40">OBSERVAÇÕES & NOTAS EDITORIAIS</label>
-                            <textarea 
+                        <div className="space-y-2 pt-4 border-t-[1.5px] border-border-subtle dark:border-charcoal-border">
+                            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                              OBSERVAÇÕES & NOTAS EDITORIAIS
+                            </label>
+                            <textarea
                               rows={3}
-                              value={doc.observation || ''} 
-                              onChange={(e) => updateDoc('observation', e.target.value)} 
+                              value={doc.observation || ''}
+                              onChange={(e) => updateDoc('observation', e.target.value)}
                               placeholder="Notas finais para o designer ou cliente..."
-                              className="w-full p-4 text-xs border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 dark:text-white outline-none" 
+                              className="ui-input w-full px-3.5 py-3 text-xs"
                             />
                         </div>
                      </div>
                  )}
 
                  {studioTab === 'estilo' && (
-                     <div className="space-y-10 pb-20">
+                     <div className="space-y-8 pb-20 page-unfold">
                           {/* Presets Curados com Trava por Plano */}
-                          <div className="p-6 sm:p-8 bg-black dark:bg-white/5 text-white space-y-5">
+                          <div className="p-5 sm:p-6 rounded-[14px] bg-paper-subtle/75 dark:bg-charcoal-bg border-[1.5px] border-border-subtle dark:border-charcoal-border space-y-5">
                             <div className="flex items-center justify-between gap-2">
-                              <h3 className="text-[10px] font-bold uppercase tracking-[0.4em]">PRESETS CURADOS</h3>
+                              <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                PRESETS CURADOS
+                              </h3>
                               {!canUseBranding && (
                                 <Link
                                   to="/#planos"
-                                  className="text-[8px] font-black tracking-[0.25em] uppercase px-2.5 py-1 border border-white/30 text-white/80 hover:bg-white hover:text-black transition-all"
+                                  className="btn-runa-secondary font-mono text-[9px] font-semibold tracking-[0.16em] uppercase px-2.5 py-1"
                                 >
                                   UPGRADE ELITE
                                 </Link>
@@ -1004,22 +1107,23 @@ const CreateProject: React.FC = () => {
                             <div className="grid grid-cols-2 gap-3">
                                 {Object.keys(LAYOUT_PRESETS).map(key => {
                                     const isLocked = !canUseBranding && !BASIC_PRESETS.has(key);
+                                    const isSelected = layoutSettings.preset === key;
                                     return (
                                       <button
                                         key={key}
                                         type="button"
                                         onClick={() => applyPreset(key)}
-                                        className={`p-3.5 border text-[9px] font-bold uppercase tracking-widest transition-all relative flex items-center justify-between gap-2 text-left ${
-                                          layoutSettings.preset === key
-                                            ? 'bg-white text-black border-white'
+                                        className={`p-3 rounded-[10px] font-sans text-[10px] font-bold uppercase tracking-[0.12em] transition-all relative flex items-center justify-between gap-2 text-left cursor-pointer ${
+                                          isSelected
+                                            ? 'bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary border-[2px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark'
                                             : isLocked
-                                            ? 'border-white/10 text-white/40 hover:border-white/30'
-                                            : 'border-white/20 hover:border-white'
+                                            ? 'bg-paper/60 dark:bg-charcoal-surface/50 border-[1.5px] border-border-subtle dark:border-charcoal-border text-ink-muted dark:text-paper/40 hover:border-ink-secondary'
+                                            : 'bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-border-subtle dark:border-charcoal-border text-ink-primary dark:text-paper ui-card-hover'
                                         }`}
                                       >
                                           <span className="truncate">{key.replace('_', ' ')}</span>
                                           {isLocked && (
-                                            <span className="inline-flex items-center gap-1 text-[7px] font-black tracking-widest px-1.5 py-0.5 bg-white/10 text-amber-300 shrink-0">
+                                            <span className="inline-flex items-center gap-1 font-mono text-[8px] font-semibold tracking-wider px-1.5 py-0.5 rounded-[6px] bg-semantic-warning-bg text-semantic-warning dark:bg-semantic-warning/20 dark:text-[#E5A758] shrink-0">
                                               <Lock size={9} /> ELITE
                                             </span>
                                           )}
@@ -1030,18 +1134,18 @@ const CreateProject: React.FC = () => {
                           </div>
 
                           {/* Formato de Exportação PDF */}
-                          <div className="space-y-3 p-6 bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10">
-                            <label className="text-[9px] font-black uppercase tracking-[0.3em] text-gray-400 dark:text-white/40 block">
+                          <div className="space-y-3 p-5 bg-paper-subtle/60 dark:bg-charcoal-bg/60 rounded-[14px] border-[1.5px] border-border-subtle dark:border-charcoal-border">
+                            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                               FORMATO DE EXPORTAÇÃO PDF
                             </label>
                             <div className="grid grid-cols-2 gap-3">
                               <button
                                 type="button"
                                 onClick={() => setPdfFormat('a4')}
-                                className={`p-3.5 border text-[9px] font-bold uppercase tracking-widest transition-all ${
+                                className={`p-3.5 rounded-[10px] font-sans text-[10px] font-bold uppercase tracking-[0.12em] transition-all cursor-pointer ${
                                   pdfFormat === 'a4'
-                                    ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white'
-                                    : 'border-gray-200 dark:border-white/10 text-gray-600 dark:text-white/60 hover:border-black dark:hover:border-white'
+                                    ? 'bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary border-[2px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark'
+                                    : 'bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-border-subtle dark:border-charcoal-border text-ink-secondary dark:text-paper/70 ui-card-hover'
                                 }`}
                               >
                                 A4 (Padrão)
@@ -1055,12 +1159,12 @@ const CreateProject: React.FC = () => {
                                   }
                                   setPdfFormat('a3');
                                 }}
-                                className={`p-3.5 border text-[9px] font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 ${
+                                className={`p-3.5 rounded-[10px] font-sans text-[10px] font-bold uppercase tracking-[0.12em] transition-all flex items-center justify-center gap-1.5 ${
                                   pdfFormat === 'a3' && hasA3Export
-                                    ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white'
+                                    ? 'bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary border-[2px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark cursor-pointer'
                                     : hasA3Export
-                                    ? 'border-gray-200 dark:border-white/10 text-gray-600 dark:text-white/60 hover:border-black dark:hover:border-white'
-                                    : 'border-gray-200 dark:border-white/10 text-gray-400 dark:text-white/30 cursor-not-allowed'
+                                    ? 'bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-border-subtle dark:border-charcoal-border text-ink-secondary dark:text-paper/70 ui-card-hover cursor-pointer'
+                                    : 'bg-paper/60 dark:bg-charcoal-surface/50 border-[1.5px] border-border-subtle dark:border-charcoal-border text-ink-muted dark:text-paper/35 cursor-not-allowed'
                                 }`}
                               >
                                 {!hasA3Export && <Lock size={11} />}
@@ -1068,7 +1172,7 @@ const CreateProject: React.FC = () => {
                               </button>
                             </div>
                             {!hasA3Export && (
-                              <p className="text-[10px] text-gray-400 dark:text-white/40 leading-relaxed">
+                              <p className="font-sans text-[11px] text-ink-muted dark:text-paper/50 leading-relaxed">
                                 O formato A3 (297mm) está disponível nos planos Elite e Master Black.
                               </p>
                             )}
@@ -1079,13 +1183,13 @@ const CreateProject: React.FC = () => {
                           {renderFontSelector('Tipografia de Corpo', 'fontBody')}
 
                           {/* Branding: Marca d'água */}
-                          <div className="space-y-4 p-6 bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10">
-                            <div className="flex items-center justify-between">
-                              <label className="text-[9px] font-black uppercase tracking-[0.3em] text-gray-400 dark:text-white/40">
+                          <div className="space-y-4 p-5 bg-paper-subtle/60 dark:bg-charcoal-bg/60 rounded-[14px] border-[1.5px] border-border-subtle dark:border-charcoal-border">
+                            <div className="flex items-center justify-between gap-2">
+                              <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                                 BRANDING · MARCA D'ÁGUA
                               </label>
                               {!canUseBranding && (
-                                <span className="inline-flex items-center gap-1 text-[8px] font-black tracking-widest uppercase px-2 py-0.5 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                                <span className="inline-flex items-center gap-1 font-mono text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-[6px] bg-semantic-warning-bg text-semantic-warning dark:bg-semantic-warning/20 dark:text-[#E5A758]">
                                   <Lock size={9} /> ELITE
                                 </span>
                               )}
@@ -1094,8 +1198,8 @@ const CreateProject: React.FC = () => {
                             {canUseBranding ? (
                               <div className="space-y-4">
                                 <div className="flex items-center gap-2">
-                                  <label className="flex-1 cursor-pointer flex items-center justify-center gap-2 px-4 py-3 border border-dashed border-gray-300 dark:border-white/20 text-[10px] font-bold uppercase tracking-widest text-black dark:text-white hover:border-black dark:hover:border-white transition-all bg-white dark:bg-elite-dark">
-                                    <Upload size={13} />
+                                  <label className="flex-1 cursor-pointer flex items-center justify-center gap-2 px-4 py-3 rounded-[10px] border-[1.5px] border-dashed border-border-input dark:border-charcoal-border font-sans text-[11px] font-bold uppercase tracking-[0.12em] text-ink-primary dark:text-paper hover:border-ink-primary dark:hover:border-paper transition-all bg-paper-elevated dark:bg-charcoal-surface">
+                                    <Upload size={14} />
                                     <span>Enviar Logo (máx. 1.5MB)</span>
                                     <input
                                       type="file"
@@ -1108,7 +1212,7 @@ const CreateProject: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => updateLayout('watermarkImage', '')}
-                                      className="p-3 border border-red-200 dark:border-red-900/40 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                                      className="p-3 rounded-[10px] border-[1.5px] border-semantic-danger/40 text-semantic-danger bg-semantic-danger-bg/60 dark:bg-semantic-danger/15 hover:bg-semantic-danger hover:text-paper transition-colors cursor-pointer"
                                       title="Remover marca d'água"
                                     >
                                       <Trash2 size={14} />
@@ -1116,8 +1220,8 @@ const CreateProject: React.FC = () => {
                                   )}
                                 </div>
 
-                                <div className="space-y-1">
-                                  <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">
+                                <div className="space-y-1.5">
+                                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                                     OU URL DA IMAGEM (HTTPS)
                                   </label>
                                   <input
@@ -1125,14 +1229,16 @@ const CreateProject: React.FC = () => {
                                     value={layoutSettings.watermarkImage?.startsWith('data:') ? '' : (layoutSettings.watermarkImage || '')}
                                     onChange={(e) => updateLayout('watermarkImage', e.target.value)}
                                     placeholder="https://suaagencia.com/logo.png"
-                                    className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-dark text-black dark:text-white outline-none focus:border-black dark:focus:border-white"
+                                    className="ui-input w-full px-3.5 py-2.5 text-xs"
                                   />
                                 </div>
 
-                                <div className="space-y-1">
-                                  <div className="flex justify-between items-center text-[8px] font-black text-gray-400 uppercase tracking-wider">
+                                <div className="space-y-2">
+                                  <div className="flex justify-between items-center text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                                     <span>OPACIDADE DA MARCA D'ÁGUA</span>
-                                    <span>{Math.round((layoutSettings.watermarkOpacity ?? 0.12) * 100)}%</span>
+                                    <span className="font-mono text-ink-primary dark:text-paper">
+                                      {Math.round((layoutSettings.watermarkOpacity ?? 0.12) * 100)}%
+                                    </span>
                                   </div>
                                   <input
                                     type="range"
@@ -1141,11 +1247,11 @@ const CreateProject: React.FC = () => {
                                     step={0.02}
                                     value={layoutSettings.watermarkOpacity ?? 0.12}
                                     onChange={(e) => updateLayout('watermarkOpacity', parseFloat(e.target.value))}
-                                    className="w-full accent-black dark:accent-white"
+                                    className="w-full accent-ink-primary dark:accent-paper cursor-pointer"
                                   />
                                 </div>
 
-                                <label className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-black dark:text-white cursor-pointer pt-1">
+                                <label className="flex items-center justify-between font-sans text-xs font-semibold text-ink-primary dark:text-paper cursor-pointer pt-1">
                                   <span>Aplicar escala de cinza (monocromático)</span>
                                   <input
                                     type="checkbox"
@@ -1156,70 +1262,76 @@ const CreateProject: React.FC = () => {
                                 </label>
                               </div>
                             ) : (
-                              <p className="text-[11px] text-gray-500 dark:text-white/40 leading-relaxed">
-                                Faça upgrade para o plano <strong>Elite</strong> ou <strong>Master Black</strong> para aplicar sua marca d'água personalizada nos documentos.
+                              <p className="font-sans text-xs text-ink-secondary dark:text-paper/55 leading-relaxed">
+                                Faça upgrade para o plano <strong className="text-ink-primary dark:text-paper">Elite</strong> ou <strong className="text-ink-primary dark:text-paper">Master Black</strong> para aplicar sua marca d'água personalizada nos documentos.
                               </p>
                             )}
                           </div>
 
                           {/* Assinatura Tripla */}
-                          <div className="space-y-4 p-6 bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10">
-                            <div className="flex items-center justify-between">
-                              <label className="text-[9px] font-black uppercase tracking-[0.3em] text-gray-400 dark:text-white/40">
+                          <div className="space-y-4 p-5 bg-paper-subtle/60 dark:bg-charcoal-bg/60 rounded-[14px] border-[1.5px] border-border-subtle dark:border-charcoal-border">
+                            <div className="flex items-center justify-between gap-2">
+                              <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                                 ASSINATURA TRIPLA NO RODAPÉ
                               </label>
                               {!canUseBranding && (
-                                <span className="inline-flex items-center gap-1 text-[8px] font-black tracking-widest uppercase px-2 py-0.5 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                                <span className="inline-flex items-center gap-1 font-mono text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-[6px] bg-semantic-warning-bg text-semantic-warning dark:bg-semantic-warning/20 dark:text-[#E5A758]">
                                   <Lock size={9} /> ELITE
                                 </span>
                               )}
                             </div>
 
                             <div className="space-y-3">
-                              <div className="space-y-1">
-                                <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">SOCIAL MEDIA</label>
+                              <div className="space-y-1.5">
+                                <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                  SOCIAL MEDIA
+                                </label>
                                 <input
                                   type="text"
                                   disabled={!canUseBranding}
                                   value={layoutSettings.socialMediaSignature || ''}
                                   onChange={(e) => updateLayout('socialMediaSignature', e.target.value)}
                                   placeholder="Ex: Ana Clara Silva"
-                                  className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-dark text-black dark:text-white outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="ui-input w-full px-3.5 py-2.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                                 />
                               </div>
-                              <div className="space-y-1">
-                                <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">DESIGNER</label>
+                              <div className="space-y-1.5">
+                                <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                  DESIGNER
+                                </label>
                                 <input
                                   type="text"
                                   disabled={!canUseBranding}
                                   value={layoutSettings.designerSignature || ''}
                                   onChange={(e) => updateLayout('designerSignature', e.target.value)}
                                   placeholder="Ex: Lucas Ferreira"
-                                  className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-dark text-black dark:text-white outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="ui-input w-full px-3.5 py-2.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                                 />
                               </div>
-                              <div className="space-y-1">
-                                <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">AGÊNCIA</label>
+                              <div className="space-y-1.5">
+                                <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                  AGÊNCIA
+                                </label>
                                 <input
                                   type="text"
                                   disabled={!canUseBranding}
                                   value={layoutSettings.agencySignature || ''}
                                   onChange={(e) => updateLayout('agencySignature', e.target.value)}
                                   placeholder="Ex: Studio Nord"
-                                  className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-dark text-black dark:text-white outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="ui-input w-full px-3.5 py-2.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                                 />
                               </div>
                             </div>
                           </div>
 
                           {/* White-Label (Master Black / Admin) */}
-                          <div className="space-y-3 p-6 bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10">
-                            <div className="flex items-center justify-between">
-                              <label className="text-[9px] font-black uppercase tracking-[0.3em] text-gray-400 dark:text-white/40">
+                          <div className="space-y-3 p-5 bg-paper-subtle/60 dark:bg-charcoal-bg/60 rounded-[14px] border-[1.5px] border-border-subtle dark:border-charcoal-border">
+                            <div className="flex items-center justify-between gap-2">
+                              <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                                 MODO WHITE-LABEL · NOME DA MARCA
                               </label>
                               {!hasWhiteLabel && (
-                                <span className="inline-flex items-center gap-1 text-[8px] font-black tracking-widest uppercase px-2 py-0.5 bg-black text-white dark:bg-white dark:text-black">
+                                <span className="inline-flex items-center gap-1 font-mono text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-[6px] bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary">
                                   <Lock size={9} /> MASTER BLACK
                                 </span>
                               )}
@@ -1230,11 +1342,11 @@ const CreateProject: React.FC = () => {
                               value={hasWhiteLabel ? (layoutSettings.companyName || '') : 'RUNA'}
                               onChange={(e) => updateLayout('companyName', e.target.value)}
                               placeholder="Nome da sua consultoria ou agência"
-                              className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-dark text-black dark:text-white font-bold uppercase tracking-widest outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="ui-input w-full px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
                             />
                             {!hasWhiteLabel && (
-                              <p className="text-[10px] text-gray-400 dark:text-white/40 leading-relaxed">
-                                A remoção da assinatura RUNA (White-Label) é exclusiva do plano <strong>Master Black</strong>.
+                              <p className="font-sans text-[11px] text-ink-muted dark:text-paper/50 leading-relaxed">
+                                A remoção da assinatura RUNA (White-Label) é exclusiva do plano <strong className="text-ink-primary dark:text-paper">Master Black</strong>.
                               </p>
                             )}
                           </div>
@@ -1243,23 +1355,26 @@ const CreateProject: React.FC = () => {
               </div>
             </div>
           )}
-          
+
           {step === 'entrada-guiada' && (
-            <div className="p-8 sm:p-10 space-y-8 animate-in slide-in-from-left duration-500 pb-20 overflow-y-auto">
-              <div className="flex items-center justify-between">
-                <button onClick={() => setStep('inicio')} className="text-[10px] font-black uppercase text-gray-400 hover:text-black dark:hover:text-white flex items-center gap-2 tracking-widest">
+            <div className="p-7 sm:p-9 space-y-7 page-unfold pb-20 overflow-y-auto">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <button
+                  onClick={() => setStep('inicio')}
+                  className="btn-runa-secondary px-3.5 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] flex items-center gap-2 cursor-pointer"
+                >
                   ← VOLTAR AOS FLUXOS
                 </button>
-                <span className="text-[8px] font-black text-gray-300 dark:text-white/30 tracking-[0.3em] uppercase">
+                <span className="font-mono text-[9px] font-medium text-ink-muted dark:text-paper/45 tracking-[0.2em] uppercase">
                   ENGENHARIA DE PROMPT AUTOMÁTICA
                 </span>
               </div>
 
-              <div className="space-y-2 border-b border-gray-100 dark:border-white/10 pb-6">
-                <h2 className="serif text-3xl italic font-light text-black dark:text-white">
+              <div className="space-y-2 border-b-[1.5px] border-border-subtle dark:border-charcoal-border pb-5">
+                <h2 className="font-display text-3xl sm:text-4xl italic font-normal text-ink-primary dark:text-paper">
                   Formulário Estratégico.
                 </h2>
-                <p className="text-[10px] font-bold text-gray-400 dark:text-white/40 uppercase tracking-[0.2em]">
+                <p className="font-sans text-xs text-ink-secondary dark:text-paper/60 leading-relaxed">
                   Responda aos pilares da marca ou clique nos atalhos para preencher em segundos.
                 </p>
               </div>
@@ -1268,7 +1383,7 @@ const CreateProject: React.FC = () => {
                 {/* NICHO */}
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
-                    <label className="text-[9px] font-black text-gray-400 dark:text-white/40 tracking-[0.3em] uppercase">
+                    <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                       NICHO DE ATUAÇÃO *
                     </label>
                   </div>
@@ -1277,25 +1392,32 @@ const CreateProject: React.FC = () => {
                     value={guidedForm.nicho}
                     onChange={(e) => setGuidedForm({ ...guidedForm, nicho: e.target.value })}
                     placeholder="Ex: Arquitetura de Luxo, E-commerce B2B, Dermatologia..."
-                    className="w-full p-4 text-xs bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 text-black dark:text-white font-medium focus:outline-none focus:border-black dark:focus:border-white"
+                    className="ui-input w-full px-3.5 py-3 text-xs font-medium"
                   />
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {["Arquitetura Luxo", "Dermatologia Estética", "E-commerce B2B", "Mentoria & Cursos"].map((chip) => (
-                      <button
-                        key={chip}
-                        type="button"
-                        onClick={() => setGuidedForm({ ...guidedForm, nicho: chip })}
-                        className="text-[8px] font-bold uppercase tracking-wider px-2.5 py-1 bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-white/70 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all"
-                      >
-                        + {chip}
-                      </button>
-                    ))}
+                    {["Arquitetura Luxo", "Dermatologia Estética", "E-commerce B2B", "Mentoria & Cursos"].map((chip) => {
+                      const isActive = guidedForm.nicho === chip;
+                      return (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => setGuidedForm({ ...guidedForm, nicho: chip })}
+                          className={`rounded-[6px] border-[1.5px] font-mono text-[10px] font-medium uppercase tracking-[0.08em] px-2.5 py-1 transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-ink-primary text-paper border-ink-primary shadow-ink-sm dark:bg-paper dark:text-ink-primary dark:border-paper dark:shadow-ink-sm-dark'
+                              : 'bg-paper-subtle/75 dark:bg-charcoal-hover text-ink-secondary dark:text-paper/70 border-border-subtle dark:border-charcoal-border hover:border-ink-primary dark:hover:border-paper hover:text-ink-primary dark:hover:text-paper'
+                          }`}
+                        >
+                          + {chip}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
                 {/* PÚBLICO ALVO */}
                 <div className="space-y-2">
-                  <label className="text-[9px] font-black text-gray-400 dark:text-white/40 tracking-[0.3em] uppercase">
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                     PÚBLICO-ALVO & DEMOGRAFIA *
                   </label>
                   <input
@@ -1303,13 +1425,13 @@ const CreateProject: React.FC = () => {
                     value={guidedForm.publico}
                     onChange={(e) => setGuidedForm({ ...guidedForm, publico: e.target.value })}
                     placeholder="Ex: Empresários de 30 a 50 anos, mulheres buscando estética natural..."
-                    className="w-full p-4 text-xs bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 text-black dark:text-white font-medium focus:outline-none focus:border-black dark:focus:border-white"
+                    className="ui-input w-full px-3.5 py-3 text-xs font-medium"
                   />
                 </div>
 
                 {/* OBJETIVO ESTRATÉGICO */}
                 <div className="space-y-2">
-                  <label className="text-[9px] font-black text-gray-400 dark:text-white/40 tracking-[0.3em] uppercase">
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                     OBJETIVO ESTRATÉGICO DA SEMANA *
                   </label>
                   <input
@@ -1317,26 +1439,33 @@ const CreateProject: React.FC = () => {
                     value={guidedForm.objetivo}
                     onChange={(e) => setGuidedForm({ ...guidedForm, objetivo: e.target.value })}
                     placeholder="Ex: Agendar consultas, vender mentoria, ganhar autoridade..."
-                    className="w-full p-4 text-xs bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 text-black dark:text-white font-medium focus:outline-none focus:border-black dark:focus:border-white"
+                    className="ui-input w-full px-3.5 py-3 text-xs font-medium"
                   />
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {["Vender Consultoria", "Ganhar Autoridade", "Gerar Leads Qualificados", "Lançamento Mastermind"].map((chip) => (
-                      <button
-                        key={chip}
-                        type="button"
-                        onClick={() => setGuidedForm({ ...guidedForm, objetivo: chip })}
-                        className="text-[8px] font-bold uppercase tracking-wider px-2.5 py-1 bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-white/70 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all"
-                      >
-                        + {chip}
-                      </button>
-                    ))}
+                    {["Vender Consultoria", "Ganhar Autoridade", "Gerar Leads Qualificados", "Lançamento Mastermind"].map((chip) => {
+                      const isActive = guidedForm.objetivo === chip;
+                      return (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => setGuidedForm({ ...guidedForm, objetivo: chip })}
+                          className={`rounded-[6px] border-[1.5px] font-mono text-[10px] font-medium uppercase tracking-[0.08em] px-2.5 py-1 transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-ink-primary text-paper border-ink-primary shadow-ink-sm dark:bg-paper dark:text-ink-primary dark:border-paper dark:shadow-ink-sm-dark'
+                              : 'bg-paper-subtle/75 dark:bg-charcoal-hover text-ink-secondary dark:text-paper/70 border-border-subtle dark:border-charcoal-border hover:border-ink-primary dark:hover:border-paper hover:text-ink-primary dark:hover:text-paper'
+                          }`}
+                        >
+                          + {chip}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
                 {/* DORES E DESEJOS */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-[9px] font-black text-gray-400 dark:text-white/40 tracking-[0.3em] uppercase">
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                       DORES PRINCIPAIS DO PÚBLICO
                     </label>
                     <textarea
@@ -1344,12 +1473,12 @@ const CreateProject: React.FC = () => {
                       value={guidedForm.dores}
                       onChange={(e) => setGuidedForm({ ...guidedForm, dores: e.target.value })}
                       placeholder="Ex: Medo de resultados artificiais, falta de tempo para gestão..."
-                      className="w-full p-3 text-xs bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 text-black dark:text-white font-medium focus:outline-none focus:border-black dark:focus:border-white"
+                      className="ui-input w-full px-3.5 py-2.5 text-xs font-medium"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-[9px] font-black text-gray-400 dark:text-white/40 tracking-[0.3em] uppercase">
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                       DESEJOS INCONSCIENTES & ASPIRAÇÕES
                     </label>
                     <textarea
@@ -1357,14 +1486,14 @@ const CreateProject: React.FC = () => {
                       value={guidedForm.desejos}
                       onChange={(e) => setGuidedForm({ ...guidedForm, desejos: e.target.value })}
                       placeholder="Ex: Status social, paz mental, rejuvenescimento discreto..."
-                      className="w-full p-3 text-xs bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 text-black dark:text-white font-medium focus:outline-none focus:border-black dark:focus:border-white"
+                      className="ui-input w-full px-3.5 py-2.5 text-xs font-medium"
                     />
                   </div>
                 </div>
 
                 {/* TOM DE VOZ & DIFERENCIAL */}
                 <div className="space-y-2">
-                  <label className="text-[9px] font-black text-gray-400 dark:text-white/40 tracking-[0.3em] uppercase">
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                     TOM DE VOZ & ESTÉTICA DA MARCA
                   </label>
                   <input
@@ -1372,24 +1501,31 @@ const CreateProject: React.FC = () => {
                     value={guidedForm.tomVoz}
                     onChange={(e) => setGuidedForm({ ...guidedForm, tomVoz: e.target.value })}
                     placeholder="Ex: Sofisticado, provocativo, minimalista, técnico..."
-                    className="w-full p-4 text-xs bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 text-black dark:text-white font-medium focus:outline-none focus:border-black dark:focus:border-white"
+                    className="ui-input w-full px-3.5 py-3 text-xs font-medium"
                   />
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {["Sofisticado & Minimalista", "Provocativo & Direto", "Educativo & Técnico", "Acolhedor & Humano"].map((chip) => (
-                      <button
-                        key={chip}
-                        type="button"
-                        onClick={() => setGuidedForm({ ...guidedForm, tomVoz: chip })}
-                        className="text-[8px] font-bold uppercase tracking-wider px-2.5 py-1 bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-white/70 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all"
-                      >
-                        + {chip}
-                      </button>
-                    ))}
+                    {["Sofisticado & Minimalista", "Provocativo & Direto", "Educativo & Técnico", "Acolhedor & Humano"].map((chip) => {
+                      const isActive = guidedForm.tomVoz === chip;
+                      return (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => setGuidedForm({ ...guidedForm, tomVoz: chip })}
+                          className={`rounded-[6px] border-[1.5px] font-mono text-[10px] font-medium uppercase tracking-[0.08em] px-2.5 py-1 transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-ink-primary text-paper border-ink-primary shadow-ink-sm dark:bg-paper dark:text-ink-primary dark:border-paper dark:shadow-ink-sm-dark'
+                              : 'bg-paper-subtle/75 dark:bg-charcoal-hover text-ink-secondary dark:text-paper/70 border-border-subtle dark:border-charcoal-border hover:border-ink-primary dark:hover:border-paper hover:text-ink-primary dark:hover:text-paper'
+                          }`}
+                        >
+                          + {chip}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[9px] font-black text-gray-400 dark:text-white/40 tracking-[0.3em] uppercase">
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                     DIFERENCIAL OU PRODUTO EM DESTAQUE (OPCIONAL)
                   </label>
                   <input
@@ -1397,7 +1533,7 @@ const CreateProject: React.FC = () => {
                     value={guidedForm.diferencial}
                     onChange={(e) => setGuidedForm({ ...guidedForm, diferencial: e.target.value })}
                     placeholder="Ex: Protocolo exclusivo Ultraformer III, Método Autoral..."
-                    className="w-full p-4 text-xs bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 text-black dark:text-white font-medium focus:outline-none focus:border-black dark:focus:border-white"
+                    className="ui-input w-full px-3.5 py-3 text-xs font-medium"
                   />
                 </div>
               </div>
@@ -1405,7 +1541,7 @@ const CreateProject: React.FC = () => {
               <button
                 onClick={handleGenerateGuided}
                 disabled={loading || !guidedForm.nicho.trim() || !guidedForm.objetivo.trim()}
-                className="w-full py-6 bg-black dark:bg-white text-white dark:text-black font-black uppercase tracking-[0.3em] text-xs shadow-2xl disabled:opacity-30 transition-all hover:bg-gray-900 dark:hover:bg-gray-200"
+                className="btn-runa-primary w-full py-4 px-6 font-sans font-bold uppercase tracking-[0.18em] text-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 {loading ? 'ARQUITETANDO COM IA...' : 'ARQUITETAR PLANO ESTRATÉGICO'}
               </button>
@@ -1413,15 +1549,29 @@ const CreateProject: React.FC = () => {
           )}
 
           {(step === 'entrada-livre' || step === 'entrada-texto') && (
-            <div className="p-10 space-y-10 animate-in slide-in-from-left duration-500 pb-20">
-                <button onClick={() => setStep('inicio')} className="text-[10px] font-black uppercase text-gray-400 hover:text-black dark:hover:text-white flex items-center gap-2 tracking-widest">← VOLTAR</button>
-                <textarea 
-                    value={input} 
-                    onChange={e => setInput(e.target.value)} 
-                    className="w-full h-96 p-8 bg-gray-50 dark:bg-white/5 dark:text-white border border-gray-100 dark:border-white/10 outline-none"
-                    placeholder="Briefing..."
-                />
-                <button onClick={() => handleGenerate(step === 'entrada-texto' ? 'structural' : 'generative')} disabled={loading} className="w-full py-6 bg-black dark:bg-white text-white dark:text-black font-black uppercase tracking-widest shadow-2xl disabled:opacity-30 transition-all">
+            <div className="p-7 sm:p-9 space-y-7 page-unfold pb-20">
+                <button
+                  onClick={() => setStep('inicio')}
+                  className="btn-runa-secondary px-3.5 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] inline-flex items-center gap-2 cursor-pointer"
+                >
+                  ← VOLTAR
+                </button>
+                <div className="space-y-2">
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                    BRIEFING LIVRE
+                  </label>
+                  <textarea
+                      value={input}
+                      onChange={e => setInput(e.target.value)}
+                      className="ui-input w-full h-96 p-5 text-sm leading-relaxed"
+                      placeholder="Briefing..."
+                  />
+                </div>
+                <button
+                  onClick={() => handleGenerate(step === 'entrada-texto' ? 'structural' : 'generative')}
+                  disabled={loading}
+                  className="btn-runa-primary w-full py-4 px-6 font-sans font-bold uppercase tracking-[0.18em] text-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                >
                     {loading ? 'ARQUITETANDO...' : 'GERAR'}
                 </button>
             </div>
@@ -1432,13 +1582,13 @@ const CreateProject: React.FC = () => {
         {!isPanelCollapsed && (
           <div
             onMouseDown={handleMouseDownResize}
-            className={`no-print hidden md:flex group relative w-3.5 hover:w-5 bg-gray-100/50 dark:bg-white/[0.02] hover:bg-black/10 dark:hover:bg-white/10 border-r border-gray-200 dark:border-white/10 cursor-col-resize flex-col items-center justify-center transition-all z-30 select-none ${
-              isResizing ? 'bg-black/20 dark:bg-white/20 w-5' : ''
+            className={`no-print hidden md:flex group relative w-3.5 hover:w-5 bg-paper-subtle/70 dark:bg-charcoal-bg hover:bg-border-subtle/80 dark:hover:bg-charcoal-hover border-r-[1.5px] border-border-subtle dark:border-charcoal-border cursor-col-resize flex-col items-center justify-center transition-all z-30 select-none ${
+              isResizing ? 'bg-border-subtle dark:bg-charcoal-hover w-5' : ''
             }`}
             title="Arraste para redimensionar a largura do formulário"
           >
-            <div className="w-1 h-10 rounded-full bg-gray-300 dark:bg-white/20 group-hover:bg-black dark:group-hover:bg-white transition-colors mb-4" />
-            
+            <div className="w-1 h-10 rounded-full bg-border-input dark:bg-charcoal-border group-hover:bg-ink-primary dark:group-hover:bg-paper transition-colors mb-4" />
+
             {/* Botão para Ocultar Painel */}
             <button
               type="button"
@@ -1446,7 +1596,7 @@ const CreateProject: React.FC = () => {
                 e.stopPropagation();
                 setIsPanelCollapsed(true);
               }}
-              className="w-6 h-6 rounded-full bg-white dark:bg-elite-gray border border-gray-200 dark:border-white/20 shadow-md flex items-center justify-center text-gray-500 hover:text-black dark:text-white/70 dark:hover:text-white transition-all transform hover:scale-110"
+              className="w-6 h-6 rounded-full bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark flex items-center justify-center text-ink-primary dark:text-paper transition-transform hover:scale-110 cursor-pointer"
               title="Ocultar Painel do Formulário"
             >
               <PanelLeftClose size={13} />
@@ -1454,43 +1604,51 @@ const CreateProject: React.FC = () => {
           </div>
         )}
 
-        {/* Preview Area */}
-        <section className="flex-1 bg-[#f0f0f0] dark:bg-elite-black overflow-y-auto p-12 transition-colors duration-500 relative scroll-smooth">
+        {/* Preview Area — Canvas Papel com SketchDotGrid */}
+        <section className="flex-1 bg-paper dark:bg-charcoal-bg overflow-y-auto p-6 sm:p-12 transition-colors duration-300 relative scroll-smooth">
+            <SketchDotGrid opacity={0.07} />
+
             {/* Header Flutuante de Projeto */}
-            <div className="sticky top-0 -mt-12 -mx-12 mb-8 p-6 z-30 bg-[#f0f0f0]/95 dark:bg-elite-black/95 backdrop-blur-md border-b border-black/10 dark:border-white/10 shadow-sm flex flex-wrap justify-between items-center gap-4">
-                <div className="flex items-center gap-4 min-w-0">
+            <div className="sticky top-0 -mt-6 sm:-mt-12 -mx-6 sm:-mx-12 mb-8 px-6 py-4 z-30 bg-paper/92 dark:bg-charcoal-bg/92 backdrop-blur-md border-b-[1.5px] border-border-subtle dark:border-charcoal-border flex flex-wrap justify-between items-center gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
                     {/* Botão de Expandir Painel quando estiver Oculto */}
                     {isPanelCollapsed && (
                       <button
                         onClick={() => setIsPanelCollapsed(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-black text-white dark:bg-white dark:text-black text-[9px] font-black tracking-[0.3em] uppercase transition-all shadow-md hover:opacity-80 shrink-0"
+                        className="btn-runa-primary flex items-center gap-2 px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.16em] uppercase shrink-0 cursor-pointer"
                         title="Expandir Formulário"
                       >
                         <PanelLeftOpen size={14} />
                         <span>EXIBIR FORMULÁRIO</span>
                       </button>
                     )}
-                    <span className="text-[9px] font-black text-black/40 dark:text-white/40 tracking-[0.4em] uppercase shrink-0">PROJETO ATIVO</span>
-                    {doc && <h3 className="serif text-lg italic text-black dark:text-white font-medium truncate max-w-xs md:max-w-md">{doc.title}</h3>}
+                    <span className="font-mono text-[10px] font-medium text-ink-muted dark:text-paper/45 tracking-[0.22em] uppercase shrink-0">
+                      PROJETO ATIVO
+                    </span>
+                    {doc && (
+                      <h3 className="font-display text-lg italic text-ink-primary dark:text-paper font-medium truncate max-w-xs md:max-w-md">
+                        {doc.title}
+                      </h3>
+                    )}
                 </div>
                 {doc && (
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-2.5 flex-wrap shrink-0">
                         <button
                             onClick={resetAll}
-                            className="text-[10px] font-bold uppercase tracking-widest text-black dark:text-white border border-black/10 dark:border-white/10 px-5 py-2.5 hover:bg-white dark:hover:bg-white/10 transition-all bg-white/80 dark:bg-white/5"
+                            className="btn-runa-secondary px-4 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] cursor-pointer"
                         >
                             NOVO PROJETO
                         </button>
                         <button
                             onClick={() => saveToBackend(doc, layoutSettings)}
-                            className="text-[10px] font-bold uppercase tracking-widest text-black dark:text-white border border-black/10 dark:border-white/10 px-5 py-2.5 hover:bg-white dark:hover:bg-white/10 transition-all bg-white/80 dark:bg-white/5"
+                            className="btn-runa-secondary px-4 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] cursor-pointer"
                         >
                             SALVAR
                         </button>
                         <button
                             onClick={exportAsPDF}
                             disabled={exporting}
-                            className="px-6 sm:px-8 py-2.5 bg-black dark:bg-white text-white dark:text-black text-[10px] font-bold uppercase tracking-[0.3em] hover:opacity-80 transition-all shadow-xl disabled:opacity-30"
+                            className="btn-runa-primary px-5 sm:px-6 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.16em] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                         >
                             {exporting ? 'GERANDO PDF...' : `EXPORTAR ${(pdfFormat === 'a3' && hasA3Export) ? 'A3' : 'A4'}`}
                         </button>
@@ -1499,29 +1657,45 @@ const CreateProject: React.FC = () => {
             </div>
 
             {doc ? (
-                <div className="max-w-4xl mx-auto shadow-2xl dark:shadow-none bg-white">
+                <div className="relative z-10 max-w-4xl mx-auto shadow-ink-lg dark:shadow-ink-lg-dark border-[1.5px] border-border-subtle dark:border-charcoal-border bg-white rounded-[6px] overflow-hidden">
                     <DocumentPreview doc={doc} settings={layoutSettings} />
                 </div>
             ) : (
-                <div className="h-full flex flex-col items-center justify-center text-center space-y-8 animate-in fade-in duration-1000">
-                    <div className="serif text-[200px] italic text-black/5 dark:text-white/5">R</div>
-                    <div className="space-y-4">
-                        <h3 className="serif text-4xl italic text-black/10 dark:text-white/10 tracking-widest">Runa Studio</h3>
-                        <p className="text-[10px] font-black uppercase tracking-[0.5em] text-black/20 dark:text-white/10">SELECIONE UM FLUXO PARA COMEÇAR</p>
+                <div className="relative z-10 min-h-[70vh] h-full flex flex-col items-center justify-center text-center space-y-7 page-unfold">
+                    <RunaLogo variant="icon" size={96} className="opacity-[0.10]" />
+                    <div className="space-y-3">
+                        <h3 className="font-display text-4xl sm:text-5xl italic font-normal text-ink-primary/40 dark:text-paper/35 tracking-tight">
+                          Runa Studio
+                        </h3>
+                        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.28em] text-ink-muted dark:text-paper/45">
+                          SELECIONE UM FLUXO PARA COMEÇAR
+                        </p>
                     </div>
-                    
-                    <div className="flex gap-12 pt-10 opacity-30 dark:opacity-20">
-                        <div className="flex flex-col items-center gap-2">
-                            <span className="text-xs font-black border border-black dark:border-white rounded-full w-8 h-8 flex items-center justify-center">01</span>
-                            <span className="text-[8px] font-black tracking-widest uppercase text-black dark:text-white">INTELIGÊNCIA</span>
+
+                    <div className="flex flex-wrap justify-center gap-10 sm:gap-12 pt-6 opacity-55">
+                        <div className="flex flex-col items-center gap-2.5">
+                            <span className="font-mono text-xs font-semibold border-[1.5px] border-ink-primary dark:border-paper rounded-full w-9 h-9 flex items-center justify-center text-ink-primary dark:text-paper">
+                              01
+                            </span>
+                            <span className="font-mono text-[9px] font-medium tracking-[0.18em] uppercase text-ink-secondary dark:text-paper/75">
+                              INTELIGÊNCIA
+                            </span>
                         </div>
-                        <div className="flex flex-col items-center gap-2">
-                            <span className="text-xs font-black border border-black dark:border-white rounded-full w-8 h-8 flex items-center justify-center">02</span>
-                            <span className="text-[8px] font-black tracking-widest uppercase text-black dark:text-white">ESTRUTURA</span>
+                        <div className="flex flex-col items-center gap-2.5">
+                            <span className="font-mono text-xs font-semibold border-[1.5px] border-ink-primary dark:border-paper rounded-full w-9 h-9 flex items-center justify-center text-ink-primary dark:text-paper">
+                              02
+                            </span>
+                            <span className="font-mono text-[9px] font-medium tracking-[0.18em] uppercase text-ink-secondary dark:text-paper/75">
+                              ESTRUTURA
+                            </span>
                         </div>
-                        <div className="flex flex-col items-center gap-2">
-                            <span className="text-xs font-black border border-black dark:border-white rounded-full w-8 h-8 flex items-center justify-center">03</span>
-                            <span className="text-[8px] font-black tracking-widest uppercase text-black dark:text-white">REDAÇÃO</span>
+                        <div className="flex flex-col items-center gap-2.5">
+                            <span className="font-mono text-xs font-semibold border-[1.5px] border-ink-primary dark:border-paper rounded-full w-9 h-9 flex items-center justify-center text-ink-primary dark:text-paper">
+                              03
+                            </span>
+                            <span className="font-mono text-[9px] font-medium tracking-[0.18em] uppercase text-ink-secondary dark:text-paper/75">
+                              REDAÇÃO
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -1540,17 +1714,28 @@ const CreateProject: React.FC = () => {
       />
 
       {error && (
-        <div className="fixed bottom-10 left-1/2 -translate-x-1/2 bg-red-100 text-red-600 px-8 py-4 border border-red-200 text-[10px] font-bold uppercase tracking-widest z-[100] shadow-2xl">
-           {error}
-           <button onClick={() => setError(null)} className="ml-4 font-black">✕</button>
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] bg-semantic-danger-bg text-semantic-danger border-[1.5px] border-semantic-danger rounded-[12px] shadow-ink-md px-5 py-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] flex items-center gap-4 page-unfold">
+           <span>{error}</span>
+           <button
+             onClick={() => setError(null)}
+             className="p-1 rounded-[6px] hover:bg-semantic-danger/15 transition-colors cursor-pointer"
+             aria-label="Fechar aviso"
+           >
+             <X size={14} />
+           </button>
         </div>
       )}
 
       {toast && (
-        <div className={`fixed bottom-10 left-1/2 -translate-x-1/2 px-8 py-4 text-[10px] font-bold uppercase tracking-widest z-[100] shadow-2xl animate-in slide-in-from-bottom duration-300 ${
-          toast.type === 'success' ? 'bg-black text-white dark:bg-white dark:text-black' : 'bg-red-500 text-white'
-        }`}>
-          {toast.message}
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] bg-ink-primary text-paper dark:bg-charcoal-surface dark:text-paper rounded-[12px] border-[1.5px] border-ink-primary dark:border-charcoal-border shadow-ink-md dark:shadow-ink-md-dark overflow-hidden flex items-stretch min-w-[260px] max-w-[90vw] page-unfold">
+          <div
+            className={`w-[4px] shrink-0 ${
+              toast.type === 'success' ? 'bg-semantic-success' : 'bg-semantic-danger'
+            }`}
+          />
+          <div className="px-5 py-3.5 font-mono text-[11px] font-medium uppercase tracking-[0.1em]">
+            {toast.message}
+          </div>
         </div>
       )}
     </div>

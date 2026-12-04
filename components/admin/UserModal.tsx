@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import api from '../../services/authService';
+import IdeaSparkLoader from '../IdeaSparkLoader';
 
 interface Role {
   id: string;
@@ -123,67 +124,69 @@ export const UserModal: React.FC<UserModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4 overflow-y-auto font-sans animate-modal-overlay">
-      <div className="bg-white dark:bg-elite-gray border border-gray-200 dark:border-white/10 p-8 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden relative animate-modal-content">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/45 backdrop-blur-[4px] p-4 overflow-y-auto font-sans animate-modal-overlay">
+      <div className="bg-paper dark:bg-charcoal-surface border-[1.5px] border-ink-primary dark:border-paper rounded-[20px] p-7 sm:p-8 shadow-ink-lg dark:shadow-ink-lg-dark max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden relative animate-modal-content">
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="ui-dialog-close-btn absolute top-6 right-6 p-2 text-gray-400 hover:text-black dark:hover:text-white"
+          className="ui-dialog-close-btn absolute top-6 right-6 p-2 text-ink-muted hover:text-ink-primary dark:text-paper/50 dark:hover:text-paper hover:bg-paper-subtle dark:hover:bg-charcoal-hover"
         >
           <X size={18} />
         </button>
 
         {/* Header */}
-        <div className="space-y-2 pb-6 border-b border-gray-100 dark:border-white/5">
-          <span className="text-[8px] font-black text-gray-400 dark:text-white/30 tracking-[0.4em] uppercase">
+        <div className="space-y-1.5 pb-6 border-b-[1.5px] border-border-subtle dark:border-charcoal-border pr-10">
+          <span className="font-mono text-[10px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.22em] uppercase">
             FICHA COMPLETA DO ASSINANTE
           </span>
-          <h2 className="serif text-3xl italic font-light text-black dark:text-white">
+          <h2 className="font-display text-3xl italic font-normal text-ink-primary dark:text-paper">
             {userData?.name || 'Detalhes do Usuário'}
           </h2>
-          <p className="text-[9px] font-bold text-gray-400 dark:text-white/40 tracking-[0.2em] uppercase">
+          <p className="text-xs text-ink-secondary dark:text-paper/65">
             Visualize o histórico de acervo, limites do plano e edite as credenciais cadastrais.
           </p>
         </div>
 
         {isLoading ? (
-          <div className="py-20 text-center space-y-4">
-            <div className="w-8 h-8 border-2 border-black dark:border-white border-t-transparent animate-spin mx-auto" />
-            <p className="text-xs font-bold text-gray-400 tracking-widest uppercase">Carregando perfil...</p>
+          <div className="py-16 text-center flex flex-col items-center gap-4">
+            <IdeaSparkLoader compact size={44} />
+            <p className="font-mono text-xs font-semibold text-ink-muted dark:text-paper/50 tracking-[0.16em] uppercase">
+              Carregando perfil...
+            </p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="py-6 overflow-y-auto flex-1 space-y-8">
             {/* Metricas Rápidas */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="p-4 border border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/[0.02]">
-                <span className="text-[8px] font-black text-gray-400 tracking-[0.3em] uppercase block mb-1">
+              <div className="p-4 rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-elevated dark:bg-charcoal-bg">
+                <span className="font-mono text-[9px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase block mb-1">
                   SALDO DE TOKENS
                 </span>
-                <span className="serif text-2xl italic font-bold text-black dark:text-white">
+                <span className="font-display text-2xl italic font-semibold text-ink-primary dark:text-paper">
                   {userData?.tokens || 0}
                 </span>
               </div>
-              <div className="p-4 border border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/[0.02]">
-                <span className="text-[8px] font-black text-gray-400 tracking-[0.3em] uppercase block mb-1">
+              <div className="p-4 rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-elevated dark:bg-charcoal-bg">
+                <span className="font-mono text-[9px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase block mb-1">
                   GERAÇÕES NO MÊS
                 </span>
-                <span className="serif text-2xl italic font-bold text-black dark:text-white">
+                <span className="font-display text-2xl italic font-semibold text-ink-primary dark:text-paper">
                   {userData?.generationsThisMonth || 0}
                 </span>
               </div>
-              <div className="p-4 border border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/[0.02]">
-                <span className="text-[8px] font-black text-gray-400 tracking-[0.3em] uppercase block mb-1">
+              <div className="p-4 rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-elevated dark:bg-charcoal-bg">
+                <span className="font-mono text-[9px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase block mb-1">
                   PROJETOS SALVOS
                 </span>
-                <span className="serif text-2xl italic font-bold text-black dark:text-white">
+                <span className="font-display text-2xl italic font-semibold text-ink-primary dark:text-paper">
                   {userData?.projects?.length || 0}
                 </span>
               </div>
-              <div className="p-4 border border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/[0.02]">
-                <span className="text-[8px] font-black text-gray-400 tracking-[0.3em] uppercase block mb-1">
+              <div className="p-4 rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-elevated dark:bg-charcoal-bg">
+                <span className="font-mono text-[9px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase block mb-1">
                   MEMBRO DESDE
                 </span>
-                <span className="text-xs font-bold text-black dark:text-white">
+                <span className="font-mono text-xs font-semibold text-ink-primary dark:text-paper block mt-1.5">
                   {formatDate(userData?.createdAt)}
                 </span>
               </div>
@@ -191,13 +194,13 @@ export const UserModal: React.FC<UserModalProps> = ({
 
             {/* Formulário de Edição */}
             <div className="space-y-4">
-              <h3 className="serif text-xl italic text-black dark:text-white border-b border-gray-100 dark:border-white/5 pb-2">
+              <h3 className="font-display text-xl italic text-ink-primary dark:text-paper border-b border-border-subtle dark:border-charcoal-border pb-2">
                 Dados Cadastrais e de Contato
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.3em] uppercase mb-1">
+                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
                     NOME COMPLETO
                   </label>
                   <input
@@ -205,12 +208,12 @@ export const UserModal: React.FC<UserModalProps> = ({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     required
-                    className="ui-input w-full px-4 py-2.5 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs text-black dark:text-white"
+                    className="ui-input w-full px-3.5 py-2.5 text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.3em] uppercase mb-1">
+                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
                     E-MAIL
                   </label>
                   <input
@@ -218,12 +221,12 @@ export const UserModal: React.FC<UserModalProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="ui-input w-full px-4 py-2.5 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs text-black dark:text-white"
+                    className="ui-input w-full px-3.5 py-2.5 text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.3em] uppercase mb-1">
+                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
                     TELEFONE / WHATSAPP (OPCIONAL)
                   </label>
                   <input
@@ -231,12 +234,12 @@ export const UserModal: React.FC<UserModalProps> = ({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="(11) 99999-9999"
-                    className="ui-input w-full px-4 py-2.5 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs text-black dark:text-white"
+                    className="ui-input w-full px-3.5 py-2.5 text-sm font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.3em] uppercase mb-1">
+                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
                     CPF (OPCIONAL)
                   </label>
                   <input
@@ -244,7 +247,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                     value={cpf}
                     onChange={(e) => setCpf(e.target.value)}
                     placeholder="000.000.000-00"
-                    className="ui-input w-full px-4 py-2.5 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs text-black dark:text-white"
+                    className="ui-input w-full px-3.5 py-2.5 text-sm font-mono"
                   />
                 </div>
               </div>
@@ -252,19 +255,19 @@ export const UserModal: React.FC<UserModalProps> = ({
 
             {/* Configurações de Assinatura & Tokens */}
             <div className="space-y-4">
-              <h3 className="serif text-xl italic text-black dark:text-white border-b border-gray-100 dark:border-white/5 pb-2">
+              <h3 className="font-display text-xl italic text-ink-primary dark:text-paper border-b border-border-subtle dark:border-charcoal-border pb-2">
                 Plano, Cargo & Limites
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
-                  <label className="block text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.3em] uppercase mb-1">
+                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
                     CARGO / PERFIL
                   </label>
                   <select
                     value={roleId}
                     onChange={(e) => setRoleId(e.target.value)}
-                    className="ui-select w-full px-4 py-2.5 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs text-black dark:text-white font-mono uppercase"
+                    className="ui-select w-full px-3.5 py-2.5 text-xs font-mono uppercase"
                   >
                     {availableRoles.map((r) => (
                       <option key={r.id} value={r.id}>
@@ -275,13 +278,13 @@ export const UserModal: React.FC<UserModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.3em] uppercase mb-1">
+                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
                     PLANO
                   </label>
                   <select
                     value={planId}
                     onChange={(e) => setPlanId(e.target.value)}
-                    className="ui-select w-full px-4 py-2.5 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs text-black dark:text-white font-mono uppercase"
+                    className="ui-select w-full px-3.5 py-2.5 text-xs font-mono uppercase"
                   >
                     {availablePlans.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -292,13 +295,13 @@ export const UserModal: React.FC<UserModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.3em] uppercase mb-1">
+                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
                     CICLO DE FATURAMENTO
                   </label>
                   <select
                     value={billingCycle}
                     onChange={(e) => setBillingCycle(e.target.value)}
-                    className="ui-select w-full px-4 py-2.5 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs text-black dark:text-white font-mono uppercase"
+                    className="ui-select w-full px-3.5 py-2.5 text-xs font-mono uppercase"
                   >
                     <option value="mensal">Mensal</option>
                     <option value="anual">Anual</option>
@@ -306,32 +309,32 @@ export const UserModal: React.FC<UserModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.3em] uppercase mb-1">
+                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
                     AJUSTE DE TOKENS
                   </label>
                   <input
                     type="number"
                     value={tokens}
                     onChange={(e) => setTokens(Number(e.target.value))}
-                    className="ui-input w-full px-4 py-2.5 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs text-black dark:text-white"
+                    className="ui-input w-full px-3.5 py-2.5 text-sm font-mono"
                   />
                 </div>
               </div>
             </div>
 
             {/* Footer Buttons */}
-            <div className="flex justify-end gap-4 pt-6 border-t border-gray-100 dark:border-white/5">
+            <div className="flex justify-end gap-3 pt-6 border-t border-border-subtle dark:border-charcoal-border">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-6 py-3 border border-gray-200 dark:border-white/10 text-black dark:text-white text-[9px] font-black tracking-[0.3em] uppercase hover:bg-gray-100 dark:hover:bg-white/5 transition-all"
+                className="btn-runa-secondary px-5 py-2.5 text-[11px] font-semibold tracking-[0.12em] uppercase"
               >
                 CANCELAR
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="px-8 py-3 bg-white dark:bg-white/10 text-black dark:text-white border border-gray-200 dark:border-white/10 text-[9px] font-black tracking-[0.3em] uppercase hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all shadow-sm disabled:opacity-50"
+                className="btn-runa-primary px-7 py-2.5 text-[11px] font-semibold tracking-[0.12em] uppercase disabled:opacity-50"
               >
                 {isSaving ? 'SALVANDO...' : 'SALVAR ALTERAÇÕES'}
               </button>
