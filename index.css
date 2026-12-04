@@ -112,6 +112,13 @@ html.dark body {
   min-width: 210mm !important;
 }
 
+.pdf-mode-mobile,
+#editorial-doc.pdf-mode-mobile {
+  width: 112mm !important;
+  min-width: 112mm !important;
+  padding: 10mm !important;
+}
+
 .page-break-avoid {
   page-break-inside: avoid !important;
   break-inside: avoid !important;

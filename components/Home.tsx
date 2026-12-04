@@ -287,9 +287,31 @@ const Home: React.FC = () => {
                                             </div>
                                         </div>
                                         <div className="flex-1 space-y-3 min-w-0">
-                                            <span className="inline-block font-mono text-[9px] font-semibold tracking-[0.2em] uppercase px-2.5 py-0.5 rounded-[6px] bg-paper-subtle dark:bg-charcoal-hover text-ink-secondary dark:text-paper/70 border border-border-subtle dark:border-charcoal-border">
-                                                {item.content.doc.sessions[0]?.format || 'PROJETO'}
-                                            </span>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="inline-block font-mono text-[9px] font-semibold tracking-[0.2em] uppercase px-2.5 py-0.5 rounded-[6px] bg-paper-subtle dark:bg-charcoal-hover text-ink-secondary dark:text-paper/70 border border-border-subtle dark:border-charcoal-border">
+                                                    {item.content.doc.sessions[0]?.format || 'PROJETO'}
+                                                </span>
+                                                {item.client?.name && (
+                                                    <span className="inline-block font-mono text-[9px] font-semibold tracking-[0.14em] uppercase px-2.5 py-0.5 rounded-[6px] bg-paper dark:bg-charcoal-bg text-ink-primary dark:text-paper border border-border-subtle dark:border-charcoal-border">
+                                                        {item.client.name}
+                                                    </span>
+                                                )}
+                                                {item.shareEnabled && item.approvalStatus && item.approvalStatus !== 'DRAFT' && (
+                                                    <span className={`inline-block font-mono text-[9px] font-semibold tracking-[0.14em] uppercase px-2.5 py-0.5 rounded-[6px] border ${
+                                                        item.approvalStatus === 'APPROVED'
+                                                            ? 'bg-semantic-success-bg text-semantic-success border-semantic-success/40'
+                                                            : item.approvalStatus === 'CHANGES_REQUESTED'
+                                                            ? 'bg-semantic-warning-bg text-semantic-warning border-semantic-warning/40'
+                                                            : 'bg-paper-subtle text-ink-secondary border-border-subtle'
+                                                    }`}>
+                                                        {item.approvalStatus === 'APPROVED'
+                                                            ? 'APROVADO'
+                                                            : item.approvalStatus === 'CHANGES_REQUESTED'
+                                                            ? 'AJUSTE SOLICITADO'
+                                                            : 'EM APROVAÇÃO'}
+                                                    </span>
+                                                )}
+                                            </div>
                                             <h4 className="font-display text-2xl sm:text-3xl italic font-medium text-ink-primary dark:text-paper group-hover:underline decoration-1 underline-offset-4 break-words">
                                                 {item.name}
                                             </h4>

@@ -4,6 +4,8 @@ import Login from './components/Login';
 import MainLayout from './components/MainLayout';
 import Home from './components/Home';
 import CreateProject from './components/CreateProject';
+import ClientVault from './components/ClientVault';
+import ClientApprovalPage from './components/ClientApprovalPage';
 import Settings from './components/Settings';
 import Profile from './components/Profile';
 import { RolesManagement } from './components/admin/RolesManagement';
@@ -91,6 +93,7 @@ const EliteApp: React.FC<{
           <Route index element={<Navigate to="home" replace />} />
           <Route path="home" element={<Home />} />
           <Route path="criar" element={<CreateProject />} />
+          <Route path="clientes" element={<ClientVault />} />
           <Route path="configuracoes" element={<Settings />} />
           <Route path="perfil" element={<Profile />} />
           <Route 
@@ -208,8 +211,31 @@ const App: React.FC = () => {
       <Routes>
         <Route path="/" element={<ArquiteturaEditorialV16 />} />
         <Route path="/checkout" element={<Checkout />} />
+        <Route path="/aprovar/:token" element={<ClientApprovalPage />} />
         <Route path="/termos" element={<LegalPage type="termos" />} />
         <Route path="/privacidade" element={<LegalPage type="privacidade" />} />
+        <Route 
+          path="/studio/auth/login"
+          element={
+            authenticated ?
+            <Navigate to="/elite" replace /> :
+            <Login onLoginSuccess={handleLoginSuccess} />
+          }
+        />
+        <Route 
+          path="/studio/*"
+          element={
+            <EliteApp
+              user={user}
+              setUser={setUser}
+              authenticated={authenticated}
+              setAuthenticated={setAuthenticated}
+              themeMode={themeMode}
+              setThemeMode={setThemeMode}
+              isDarkMode={isDarkMode}
+            />
+          }
+        />
         <Route 
           path="/elite/auth/login" 
           element={

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /elite/
+Disallow: /studio/
+Disallow: /checkout
+
+Sitemap: https://useruna.com/sitemap.xml

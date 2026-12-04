@@ -7,22 +7,45 @@ import {
   createProject, 
   updateProject, 
   deleteProject, 
+  toggleProjectShare,
   Project as BackendProject,
-  getProjectById
+  getProjectById,
+  ApprovalStatus,
+  SessionFeedback
 } from '../services/projectService';
+import { getClients, ClientBrandKit } from '../services/clientService';
 import { getCurrentUser, User } from '../services/authService';
 import DocumentPreview from './DocumentPreview';
 import { RunaLogo } from './RunaLogo';
 import { IdeaSparkLoader } from './IdeaSparkLoader';
 import { SketchDotGrid } from './AtelierTextures';
 import { ConfirmDialog } from './ConfirmDialog';
-import { PanelLeftClose, PanelLeftOpen, Lock, Upload, Trash2, X } from 'lucide-react';
+import BlockRefinePopover from './BlockRefinePopover';
+import TeleprompterModal from './TeleprompterModal';
+import {
+  PanelLeftClose,
+  PanelLeftOpen,
+  Lock,
+  Upload,
+  Trash2,
+  X,
+  Briefcase,
+  Share2,
+  Copy,
+  Film,
+  Smartphone,
+  Target,
+  CheckCircle2,
+  MessageSquareWarning,
+  ExternalLink,
+  RefreshCw,
+} from 'lucide-react';
 
-const BASIC_PRESETS = new Set(['standard', 'minimal_sand', 'minimal_gray']);
+const BASIC_PRESETS = new Set(['standard', 'minimal_sand', 'minimal_gray', 'classic_gold', 'luxury_cream']);
 
 const html2pdf = (window as any).html2pdf;
 
-type WorkflowStep = 'inicio' | 'entrada-guiada' | 'entrada-livre' | 'entrada-texto' | 'studio';
+type WorkflowStep = 'inicio' | 'entrada-guiada' | 'entrada-livre' | 'entrada-texto' | 'entrada-diagnostico' | 'studio';
 type StudioTab = 'conteudo' | 'estilo';
 
 const ELITE_COLORS = [
@@ -195,8 +218,33 @@ const CreateProject: React.FC = () => {
   const [history, setHistory] = useState<BackendProject[]>([]);
   const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [pdfFormat, setPdfFormat] = useState<'a4' | 'a3'>('a4');
+  const [pdfFormat, setPdfFormat] = useState<'a4' | 'a3' | 'mobile'>('a4');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  // Fase 1: Cofre de Clientes, Aprovação Pública, Teleprompter e Diagnóstico Pré-Venda
+  const [clients, setClients] = useState<ClientBrandKit[]>([]);
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [teleprompterOpen, setTeleprompterOpen] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareLoading, setShareLoading] = useState(false);
+  const [shareInfo, setShareInfo] = useState<{
+    shareToken?: string | null;
+    shareEnabled: boolean;
+    approvalStatus: ApprovalStatus;
+    sessionFeedbacks: SessionFeedback[];
+  }>({
+    shareToken: null,
+    shareEnabled: false,
+    approvalStatus: 'DRAFT',
+    sessionFeedbacks: [],
+  });
+  const [diagnosticForm, setDiagnosticForm] = useState({
+    cliente: '',
+    nicho: '',
+    perfilAtual: '',
+    objetivoComercial: '',
+    diferenciais: '',
+  });
 
   // Capacidades do plano atual
   const isAdmin = Boolean(
@@ -212,21 +260,28 @@ const CreateProject: React.FC = () => {
     isAdmin ||
       (hasActivePlan &&
         (currentUser?.plan?.hasA3Export ||
+          planSlug.includes('essencial') ||
           planSlug.includes('elite') ||
-          planSlug.includes('master')))
+          planSlug.includes('estrategista') ||
+          planSlug.includes('master') ||
+          planSlug.includes('boutique')))
   );
   const hasWhiteLabel = Boolean(
     isAdmin ||
       (hasActivePlan &&
-        (currentUser?.plan?.hasWhiteLabel || planSlug.includes('master')))
+        (currentUser?.plan?.hasWhiteLabel ||
+          planSlug.includes('master') ||
+          planSlug.includes('boutique')))
   );
   const canUseBranding = Boolean(
     isAdmin ||
       (hasActivePlan &&
-        (currentUser?.plan?.hasA3Export ||
-          planSlug.includes('elite') ||
-          planSlug.includes('master')))
+        (planSlug.includes('elite') ||
+          planSlug.includes('estrategista') ||
+          planSlug.includes('master') ||
+          planSlug.includes('boutique')))
   );
+  const canUseProFeatures = canUseBranding;
 
   // Estados de Redimensionamento e Ocultação do Painel do Formulário/Studio
   const [panelWidth, setPanelWidth] = useState<number>(480);
@@ -317,13 +372,60 @@ const CreateProject: React.FC = () => {
       .catch(() => {});
   }, []);
 
+  const applyClientBrandKit = useCallback((client: ClientBrandKit) => {
+    setSelectedClientId(client.id);
+    setGuidedForm({
+      nicho: client.niche || '',
+      publico: client.targetAudience || '',
+      objetivo: '',
+      dores: client.pains || '',
+      desejos: client.desires || '',
+      tomVoz: client.toneOfVoice || '',
+      diferencial: client.differential || '',
+    });
+    setDiagnosticForm((prev) => ({
+      ...prev,
+      cliente: client.name || prev.cliente,
+      nicho: client.niche || prev.nicho,
+      diferenciais: client.differential || prev.diferenciais,
+    }));
+    setLayoutSettings((prev) => ({
+      ...prev,
+      preset: client.preset || prev.preset,
+      colorBackground: client.colorBackground || prev.colorBackground,
+      colorTitle: client.colorTitle || prev.colorTitle,
+      colorText: client.colorText || prev.colorText,
+      colorCard: client.colorCard || prev.colorCard,
+      colorCardText: client.colorCardText || prev.colorCardText,
+      colorCardAccent: client.colorCardAccent || prev.colorCardAccent,
+      fontStyle: client.fontStyle || prev.fontStyle,
+      fontTitle: client.fontTitle || prev.fontTitle,
+      fontBody: client.fontBody || prev.fontBody,
+      backgroundPattern: client.backgroundPattern || prev.backgroundPattern,
+      watermarkImage: client.watermarkImage || prev.watermarkImage,
+      watermarkOpacity: client.watermarkOpacity ?? prev.watermarkOpacity,
+      watermarkGrayscale: client.watermarkGrayscale ?? prev.watermarkGrayscale,
+      socialMediaSignature: client.socialMediaSignature || prev.socialMediaSignature,
+      designerSignature: client.designerSignature || prev.designerSignature,
+      agencySignature: client.agencySignature || prev.agencySignature,
+      companyName: client.companyName || prev.companyName,
+    }));
+    showToast(`Brand Kit "${client.name}" carregado.`);
+  }, []);
+
   useEffect(() => {
     const fetchHistoryAndQueryProject = async () => {
       try {
-        const projects = await getProjects();
+        const [projects, clientsData] = await Promise.all([
+          getProjects(),
+          getClients().catch(() => ({ clients: [], limits: { maxClients: 1, currentCount: 0, planName: '' } })),
+        ]);
         setHistory(projects);
+        setClients(clientsData.clients || []);
 
         const projectIdParam = searchParams.get('id');
+        const clientIdParam = searchParams.get('clientId');
+
         if (projectIdParam) {
           const found = projects.find(p => String(p.id) === projectIdParam);
           if (found) {
@@ -334,13 +436,19 @@ const CreateProject: React.FC = () => {
               loadFromHistory(fetched);
             }
           }
+        } else if (clientIdParam) {
+          const foundClient = (clientsData.clients || []).find((c) => c.id === clientIdParam);
+          if (foundClient) {
+            applyClientBrandKit(foundClient);
+            setStep('entrada-guiada');
+          }
         }
       } catch (e) {
         console.error("Erro ao carregar histórico do backend", e);
       }
     };
     fetchHistoryAndQueryProject();
-  }, [searchParams]);
+  }, [searchParams, applyClientBrandKit]);
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, type });
@@ -356,13 +464,19 @@ const CreateProject: React.FC = () => {
     try {
       let savedProject: BackendProject;
       if (targetId) {
-        savedProject = await updateProject(targetId, newDoc.title, newDoc, settings);
+        savedProject = await updateProject(targetId, newDoc.title, newDoc, settings, selectedClientId);
         showToast('Projeto atualizado com sucesso');
       } else {
-        savedProject = await createProject(newDoc.title, newDoc, settings);
+        savedProject = await createProject(newDoc.title, newDoc, settings, selectedClientId);
         setCurrentProjectId(String(savedProject.id));
         showToast('Projeto salvo com sucesso');
       }
+      setShareInfo({
+        shareToken: savedProject.shareToken || null,
+        shareEnabled: Boolean(savedProject.shareEnabled),
+        approvalStatus: savedProject.approvalStatus || 'DRAFT',
+        sessionFeedbacks: savedProject.sessionFeedbacks || [],
+      });
       
       // Refresh history
       const updatedHistory = await getProjects();
@@ -409,6 +523,13 @@ const CreateProject: React.FC = () => {
       ...(project.content.settings || {}),
     }));
     setCurrentProjectId(String(project.id));
+    setSelectedClientId(project.clientId || null);
+    setShareInfo({
+      shareToken: project.shareToken || null,
+      shareEnabled: Boolean(project.shareEnabled),
+      approvalStatus: project.approvalStatus || 'DRAFT',
+      sessionFeedbacks: project.sessionFeedbacks || [],
+    });
     setStep('studio');
   };
 
@@ -435,7 +556,7 @@ const CreateProject: React.FC = () => {
 
   const applyPreset = (presetKey: string) => {
     if (!canUseBranding && !BASIC_PRESETS.has(presetKey)) {
-      showToast('Preset exclusivo dos planos Elite e Master Black.', 'error');
+      showToast('Preset exclusivo dos planos Estrategista e Boutique.', 'error');
       return;
     }
     const preset = (LAYOUT_PRESETS as any)[presetKey];
@@ -448,7 +569,7 @@ const CreateProject: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!canUseBranding) {
-      showToast('Marca d\'água disponível nos planos Elite e Master Black.', 'error');
+      showToast('Marca d\'água disponível nos planos Estrategista e Boutique.', 'error');
       return;
     }
     if (file.size > 1.5 * 1024 * 1024) {
@@ -508,16 +629,28 @@ const CreateProject: React.FC = () => {
   const exportAsPDF = async () => {
     const element = document.getElementById('editorial-doc');
     if (!element || !doc) return;
-    const activeFormat: 'a4' | 'a3' = pdfFormat === 'a3' && hasA3Export ? 'a3' : 'a4';
-    const modeClass = activeFormat === 'a3' ? 'pdf-mode-a3' : 'pdf-mode-a4';
+    const activeFormat: 'a4' | 'a3' | 'mobile' =
+      pdfFormat === 'mobile'
+        ? 'mobile'
+        : pdfFormat === 'a3' && hasA3Export
+        ? 'a3'
+        : 'a4';
+    const modeClass =
+      activeFormat === 'a3'
+        ? 'pdf-mode-a3'
+        : activeFormat === 'mobile'
+        ? 'pdf-mode-mobile'
+        : 'pdf-mode-a4';
 
     setExporting(true);
     try {
       element.classList.add('pdf-export-mode', modeClass);
       await new Promise(resolve => setTimeout(resolve, 600));
 
+      const jsPdfFormat = activeFormat === 'mobile' ? [118, 210] : activeFormat;
+
       const opt = {
-        margin: [10, 10, 10, 10], // Margem de segurança em milímetros
+        margin: activeFormat === 'mobile' ? [6, 6, 6, 6] : [10, 10, 10, 10],
         filename: `${doc.title.toLowerCase().replace(/\s+/g, '-')}-${activeFormat}-runa.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: {
@@ -527,21 +660,67 @@ const CreateProject: React.FC = () => {
           scrollY: 0,
           x: 0,
           y: 0,
-          windowWidth: activeFormat === 'a3' ? 1200 : 900,
+          windowWidth: activeFormat === 'a3' ? 1200 : activeFormat === 'mobile' ? 460 : 900,
           letterRendering: true
         },
-        jsPDF: { unit: 'mm', format: activeFormat, orientation: 'portrait' },
+        jsPDF: { unit: 'mm', format: jsPdfFormat, orientation: 'portrait' },
         pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
       };
 
       await html2pdf().set(opt).from(element).save();
-      showToast(`PDF ${activeFormat.toUpperCase()} exportado com sucesso`);
+      showToast(`PDF ${activeFormat === 'mobile' ? 'Mobile (WhatsApp)' : activeFormat.toUpperCase()} exportado com sucesso`);
     } catch (err) {
       setError('Erro ao exportar PDF.');
     } finally {
-      element.classList.remove('pdf-export-mode', 'pdf-mode-a3', 'pdf-mode-a4');
+      element.classList.remove('pdf-export-mode', 'pdf-mode-a3', 'pdf-mode-a4', 'pdf-mode-mobile');
       setExporting(false);
     }
+  };
+
+  const handleToggleShare = async (enabled: boolean, regenerate = false) => {
+    if (!doc) return;
+    if (!canUseProFeatures) {
+      showToast('Link Interativo de Aprovação disponível nos planos Estrategista e Boutique.', 'error');
+      return;
+    }
+
+    try {
+      setShareLoading(true);
+      let projectId = currentProjectId;
+      if (!projectId) {
+        const created = await createProject(doc.title, doc, layoutSettings, selectedClientId);
+        projectId = String(created.id);
+        setCurrentProjectId(projectId);
+      }
+      const res = await toggleProjectShare(projectId, { enabled, regenerate });
+      setShareInfo({
+        shareToken: res.shareToken,
+        shareEnabled: res.shareEnabled,
+        approvalStatus: res.approvalStatus,
+        sessionFeedbacks: res.sessionFeedbacks || [],
+      });
+      showToast(res.message || (enabled ? 'Link de aprovação ativo!' : 'Link desativado.'));
+    } catch (err: any) {
+      showToast(err?.message || 'Erro ao configurar link de aprovação.', 'error');
+    } finally {
+      setShareLoading(false);
+    }
+  };
+
+  const handleGenerateDiagnostic = () => {
+    if (!canUseProFeatures) {
+      showToast('Modo Diagnóstico Pré-Venda disponível nos planos Estrategista e Boutique.', 'error');
+      return;
+    }
+    const prompt = `
+      DIAGNÓSTICO PRÉ-VENDA PARA REUNIÃO COMERCIAL:
+      CLIENTE / PROSPECTO: ${diagnosticForm.cliente || 'Não especificado'}
+      NICHO / MERCADO: ${diagnosticForm.nicho || 'Não especificado'}
+      SITUAÇÃO ATUAL DO PERFIL / GARGALOS OBSERVADOS: ${diagnosticForm.perfilAtual || 'Não especificado'}
+      OBJETIVO COMERCIAL DO CONTRATO: ${diagnosticForm.objetivoComercial || 'Não especificado'}
+      DIFERENCIAIS E OPORTUNIDADES IDENTIFICADAS: ${diagnosticForm.diferenciais || 'Não especificado'}
+    `;
+    handleGenerate('diagnostic', prompt);
   };
 
   const resetAll = () => {
@@ -732,6 +911,46 @@ const CreateProject: React.FC = () => {
                 </div>
                )}
 
+               {/* Seletor Rápido do Cofre de Clientes */}
+               {clients.length > 0 && (
+                 <div className="p-4 rounded-[14px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper dark:bg-charcoal-bg/70 space-y-2.5">
+                   <div className="flex items-center justify-between gap-2">
+                     <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-secondary dark:text-paper/65 inline-flex items-center gap-1.5">
+                       <Briefcase size={12} /> CARREGAR DO COFRE DE CLIENTES
+                     </span>
+                     <Link
+                       to="/elite/clientes"
+                       className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-muted hover:text-ink-primary dark:hover:text-paper underline"
+                     >
+                       Gerenciar
+                     </Link>
+                   </div>
+                   <div className="flex flex-wrap gap-2">
+                     {clients.map((client) => {
+                       const active = selectedClientId === client.id;
+                       return (
+                         <button
+                           key={client.id}
+                           type="button"
+                           onClick={() => applyClientBrandKit(client)}
+                           className={`px-3 py-1.5 rounded-[8px] border-[1.5px] text-[11px] font-semibold inline-flex items-center gap-2 transition-all cursor-pointer ${
+                             active
+                               ? 'bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary border-ink-primary dark:border-paper shadow-ink-sm'
+                               : 'bg-paper-elevated dark:bg-charcoal-surface border-border-subtle dark:border-charcoal-border text-ink-primary dark:text-paper hover:border-ink-primary'
+                           }`}
+                         >
+                           <span
+                             className="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0"
+                             style={{ backgroundColor: client.colorTitle }}
+                           />
+                           <span>{client.name}</span>
+                         </button>
+                       );
+                     })}
+                   </div>
+                 </div>
+               )}
+
               <div className="grid grid-cols-1 gap-4 pb-16">
                 {[
                     { id: 'entrada-guiada', label: '01 · FLUXO GUIADO', title: 'FORMULÁRIO ESTRATÉGICO', desc: 'Preencha o briefing estratégico guiado e deixe a engenharia de prompt invisível agir.' },
@@ -754,12 +973,41 @@ const CreateProject: React.FC = () => {
                     </button>
                 ))}
 
+                {/* 03 · Diagnóstico Pré-Venda (Fechar Contratos) */}
+                <button
+                  onClick={() => {
+                    if (!canUseProFeatures) {
+                      showToast('Modo Diagnóstico Pré-Venda disponível nos planos Estrategista e Boutique.', 'error');
+                      return;
+                    }
+                    setStep('entrada-diagnostico');
+                  }}
+                  className="ui-card ui-card-hover rounded-[14px] group p-7 text-left cursor-pointer relative overflow-hidden"
+                >
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted dark:text-paper/45 group-hover:text-ink-primary dark:group-hover:text-paper transition-colors inline-flex items-center gap-1.5">
+                      <Target size={12} /> 03 · PROPOSTA COMERCIAL
+                    </span>
+                    {!canUseProFeatures && (
+                      <span className="inline-flex items-center gap-1 font-mono text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-[6px] bg-semantic-warning-bg text-semantic-warning">
+                        <Lock size={9} /> PRO
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-display text-2xl font-bold italic mb-2.5 text-ink-primary dark:text-paper">
+                    DIAGNÓSTICO PRÉ-VENDA
+                  </h3>
+                  <p className="font-sans text-xs text-ink-secondary dark:text-paper/60 leading-relaxed">
+                    Gere um mini-dossiê de diagnóstico + 3 pautas demonstrativas para levar na reunião comercial e fechar contratos de alto ticket.
+                  </p>
+                </button>
+
                 <button
                   onClick={handleStartManual}
                   className="ui-card-hover rounded-[14px] group p-7 border-[1.5px] border-dashed border-border-input dark:border-charcoal-border bg-paper/70 dark:bg-charcoal-bg/50 text-left cursor-pointer"
                 >
                   <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted dark:text-paper/45 group-hover:text-ink-primary dark:group-hover:text-paper mb-4 block transition-colors">
-                    03 · FLUXO EXPRESSO
+                    04 · FLUXO EXPRESSO
                   </span>
                   <h3 className="font-display text-2xl font-bold italic mb-2.5 text-ink-primary dark:text-paper">
                     CRIAR DO ZERO
@@ -897,6 +1145,7 @@ const CreateProject: React.FC = () => {
 
                             {doc.sessions.map((s, idx) => {
                                 const isExpanded = editingSessionIdx === idx;
+                                const sessionFb = shareInfo.sessionFeedbacks.find((f) => f.sessionIndex === idx);
                                 return (
                                   <div
                                     key={idx}
@@ -914,13 +1163,19 @@ const CreateProject: React.FC = () => {
                                               : 'bg-paper dark:bg-charcoal-bg/50 text-ink-primary dark:text-paper hover:bg-paper-subtle dark:hover:bg-charcoal-hover'
                                           }`}
                                        >
-                                          <div className="flex items-center gap-3 min-w-0">
+                                          <div className="flex items-center gap-2.5 min-w-0">
                                             <span className="font-mono text-[10px] tracking-wider uppercase opacity-70 shrink-0">
                                               S{idx + 1}
                                             </span>
                                             <span className="font-display italic text-sm font-medium truncate">
                                               {s.theme || s.session || `SESSÃO 0${idx + 1}`}
                                             </span>
+                                            {sessionFb?.status === 'APPROVED' && (
+                                              <CheckCircle2 size={13} className="text-semantic-success shrink-0" />
+                                            )}
+                                            {sessionFb?.status === 'REVISION' && (
+                                              <MessageSquareWarning size={13} className="text-semantic-warning shrink-0" />
+                                            )}
                                             {s.format && (
                                               <span className={`font-mono text-[9px] font-semibold px-2 py-0.5 rounded-[6px] tracking-wider uppercase shrink-0 ${
                                                 isExpanded
@@ -937,6 +1192,28 @@ const CreateProject: React.FC = () => {
                                        {/* Formulário Interno de Edição da Sessão */}
                                        {isExpanded && (
                                          <div className="p-5 space-y-4 bg-paper-elevated dark:bg-charcoal-surface border-t-[1.5px] border-border-subtle dark:border-charcoal-border page-unfold">
+                                            {sessionFb && (
+                                              <div
+                                                className={`p-3 rounded-[10px] border text-xs ${
+                                                  sessionFb.status === 'APPROVED'
+                                                    ? 'bg-semantic-success-bg/70 border-semantic-success/40 text-semantic-success'
+                                                    : sessionFb.status === 'REVISION'
+                                                    ? 'bg-semantic-warning-bg/70 border-semantic-warning/40 text-semantic-warning'
+                                                    : 'bg-paper-subtle border-border-subtle text-ink-secondary'
+                                                }`}
+                                              >
+                                                <strong className="font-mono text-[10px] uppercase tracking-wider block">
+                                                  {sessionFb.status === 'APPROVED'
+                                                    ? 'APROVADA PELO CLIENTE'
+                                                    : sessionFb.status === 'REVISION'
+                                                    ? 'AJUSTE SOLICITADO PELO CLIENTE'
+                                                    : 'REVISÃO PENDENTE'}
+                                                  {sessionFb.reviewerName ? ` · ${sessionFb.reviewerName}` : ''}
+                                                </strong>
+                                                {sessionFb.comment && <p className="mt-1">{sessionFb.comment}</p>}
+                                              </div>
+                                            )}
+
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                <div className="space-y-1.5">
                                                   <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
@@ -969,9 +1246,22 @@ const CreateProject: React.FC = () => {
                                             </div>
 
                                             <div className="space-y-1.5">
-                                               <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
-                                                 TEMA / TÍTULO DA SESSÃO
-                                               </label>
+                                               <div className="flex items-center justify-between gap-2">
+                                                 <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                                   TEMA / TÍTULO DA SESSÃO
+                                                 </label>
+                                                 <BlockRefinePopover
+                                                   fieldType="theme"
+                                                   currentText={s.theme}
+                                                   canUsePro={canUseProFeatures}
+                                                   context={{ projectTitle: doc.title, format: s.format }}
+                                                   onRefined={(text) => {
+                                                     updateSession(idx, 'theme', text);
+                                                     showToast('Tema refinado com IA.');
+                                                   }}
+                                                   onError={(msg) => showToast(msg, 'error')}
+                                                 />
+                                               </div>
                                                <input
                                                  type="text"
                                                  value={s.theme}
@@ -980,6 +1270,35 @@ const CreateProject: React.FC = () => {
                                                  className="ui-input w-full px-3 py-2.5 text-xs font-medium"
                                                />
                                             </div>
+
+                                            {s.reelsScript && (
+                                              <div className="space-y-1.5">
+                                                <div className="flex items-center justify-between gap-2">
+                                                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                                    GANCHO DO REELS (0-3s)
+                                                  </label>
+                                                  <BlockRefinePopover
+                                                    fieldType="hook"
+                                                    currentText={s.reelsScript.hook || ''}
+                                                    canUsePro={canUseProFeatures}
+                                                    context={{ projectTitle: doc.title, format: s.format, theme: s.theme }}
+                                                    onRefined={(text) => {
+                                                      updateSession(idx, 'reelsScript', { ...s.reelsScript, hook: text });
+                                                      showToast('Gancho de Reels refinado com IA.');
+                                                    }}
+                                                    onError={(msg) => showToast(msg, 'error')}
+                                                  />
+                                                </div>
+                                                <input
+                                                  type="text"
+                                                  value={s.reelsScript.hook || ''}
+                                                  onChange={(e) =>
+                                                    updateSession(idx, 'reelsScript', { ...s.reelsScript, hook: e.target.value })
+                                                  }
+                                                  className="ui-input w-full px-3 py-2.5 text-xs font-display italic"
+                                                />
+                                              </div>
+                                            )}
 
                                             <div className="space-y-1.5">
                                                <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
@@ -996,9 +1315,22 @@ const CreateProject: React.FC = () => {
 
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                <div className="space-y-1.5">
-                                                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
-                                                    DIREÇÃO CRIATIVA / VISUAL
-                                                  </label>
+                                                  <div className="flex items-center justify-between gap-1">
+                                                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                                      DIREÇÃO CRIATIVA
+                                                    </label>
+                                                    <BlockRefinePopover
+                                                      fieldType="creativeDirection"
+                                                      currentText={s.creativeDirection}
+                                                      canUsePro={canUseProFeatures}
+                                                      context={{ projectTitle: doc.title, format: s.format, theme: s.theme }}
+                                                      onRefined={(text) => {
+                                                        updateSession(idx, 'creativeDirection', text);
+                                                        showToast('Direção criativa refinada com IA.');
+                                                      }}
+                                                      onError={(msg) => showToast(msg, 'error')}
+                                                    />
+                                                  </div>
                                                   <textarea
                                                     rows={2}
                                                     value={s.creativeDirection}
@@ -1032,9 +1364,22 @@ const CreateProject: React.FC = () => {
                                             </div>
 
                                             <div className="space-y-1.5">
-                                               <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
-                                                 LEGENDA / COPY COMPLETA
-                                               </label>
+                                               <div className="flex items-center justify-between gap-2">
+                                                 <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                                                   LEGENDA / COPY COMPLETA
+                                                 </label>
+                                                 <BlockRefinePopover
+                                                   fieldType="caption"
+                                                   currentText={s.caption}
+                                                   canUsePro={canUseProFeatures}
+                                                   context={{ projectTitle: doc.title, format: s.format, theme: s.theme }}
+                                                   onRefined={(text) => {
+                                                     updateSession(idx, 'caption', text);
+                                                     showToast('Legenda refinada com IA.');
+                                                   }}
+                                                   onError={(msg) => showToast(msg, 'error')}
+                                                 />
+                                               </div>
                                                <textarea
                                                  rows={4}
                                                  value={s.caption}
@@ -1154,28 +1499,28 @@ const CreateProject: React.FC = () => {
                             <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                               FORMATO DE EXPORTAÇÃO PDF
                             </label>
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-3 gap-2.5">
                               <button
                                 type="button"
                                 onClick={() => setPdfFormat('a4')}
-                                className={`p-3.5 rounded-[10px] font-sans text-[10px] font-bold uppercase tracking-[0.12em] transition-all cursor-pointer ${
+                                className={`p-3 rounded-[10px] font-sans text-[10px] font-bold uppercase tracking-[0.1em] transition-all cursor-pointer ${
                                   pdfFormat === 'a4'
                                     ? 'bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary border-[2px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark'
                                     : 'bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-border-subtle dark:border-charcoal-border text-ink-secondary dark:text-paper/70 ui-card-hover'
                                 }`}
                               >
-                                A4 (Padrão)
+                                A4
                               </button>
                               <button
                                 type="button"
                                 onClick={() => {
                                   if (!hasA3Export) {
-                                    showToast('Exportação A3 Estratégico disponível a partir do plano Elite.', 'error');
+                                    showToast('Exportação A3 Estratégico disponível nos planos Essencial, Estrategista e Boutique.', 'error');
                                     return;
                                   }
                                   setPdfFormat('a3');
                                 }}
-                                className={`p-3.5 rounded-[10px] font-sans text-[10px] font-bold uppercase tracking-[0.12em] transition-all flex items-center justify-center gap-1.5 ${
+                                className={`p-3 rounded-[10px] font-sans text-[10px] font-bold uppercase tracking-[0.1em] transition-all flex items-center justify-center gap-1 ${
                                   pdfFormat === 'a3' && hasA3Export
                                     ? 'bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary border-[2px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark cursor-pointer'
                                     : hasA3Export
@@ -1183,15 +1528,29 @@ const CreateProject: React.FC = () => {
                                     : 'bg-paper/60 dark:bg-charcoal-surface/50 border-[1.5px] border-border-subtle dark:border-charcoal-border text-ink-muted dark:text-paper/35 cursor-not-allowed'
                                 }`}
                               >
-                                {!hasA3Export && <Lock size={11} />}
-                                A3 Estratégico
+                                {!hasA3Export && <Lock size={10} />}
+                                A3
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPdfFormat('mobile')}
+                                className={`p-3 rounded-[10px] font-sans text-[10px] font-bold uppercase tracking-[0.1em] transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                                  pdfFormat === 'mobile'
+                                    ? 'bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary border-[2px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark'
+                                    : 'bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-border-subtle dark:border-charcoal-border text-ink-secondary dark:text-paper/70 ui-card-hover'
+                                }`}
+                              >
+                                <Smartphone size={11} />
+                                Mobile
                               </button>
                             </div>
-                            {!hasA3Export && (
-                              <p className="font-sans text-[11px] text-ink-muted dark:text-paper/50 leading-relaxed">
-                                O formato A3 (297mm) está disponível nos planos Elite e Master Black.
-                              </p>
-                            )}
+                            <p className="font-sans text-[11px] text-ink-muted dark:text-paper/50 leading-relaxed">
+                              {pdfFormat === 'mobile'
+                                ? 'Formato vertical Mobile-First otimizado para leitura rápida do cliente no WhatsApp.'
+                                : !hasA3Export
+                                ? 'O formato A3 (297mm) está disponível a partir do plano Essencial.'
+                                : 'Escolha A3 para apresentações de agência, A4 para impressão ou Mobile para envio no WhatsApp.'}
+                            </p>
                           </div>
 
                           {renderColorPicker('Fundo', 'colorBackground')}
@@ -1279,7 +1638,7 @@ const CreateProject: React.FC = () => {
                               </div>
                             ) : (
                               <p className="font-sans text-xs text-ink-secondary dark:text-paper/55 leading-relaxed">
-                                Faça upgrade para o plano <strong className="text-ink-primary dark:text-paper">Elite</strong> ou <strong className="text-ink-primary dark:text-paper">Master Black</strong> para aplicar sua marca d'água personalizada nos documentos.
+                                Faça upgrade para o plano <strong className="text-ink-primary dark:text-paper">Estrategista</strong> ou <strong className="text-ink-primary dark:text-paper">Boutique</strong> para aplicar sua marca d'água personalizada nos documentos.
                               </p>
                             )}
                           </div>
@@ -1340,7 +1699,7 @@ const CreateProject: React.FC = () => {
                             </div>
                           </div>
 
-                          {/* White-Label (Master Black / Admin) */}
+                          {/* White-Label (Boutique / Admin) */}
                           <div className="space-y-3 p-5 bg-paper-subtle/60 dark:bg-charcoal-bg/60 rounded-[14px] border-[1.5px] border-border-subtle dark:border-charcoal-border">
                             <div className="flex items-center justify-between gap-2">
                               <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
@@ -1348,7 +1707,7 @@ const CreateProject: React.FC = () => {
                               </label>
                               {!hasWhiteLabel && (
                                 <span className="inline-flex items-center gap-1 font-mono text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-[6px] bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary">
-                                  <Lock size={9} /> MASTER BLACK
+                                  <Lock size={9} /> BOUTIQUE
                                 </span>
                               )}
                             </div>
@@ -1362,7 +1721,7 @@ const CreateProject: React.FC = () => {
                             />
                             {!hasWhiteLabel && (
                               <p className="font-sans text-[11px] text-ink-muted dark:text-paper/50 leading-relaxed">
-                                A remoção da assinatura RUNA (White-Label) é exclusiva do plano <strong className="text-ink-primary dark:text-paper">Master Black</strong>.
+                                A remoção da assinatura RUNA (White-Label) é exclusiva do plano <strong className="text-ink-primary dark:text-paper">Boutique</strong>.
                               </p>
                             )}
                           </div>
@@ -1592,6 +1951,105 @@ const CreateProject: React.FC = () => {
                 </button>
             </div>
           )}
+
+          {step === 'entrada-diagnostico' && (
+            <div className="p-7 sm:p-9 space-y-6 page-unfold pb-20">
+              <button
+                onClick={() => setStep('inicio')}
+                className="btn-runa-secondary px-3.5 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] inline-flex items-center gap-2 cursor-pointer"
+              >
+                ← VOLTAR
+              </button>
+
+              <div className="space-y-2 border-b-[1.5px] border-border-subtle dark:border-charcoal-border pb-4">
+                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-muted dark:text-paper/50 block">
+                  MODO PROPOSTA · FECHAMENTO DE CONTRATO
+                </span>
+                <h2 className="font-display text-3xl italic font-normal text-ink-primary dark:text-paper">
+                  Diagnóstico Pré-Venda
+                </h2>
+                <p className="font-sans text-xs text-ink-secondary dark:text-paper/65 leading-relaxed">
+                  Gere um mini-dossiê executivo (diagnóstico + 3 pautas demonstrativas) para impressionar o prospecto na reunião comercial.
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                    NOME DO PROSPECTO / EMPRESA *
+                  </label>
+                  <input
+                    type="text"
+                    value={diagnosticForm.cliente}
+                    onChange={(e) => setDiagnosticForm({ ...diagnosticForm, cliente: e.target.value })}
+                    placeholder="Ex: Instituto OdontoPrime · Dr. Marcelo"
+                    className="ui-input w-full px-3.5 py-2.5 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                    NICHO & POSICIONAMENTO *
+                  </label>
+                  <input
+                    type="text"
+                    value={diagnosticForm.nicho}
+                    onChange={(e) => setDiagnosticForm({ ...diagnosticForm, nicho: e.target.value })}
+                    placeholder="Ex: Odontologia estética de alto padrão em São Paulo"
+                    className="ui-input w-full px-3.5 py-2.5 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                    DIAGNÓSTICO DO PERFIL ATUAL (GARGALOS)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={diagnosticForm.perfilAtual}
+                    onChange={(e) => setDiagnosticForm({ ...diagnosticForm, perfilAtual: e.target.value })}
+                    placeholder="Ex: Posts técnicos demais, sem posicionamento visual claro, baixa conversão de direct..."
+                    className="ui-input w-full px-3.5 py-2.5 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                    OBJETIVO COMERCIAL DA PROPOSTA
+                  </label>
+                  <input
+                    type="text"
+                    value={diagnosticForm.objetivoComercial}
+                    onChange={(e) => setDiagnosticForm({ ...diagnosticForm, objetivoComercial: e.target.value })}
+                    placeholder="Ex: Elevar percepção de valor e gerar agendamentos qualificados de lentes"
+                    className="ui-input w-full px-3.5 py-2.5 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
+                    DIFERENCIAIS & OPORTUNIDADES OCULTAS
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={diagnosticForm.diferenciais}
+                    onChange={(e) => setDiagnosticForm({ ...diagnosticForm, diferenciais: e.target.value })}
+                    placeholder="Ex: 15 anos de experiência, laboratório próprio, atendimento boutique..."
+                    className="ui-input w-full px-3.5 py-2.5 text-xs"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleGenerateDiagnostic}
+                disabled={loading || !diagnosticForm.cliente.trim() || !diagnosticForm.nicho.trim()}
+                className="btn-runa-primary w-full py-4 px-6 font-sans font-bold uppercase tracking-[0.18em] text-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {loading ? 'GERANDO MINI-DOSSIÊ...' : 'GERAR DIAGNÓSTICO PRÉ-VENDA'}
+              </button>
+            </div>
+          )}
         </aside>
 
         {/* Barra de Redimensionamento e Ocultação entre o Formulário e a Preview (apenas desktop) */}
@@ -1648,25 +2106,60 @@ const CreateProject: React.FC = () => {
                     )}
                 </div>
                 {doc && (
-                    <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+                    <div className="flex items-center gap-2 flex-wrap shrink-0">
                         <button
                             onClick={resetAll}
-                            className="btn-runa-secondary px-4 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] cursor-pointer"
+                            className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] cursor-pointer"
                         >
-                            NOVO PROJETO
+                            NOVO
+                        </button>
+                        <button
+                            onClick={() => setTeleprompterOpen(true)}
+                            className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
+                            title="Abrir Modo Teleprompter e Folha de Gravação de Reels"
+                        >
+                            <Film size={12} />
+                            <span>TELEPROMPTER</span>
+                        </button>
+                        <button
+                            onClick={() => setShareModalOpen(true)}
+                            className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
+                            title="Link Interativo de Aprovação de Pauta"
+                        >
+                            <Share2 size={12} />
+                            <span>APROVAÇÃO</span>
+                            {shareInfo.shareEnabled && (
+                              <span
+                                className={`w-2 h-2 rounded-full ${
+                                  shareInfo.approvalStatus === 'APPROVED'
+                                    ? 'bg-semantic-success'
+                                    : shareInfo.approvalStatus === 'CHANGES_REQUESTED'
+                                    ? 'bg-semantic-warning'
+                                    : 'bg-ink-primary dark:bg-paper'
+                                }`}
+                              />
+                            )}
                         </button>
                         <button
                             onClick={() => saveToBackend(doc, layoutSettings)}
-                            className="btn-runa-secondary px-4 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] cursor-pointer"
+                            className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] cursor-pointer"
                         >
                             SALVAR
                         </button>
                         <button
                             onClick={exportAsPDF}
                             disabled={exporting}
-                            className="btn-runa-primary px-5 sm:px-6 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.16em] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                            className="btn-runa-primary px-4 sm:px-5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.16em] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                         >
-                            {exporting ? 'GERANDO PDF...' : `EXPORTAR ${(pdfFormat === 'a3' && hasA3Export) ? 'A3' : 'A4'}`}
+                            {exporting
+                              ? 'GERANDO PDF...'
+                              : `EXPORTAR ${
+                                  pdfFormat === 'mobile'
+                                    ? 'MOBILE'
+                                    : pdfFormat === 'a3' && hasA3Export
+                                    ? 'A3'
+                                    : 'A4'
+                                }`}
                         </button>
                     </div>
                 )}
@@ -1718,6 +2211,126 @@ const CreateProject: React.FC = () => {
             )}
         </section>
       </main>
+
+      {doc && (
+        <TeleprompterModal
+          isOpen={teleprompterOpen}
+          onClose={() => setTeleprompterOpen(false)}
+          doc={doc}
+        />
+      )}
+
+      {/* Modal Link Interativo de Aprovação de Pauta */}
+      {shareModalOpen && doc && (
+        <div className="fixed inset-0 z-50 bg-ink-primary/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-[16px] border-[1.5px] border-ink-primary dark:border-paper bg-paper-elevated dark:bg-charcoal-surface shadow-ink-lg overflow-hidden">
+            <div className="px-6 py-5 border-b-[1.5px] border-border-subtle dark:border-charcoal-border flex items-center justify-between">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-muted dark:text-paper/50 block">
+                  APROVAÇÃO EM 1 CLIQUE SEM LOGIN
+                </span>
+                <h3 className="font-display text-2xl font-bold text-ink-primary dark:text-paper">
+                  Enviar Pauta ao Cliente
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShareModalOpen(false)}
+                className="p-2 rounded-[10px] text-ink-secondary dark:text-paper/70 hover:bg-paper-subtle dark:hover:bg-charcoal-hover cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5">
+              {!canUseProFeatures ? (
+                <div className="p-4 rounded-[12px] bg-semantic-warning-bg/70 border border-semantic-warning/40 space-y-3">
+                  <p className="text-xs text-semantic-warning leading-relaxed">
+                    O <strong>Link Interativo de Aprovação de Pauta</strong> é exclusivo dos planos <strong>Estrategista</strong> e <strong>Boutique</strong>. Seu cliente abre no celular sem login e aprova ou pede ajuste em cada sessão.
+                  </p>
+                  <Link
+                    to="/#planos"
+                    className="btn-runa-primary inline-flex items-center px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em]"
+                  >
+                    Ver Planos
+                  </Link>
+                </div>
+              ) : (
+                <>
+                  <p className="text-xs text-ink-secondary dark:text-paper/70 leading-relaxed">
+                    Envie este link elegante pelo WhatsApp. Seu cliente visualiza a estratégia completa sem precisar criar conta e clica em <strong>Aprovar</strong> ou <strong>Pedir Ajuste</strong> em cada pauta.
+                  </p>
+
+                  {shareInfo.shareEnabled && shareInfo.shareToken ? (
+                    <div className="space-y-4">
+                      <div className="p-3 rounded-[10px] bg-paper dark:bg-charcoal-bg border border-border-subtle dark:border-charcoal-border flex items-center justify-between gap-2">
+                        <code className="font-mono text-[11px] text-ink-primary dark:text-paper truncate">
+                          {`${window.location.origin}/aprovar/${shareInfo.shareToken}`}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(
+                              `${window.location.origin}/aprovar/${shareInfo.shareToken}`
+                            );
+                            showToast('Link de aprovação copiado!');
+                          }}
+                          className="btn-runa-primary px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                        >
+                          <Copy size={12} />
+                          <span>Copiar</span>
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                        <a
+                          href={`/aprovar/${shareInfo.shareToken}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-runa-secondary px-3.5 py-2 text-[10px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1.5"
+                        >
+                          <ExternalLink size={12} />
+                          <span>Visualizar como Cliente</span>
+                        </a>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={shareLoading}
+                            onClick={() => handleToggleShare(true, true)}
+                            className="btn-runa-secondary px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1 cursor-pointer"
+                            title="Gerar novo link (invalida o anterior)"
+                          >
+                            <RefreshCw size={11} />
+                            <span>Novo Link</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={shareLoading}
+                            onClick={() => handleToggleShare(false)}
+                            className="px-3 py-2 rounded-[10px] border border-semantic-danger/40 text-semantic-danger text-[10px] font-bold uppercase tracking-[0.12em] hover:bg-semantic-danger hover:text-white transition-colors cursor-pointer"
+                          >
+                            Desativar
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={shareLoading}
+                      onClick={() => handleToggleShare(true)}
+                      className="btn-runa-primary w-full py-3.5 text-xs font-bold uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                    >
+                      <Share2 size={14} />
+                      <span>{shareLoading ? 'Ativando link...' : 'Gerar Link de Aprovação Agora'}</span>
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <ConfirmDialog
         isOpen={deleteConfirmState.isOpen}

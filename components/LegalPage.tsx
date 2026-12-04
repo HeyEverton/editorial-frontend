@@ -84,9 +84,10 @@ const LegalPage: React.FC<LegalPageProps> = ({ type }) => {
                   2. Planos, Assinaturas e Pagamentos
                 </h2>
                 <p>
-                  Os planos disponíveis (<strong className="text-ink-primary dark:text-paper">Essencial</strong>,{' '}
-                  <strong className="text-ink-primary dark:text-paper">Elite</strong> e{' '}
-                  <strong className="text-ink-primary dark:text-paper">Master Black</strong>) possuem limites de gerações, presets, recursos de branding (marca d'água e assinatura tripla), exportação A3 e modo White-Label especificados na página de preços no momento da contratação.
+                  Os planos disponíveis (<strong className="text-ink-primary dark:text-paper">Degustação</strong>,{' '}
+                  <strong className="text-ink-primary dark:text-paper">Essencial</strong>,{' '}
+                  <strong className="text-ink-primary dark:text-paper">Estrategista</strong> e{' '}
+                  <strong className="text-ink-primary dark:text-paper">Boutique</strong>) possuem limites de gerações, clientes no Cofre, presets, recursos de branding (marca d'água e assinatura tripla), link interativo de aprovação, exportação A3/Mobile e modo White-Label especificados na página de preços no momento da contratação.
                 </p>
                 <p>
                   As cobranças são processadas pelo gateway de pagamentos{' '}

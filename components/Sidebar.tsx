@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Home,
   Plus,
+  Briefcase,
   BarChart3,
   Users,
   Shield,
@@ -39,6 +40,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   const menuItems = [
     { id: 'home', label: 'HOME', icon: <Home size={18} strokeWidth={1.6} /> },
     { id: 'criar', label: 'CRIAR', icon: <Plus size={18} strokeWidth={1.6} /> },
+    { id: 'clientes', label: 'CLIENTES', icon: <Briefcase size={18} strokeWidth={1.6} /> },
     { id: 'analytics', label: 'ANALYTICS', icon: <BarChart3 size={18} strokeWidth={1.6} /> },
   ];
 

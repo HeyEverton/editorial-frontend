@@ -1,15 +1,38 @@
 import api from './authService';
 import { EditorialDocument, LayoutSettings } from '../types';
 
+export type ApprovalStatus = 'DRAFT' | 'PENDING_REVIEW' | 'APPROVED' | 'CHANGES_REQUESTED';
+export type SessionFeedbackStatus = 'PENDING' | 'APPROVED' | 'REVISION';
+
+export interface SessionFeedback {
+    id?: string;
+    sessionIndex: number;
+    status: SessionFeedbackStatus;
+    comment?: string | null;
+    reviewerName?: string | null;
+    updatedAt?: string;
+}
+
 export interface Project {
     id: string;
     userId: string;
+    clientId?: string | null;
+    client?: {
+        id: string;
+        name: string;
+        niche?: string;
+    } | null;
     name: string;
     shortDescription: string;
     content: {
         doc: EditorialDocument;
         settings: LayoutSettings;
     };
+    shareToken?: string | null;
+    shareEnabled?: boolean;
+    approvalStatus?: ApprovalStatus;
+    approvalUpdatedAt?: string | null;
+    sessionFeedbacks?: SessionFeedback[];
     createdAt: string;
     updatedAt: string;
 }
@@ -37,12 +60,18 @@ export async function getProjectById(id: string): Promise<Project> {
     }
 }
 
-export async function createProject(name: string, doc: EditorialDocument, settings: LayoutSettings): Promise<Project> {
+export async function createProject(
+    name: string,
+    doc: EditorialDocument,
+    settings: LayoutSettings,
+    clientId?: string | null
+): Promise<Project> {
     try {
         const response = await api.post<Project>('/projects', {
             name,
             shortDescription: doc.subtitle || '',
-            content: { doc, settings }
+            content: { doc, settings },
+            clientId: clientId || undefined,
         });
         return response.data;
     } catch (error: any) {
@@ -50,12 +79,19 @@ export async function createProject(name: string, doc: EditorialDocument, settin
     }
 }
 
-export async function updateProject(id: string, name: string, doc: EditorialDocument, settings: LayoutSettings): Promise<Project> {
+export async function updateProject(
+    id: string,
+    name: string,
+    doc: EditorialDocument,
+    settings: LayoutSettings,
+    clientId?: string | null
+): Promise<Project> {
     try {
         const response = await api.put<Project>(`/projects/${id}`, {
             name,
             shortDescription: doc.subtitle || '',
-            content: { doc, settings }
+            content: { doc, settings },
+            ...(clientId !== undefined ? { clientId } : {}),
         });
         return response.data;
     } catch (error: any) {
@@ -69,6 +105,40 @@ export async function deleteProject(id: string): Promise<{ message: string }> {
         return response.data;
     } catch (error: any) {
         throw error.response?.data || { message: 'Erro ao excluir projeto' };
+    }
+}
+
+export async function toggleProjectShare(
+    id: string,
+    options: { enabled?: boolean; regenerate?: boolean } = {}
+): Promise<{
+    shareToken: string;
+    shareEnabled: boolean;
+    approvalStatus: ApprovalStatus;
+    sessionFeedbacks: SessionFeedback[];
+    message?: string;
+}> {
+    try {
+        const response = await api.post(`/projects/${id}/share`, options);
+        return response.data;
+    } catch (error: any) {
+        throw error.response?.data || { message: 'Erro ao configurar link de aprovação' };
+    }
+}
+
+export async function getProjectApprovals(id: string): Promise<{
+    id: string;
+    shareToken?: string | null;
+    shareEnabled: boolean;
+    approvalStatus: ApprovalStatus;
+    approvalUpdatedAt?: string | null;
+    sessionFeedbacks: SessionFeedback[];
+}> {
+    try {
+        const response = await api.get(`/projects/${id}/approvals`);
+        return response.data;
+    } catch (error: any) {
+        throw error.response?.data || { message: 'Erro ao carregar aprovações do projeto' };
     }
 }
 

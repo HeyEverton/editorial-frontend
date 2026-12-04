@@ -1177,7 +1177,7 @@ const Social = () => (
 const faqs = [
   { q: "Preciso saber usar IA para aproveitar a ferramenta?", a: "Não. O formulário foi projetado para estrategistas que dominam marketing, não tecnologia. Você preenche o briefing estratégico guiado e a Runa executa a engenharia de prompt de forma completamente invisível." },
   { q: "Meus dados e os dos meus clientes são seguros?", a: "Sim. Toda comunicação é criptografada em trânsito (HTTPS/TLS). Seus projetos ficam armazenados com isolamento na sua conta no banco de dados da Runa para você editar e exportar quando quiser, e os briefings são processados pela API do Google Gemini apenas para estruturar o seu documento. Você tem controle total para editar ou excluir seus projetos a qualquer momento." },
-  { q: "O PDF A3 pode ser personalizado com minha marca?", a: "Sim. Nos planos Elite e Master Black você pode adicionar logotipo, marca d'água e a assinatura tripla (Designer, Social Media, Agência) antes de exportar. No Master Black você também ativa o modo White-Label." },
+  { q: "O PDF A3 pode ser personalizado com minha marca?", a: "Sim. Nos planos Estrategista e Boutique você pode adicionar logotipo, marca d'água e a assinatura tripla (Designer, Social Media, Agência) antes de exportar. No plano Boutique você também ativa o modo White-Label total no PDF e no Link Interativo de Aprovação." },
   { q: "Qual a diferença para geradores de posts genéricos?", a: "Geradores criam conteúdo avulso. A Runa gera uma estratégia integrada — pilares, formatos, cronograma, scripts e layout visual — com um documento de agência para apresentar ao cliente." },
   { q: "Funciona para qualquer nicho de mercado?", a: "Sim. O briefing estratégico guiado funciona em dezenas de nichos. Quanto mais específico você for nas respostas dos pilares estratégicos, mais precisa e personalizada será a arquitetura gerada." },
   { q: "Posso trocar o preset depois de gerar a arquitetura?", a: "Sim. O Estúdio de Edição em Tempo Real permite trocar o preset a qualquer momento — fonte, cor e layout se atualizam instantaneamente sem perder o conteúdo gerado." },
@@ -1515,11 +1515,68 @@ const Pricing = () => {
       <div style={{
         display: "flex", gap: 22, justifyContent: "center",
         alignItems: "stretch", flexWrap: "wrap",
-        maxWidth: 1120, margin: "0 auto 56px",
+        maxWidth: 1120, margin: "0 auto 36px",
         position: "relative", zIndex: 2,
       }}>
         {plans.map((plan, i) => <PricingCard key={plan.id} plan={plan} index={i} cycle={cycle} />)}
       </div>
+
+      {/* Degustação Gratuita (R$ 0 — Entrada sem atrito) */}
+      <R style={{ maxWidth: 1120, margin: "0 auto 44px", position: "relative", zIndex: 2 }}>
+        <div style={{
+          background: T.elevated,
+          border: `1.5px solid ${T.borderStrong}`,
+          borderRadius: 14,
+          padding: "26px 32px",
+          boxShadow: "3px 3px 0 #1A1817",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 20,
+        }}>
+          <div style={{ maxWidth: 680 }}>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+              <span style={{
+                fontFamily: FONT.mono, fontSize: 10, fontWeight: 600, letterSpacing: "0.18em",
+                textTransform: "uppercase", background: T.subtle, color: T.ink,
+                border: `1px solid ${T.border}`, borderRadius: 6, padding: "4px 10px",
+              }}>
+                DEGUSTAÇÃO GRATUITA · R$ 0
+              </span>
+              <span style={{ fontFamily: FONT.mono, fontSize: 10, color: T.muted, letterSpacing: "0.14em", textTransform: "uppercase" }}>
+                SEM CARTÃO DE CRÉDITO
+              </span>
+            </div>
+            <h3 style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 22, color: T.ink, margin: "0 0 6px" }}>
+              Prefere sentir o Estúdio Runa antes de assinar?
+            </h3>
+            <p style={{ fontFamily: FONT.sans, fontSize: 13.5, color: T.secondary, margin: 0, lineHeight: 1.65 }}>
+              Crie sua conta gratuita e gere <strong>1 arquitetura editorial completa</strong> com 1 cliente no Cofre e exportação em PDF A4 (com selo discreto "Produzido com Runa").
+            </p>
+          </div>
+          <Link
+            to="/elite/auth/login?mode=register"
+            style={{
+              fontFamily: FONT.sans,
+              fontWeight: 700,
+              fontSize: 11,
+              letterSpacing: "0.16em",
+              textTransform: "uppercase",
+              textDecoration: "none",
+              padding: "14px 26px",
+              borderRadius: 10,
+              border: `1.5px solid ${T.borderStrong}`,
+              background: T.ink,
+              color: T.paper,
+              boxShadow: "3px 3px 0 rgba(26,24,23,0.22)",
+              whiteSpace: "nowrap",
+            }}
+          >
+            Testar Grátis Agora →
+          </Link>
+        </div>
+      </R>
 
       {/* bottom note */}
       <R style={{ textAlign: "center", position: "relative", zIndex: 2 }}>
@@ -1527,7 +1584,7 @@ const Pricing = () => {
           fontFamily: FONT.mono, fontWeight: 400,
           fontSize: 11, color: T.muted, letterSpacing: "0.04em",
         }}>
-          Todos os planos incluem 7 dias de garantia incondicional. Sem fidelidade. Cancele quando quiser.
+          Todos os planos incluem 7 dias de garantia incondicional e parcelamento real em até 12x no plano anual. Cancele quando quiser.
         </p>
       </R>
     </section>
