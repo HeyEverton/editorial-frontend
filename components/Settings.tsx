@@ -226,7 +226,7 @@ const Settings: React.FC = () => {
                                     PREFERÊNCIAS VISUAIS DO NAVEGADOR
                                 </h3>
                                 <p className="font-mono text-[10px] text-paper/55 tracking-wider">
-                                    Salvas localmente neste dispositivo (localStorage)
+                                    Salvas localmente neste dispositivo
                                 </p>
                             </div>
                             <Bell size={17} className="text-paper/60 shrink-0" />
