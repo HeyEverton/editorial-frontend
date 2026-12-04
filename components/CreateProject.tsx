@@ -485,7 +485,7 @@ const CreateProject: React.FC = () => {
     } catch (e: any) {
       setError(`Erro ao salvar no backend: ${e.message}`);
     }
-  }, [currentProjectId]);
+  }, [currentProjectId, selectedClientId]);
 
   const [deleteConfirmState, setDeleteConfirmState] = useState<{
     isOpen: boolean;
@@ -727,6 +727,13 @@ const CreateProject: React.FC = () => {
   const resetAll = () => {
     setDoc(null);
     setCurrentProjectId(null);
+    setSelectedClientId(null);
+    setShareInfo({
+      shareToken: null,
+      shareEnabled: false,
+      approvalStatus: 'DRAFT',
+      sessionFeedbacks: [],
+    });
     setStep('inicio');
     setInput('');
     setError(null);
@@ -1049,6 +1056,28 @@ const CreateProject: React.FC = () => {
               <div className="p-6 sm:p-7 flex-1 overflow-y-auto space-y-10">
                  {studioTab === 'conteudo' && (
                      <div className="space-y-7 page-unfold">
+                        {/* Vínculo com Cliente do Cofre */}
+                        {clients.length > 0 && (
+                          <div className="p-4 rounded-[12px] bg-paper-subtle/60 dark:bg-charcoal-bg/60 border-[1.5px] border-border-subtle dark:border-charcoal-border space-y-2">
+                            <label className="flex items-center gap-1.5 text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-ink-secondary dark:text-paper/65">
+                              <Briefcase size={12} />
+                              <span>CLIENTE VINCULADO (COFRE)</span>
+                            </label>
+                            <select
+                              value={selectedClientId || ''}
+                              onChange={(e) => setSelectedClientId(e.target.value || null)}
+                              className="ui-select w-full px-3 py-2 text-xs font-semibold"
+                            >
+                              <option value="">Sem cliente vinculado</option>
+                              {clients.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.name}{c.niche ? ` — ${c.niche}` : ''}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+
                         {/* Campos Principais do Documento */}
                         <div className="space-y-2">
                             <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
