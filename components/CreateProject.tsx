@@ -404,7 +404,10 @@ const CreateProject: React.FC = () => {
 
   const loadFromHistory = (project: BackendProject) => {
     setDoc(project.content.doc);
-    setLayoutSettings(project.content.settings);
+    setLayoutSettings(prev => ({
+      ...prev,
+      ...(project.content.settings || {}),
+    }));
     setCurrentProjectId(String(project.id));
     setStep('studio');
   };
@@ -1106,6 +1109,7 @@ const CreateProject: React.FC = () => {
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 {Object.keys(LAYOUT_PRESETS).map(key => {
+                                    const presetData = (LAYOUT_PRESETS as any)[key];
                                     const isLocked = !canUseBranding && !BASIC_PRESETS.has(key);
                                     const isSelected = layoutSettings.preset === key;
                                     return (
@@ -1121,7 +1125,19 @@ const CreateProject: React.FC = () => {
                                             : 'bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-border-subtle dark:border-charcoal-border text-ink-primary dark:text-paper ui-card-hover'
                                         }`}
                                       >
-                                          <span className="truncate">{key.replace('_', ' ')}</span>
+                                          <span className="inline-flex items-center gap-2 min-w-0">
+                                            <span
+                                              className="w-3.5 h-3.5 rounded-full shrink-0 border border-black/20 flex items-center justify-center overflow-hidden"
+                                              style={{ backgroundColor: presetData.colorBackground }}
+                                              aria-hidden="true"
+                                            >
+                                              <span
+                                                className="w-1.5 h-1.5 rounded-full"
+                                                style={{ backgroundColor: presetData.colorTitle }}
+                                              />
+                                            </span>
+                                            <span className="truncate">{key.replace('_', ' ')}</span>
+                                          </span>
                                           {isLocked && (
                                             <span className="inline-flex items-center gap-1 font-mono text-[8px] font-semibold tracking-wider px-1.5 py-0.5 rounded-[6px] bg-semantic-warning-bg text-semantic-warning dark:bg-semantic-warning/20 dark:text-[#E5A758] shrink-0">
                                               <Lock size={9} /> ELITE

@@ -616,16 +616,105 @@ const DualBrain = () => (
 
 /* ── PRESETS ── */
 const presets = [
-  { name: "Classic Gold", sub: "Dourado Atemporal", bg: "#fffaf0", fg: "#1a1a1a", border: "rgba(26,24,23,0.16)", desc: "Serifa clássica, espaços amplos. Para marcas que prezam tradição e autoridade." },
-  { name: "Dark Onyx", sub: "Onyx Premium", bg: "#0a0a0a", fg: "#ffffff", border: "rgba(255,255,255,0.14)", desc: "Fundo absoluto. Para marcas que dominam o digital com presença magnética." },
-  { name: "Modern Obsidian", sub: "Obsidiana Moderna", bg: "#111111", fg: "#e0e0e0", border: "rgba(255,255,255,0.12)", desc: "Cinza premium. Para agências que entregam sofisticação sem ostentação." },
-  { name: "Luxury Cream", sub: "Creme de Luxo", bg: "#fdfbf7", fg: "#111111", border: "rgba(26,24,23,0.14)", desc: "Creme suave. Para estrategistas de moda, beleza e lifestyle premium." },
-  { name: "Minimal Sand", sub: "Areia Minimal", bg: "#f4f0e8", fg: "#2a2a2a", border: "rgba(26,24,23,0.15)", desc: "Tons terrosos. Para marcas de bem-estar, arquitetura e design sustentável." },
+  {
+    name: "Classic Gold",
+    sub: "Dourado Atemporal",
+    bg: "#FFFAF0",
+    cardBg: "#FFFFFF",
+    fg: "#1A1817",
+    accent: "#8A6D3B",
+    border: "rgba(138,109,59,0.28)",
+    titleFont: "'Playfair Display', Georgia, serif",
+    bodyFont: "'Inter', sans-serif",
+    fontLabel: "Playfair + Inter",
+    layoutMode: "classic",
+    pattern: "radial-gradient(circle, rgba(138,109,59,0.16) 1px, transparent 1px)",
+    patternSize: "20px 20px",
+    sampleTitle: "Autoridade silenciosa em estética natural",
+    sampleTag: "REELS · SESSÃO 01",
+    desc: "Serifa clássica, espaços amplos e detalhes em dourado antigo. Para marcas que prezam tradição e autoridade.",
+  },
+  {
+    name: "Dark Onyx",
+    sub: "Onyx Premium",
+    bg: "#0A0A0A",
+    cardBg: "#161616",
+    fg: "#FFFFFF",
+    accent: "#3B82F6",
+    border: "rgba(255,255,255,0.14)",
+    titleFont: "'Syne', sans-serif",
+    bodyFont: "'Montserrat', sans-serif",
+    fontLabel: "Syne + Montserrat",
+    layoutMode: "modern",
+    pattern: "linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)",
+    patternSize: "28px 28px",
+    sampleTitle: "PRESENÇA MAGNÉTICA DE ALTO IMPACTO",
+    sampleTag: "CARROSSEL · SESSÃO 02",
+    desc: "Fundo absoluto com grade técnica e acento cobalto. Para marcas que dominam o digital com presença magnética.",
+  },
+  {
+    name: "Modern Obsidian",
+    sub: "Obsidiana Moderna",
+    bg: "#1C1C1C",
+    cardBg: "#262626",
+    fg: "#F3F4F6",
+    accent: "#D4D4D8",
+    border: "rgba(255,255,255,0.12)",
+    titleFont: "'Syne', sans-serif",
+    bodyFont: "'Inter', sans-serif",
+    fontLabel: "Syne + Inter",
+    layoutMode: "modern",
+    pattern: "linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px)",
+    patternSize: "24px 24px",
+    sampleTitle: "SOFISTICAÇÃO SEM OSTENTAÇÃO",
+    sampleTag: "ESTRATÉGIA · SESSÃO 03",
+    desc: "Cinza obsidiana arquitetônico. Para agências que entregam rigor estratégico sem ostentação.",
+  },
+  {
+    name: "Luxury Cream",
+    sub: "Creme de Luxo",
+    bg: "#FDFBF7",
+    cardBg: "#F7F1E5",
+    fg: "#2D2A26",
+    accent: "#B8860B",
+    border: "rgba(184,134,11,0.25)",
+    titleFont: "'Cormorant Garamond', Georgia, serif",
+    bodyFont: "'Montserrat', sans-serif",
+    fontLabel: "Cormorant + Montserrat",
+    layoutMode: "classic",
+    pattern: "none",
+    patternSize: "auto",
+    sampleTitle: "Curadoria de Moda, Beleza & Lifestyle",
+    sampleTag: "EDITORIAL · SESSÃO 04",
+    desc: "Creme suave com serifa de alto contraste e ouro fosco. Para estrategistas de moda, beleza e lifestyle premium.",
+  },
+  {
+    name: "Minimal Sand",
+    sub: "Areia Minimal",
+    bg: "#EDE4D3",
+    cardBg: "#FAF6EE",
+    fg: "#2C241E",
+    accent: "#6B543E",
+    border: "rgba(107,84,62,0.26)",
+    titleFont: "'Plus Jakarta Sans', sans-serif",
+    bodyFont: "'JetBrains Mono', monospace",
+    fontLabel: "Jakarta + Mono",
+    layoutMode: "minimal",
+    pattern: "radial-gradient(circle, rgba(107,84,62,0.14) 1px, transparent 1px)",
+    patternSize: "18px 18px",
+    sampleTitle: "ARQUITETURA · BEM-ESTAR · ESSÊNCIA",
+    sampleTag: "MINIMAL · SESSÃO 05",
+    desc: "Tons terrosos orgânicos com tipografia limpa e espaçada. Para marcas de bem-estar, arquitetura e design sustentável.",
+  },
 ];
 
 const PresetsSection = () => {
   const [active, setActive] = useState(1);
   const p = presets[active];
+  const isClassic = p.layoutMode === "classic";
+  const isModern = p.layoutMode === "modern";
+  const isMinimal = p.layoutMode === "minimal";
+
   return (
     <section id="presets" style={{ background: T.paper, padding: "124px 24px", position: "relative", overflow: "hidden" }}>
       <SketchDotGrid opacity={0.07} className="!text-ink-primary" />
@@ -642,7 +731,8 @@ const PresetsSection = () => {
       <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap", marginBottom: 36, position: "relative", zIndex: 2 }}>
         {presets.map((pr, i) => (
           <button
-            key={i}
+            key={pr.name}
+            type="button"
             onClick={() => setActive(i)}
             style={{
               fontFamily: FONT.sans,
@@ -659,43 +749,160 @@ const PresetsSection = () => {
               boxShadow: i === active ? "3px 3px 0 rgba(26,24,23,0.22)" : "none",
               cursor: "pointer",
               transition: `all 180ms ${EASE}`,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
             }}
           >
+            <span style={{
+              width: 10,
+              height: 10,
+              borderRadius: "50%",
+              background: pr.bg,
+              border: `1.5px solid ${i === active ? T.paper : pr.accent}`,
+              display: "inline-block",
+              flexShrink: 0,
+            }} />
             {pr.name}
           </button>
         ))}
       </div>
       <div style={{ maxWidth: 780, margin: "0 auto", position: "relative", zIndex: 2 }}>
-        <div style={{
-          background: p.bg,
-          border: `2px solid ${T.ink}`,
-          borderRadius: 14,
-          padding: "52px 54px",
-          position: "relative",
-          overflow: "hidden",
-          boxShadow: "4px 4px 0 #1A1817",
-          transition: `all 320ms ${EASE}`,
-        }}>
-          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: p.fg, opacity: 0.7 }} />
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28, flexWrap: "wrap", gap: 16 }}>
+        <div
+          key={p.name}
+          style={{
+            backgroundColor: p.bg,
+            backgroundImage: p.pattern,
+            backgroundSize: p.patternSize,
+            border: `2px solid ${T.ink}`,
+            borderRadius: 14,
+            padding: "48px 50px",
+            position: "relative",
+            overflow: "hidden",
+            boxShadow: "4px 4px 0 #1A1817",
+            transition: `all 260ms ${EASE}`,
+          }}
+        >
+          {/* Barra superior de acento */}
+          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: isModern ? 5 : 3, background: p.accent }} />
+
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              marginBottom: 24,
+              flexWrap: "wrap",
+              gap: 16,
+              borderLeft: isClassic ? `4px solid ${p.accent}` : isMinimal ? `1px solid ${p.accent}` : "none",
+              paddingLeft: isClassic ? 20 : isMinimal ? 14 : 0,
+              borderTop: isModern ? `1px solid ${p.border}` : "none",
+              paddingTop: isModern ? 18 : 0,
+            }}
+          >
             <div>
-              <div style={{ fontFamily: FONT.mono, fontWeight: 500, fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: p.fg, opacity: 0.52, marginBottom: 8 }}>
-                {p.sub}
+              <div style={{
+                fontFamily: FONT.mono,
+                fontWeight: 600,
+                fontSize: 10,
+                letterSpacing: "0.22em",
+                textTransform: "uppercase",
+                color: p.accent,
+                marginBottom: 8,
+              }}>
+                {p.sub} · {p.fontLabel}
               </div>
-              <h3 style={{ fontFamily: FONT.display, fontSize: 30, fontWeight: 700, color: p.fg }}>{p.name}</h3>
+              <h3 style={{
+                fontFamily: p.titleFont,
+                fontSize: isMinimal ? 24 : 34,
+                fontWeight: isMinimal ? 400 : 700,
+                fontStyle: isClassic ? "italic" : "normal",
+                letterSpacing: isMinimal ? "0.22em" : isModern ? "-0.03em" : "-0.01em",
+                textTransform: isMinimal || isModern ? "uppercase" : "none",
+                color: isClassic ? p.accent : p.fg,
+                lineHeight: 1.1,
+              }}>
+                {p.name}
+              </h3>
             </div>
-            <div style={{ width: 38, height: 38, border: `1.5px solid ${p.border}`, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <div style={{ width: 12, height: 12, borderRadius: 3, background: p.fg, opacity: 0.78 }} />
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              {[p.bg, p.cardBg, p.accent, p.fg].map((swatch, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: 6,
+                    background: swatch,
+                    border: `1.5px solid ${p.border}`,
+                  }}
+                />
+              ))}
             </div>
           </div>
-          <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 14, color: p.fg, opacity: 0.68, lineHeight: 1.8, maxWidth: 460, marginBottom: 28 }}>
+
+          <p style={{
+            fontFamily: p.bodyFont,
+            fontWeight: 400,
+            fontSize: 14,
+            color: p.fg,
+            opacity: 0.78,
+            lineHeight: 1.75,
+            maxWidth: 520,
+            marginBottom: 24,
+          }}>
             {p.desc}
           </p>
+
+          {/* Mini-amostra viva do layout do documento */}
+          <div style={{
+            background: p.cardBg,
+            border: `1px solid ${p.border}`,
+            borderLeft: `3px solid ${p.accent}`,
+            borderRadius: 10,
+            padding: "18px 20px",
+            marginBottom: 24,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 12,
+          }}>
+            <div>
+              <div style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.2em", color: p.accent, marginBottom: 4, textTransform: "uppercase" }}>
+                {p.sampleTag}
+              </div>
+              <div style={{
+                fontFamily: p.titleFont,
+                fontSize: isMinimal ? 14 : 18,
+                fontWeight: 600,
+                fontStyle: isClassic ? "italic" : "normal",
+                letterSpacing: isMinimal ? "0.14em" : "0em",
+                color: p.fg,
+              }}>
+                {p.sampleTitle}
+              </div>
+            </div>
+            <span style={{
+              fontFamily: FONT.mono,
+              fontSize: 9,
+              fontWeight: 600,
+              letterSpacing: "0.16em",
+              textTransform: "uppercase",
+              padding: "6px 12px",
+              borderRadius: 6,
+              background: p.accent,
+              color: p.bg,
+            }}>
+              {p.layoutMode}
+            </span>
+          </div>
+
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {["Tipografia calibrada", "Paleta exclusiva", "Grid editorial"].map(tag => (
+            {[p.fontLabel, `Layout ${p.layoutMode}`, "Paleta exclusiva"].map(tag => (
               <span key={tag} style={{
                 fontFamily: FONT.mono, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase",
-                padding: "6px 12px", borderRadius: 6, border: `1px solid ${p.border}`, color: p.fg, opacity: 0.72,
+                padding: "6px 12px", borderRadius: 6, border: `1px solid ${p.border}`, color: p.fg, opacity: 0.78,
               }}>
                 {tag}
               </span>

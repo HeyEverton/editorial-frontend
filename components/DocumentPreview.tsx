@@ -60,13 +60,13 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
     return 0.2126 * rr + 0.7152 * gg + 0.0722 * bb;
   };
 
-  const getSafeColor = (bgHex: string, textHex: string, underlyingDocBg?: string) => {
+  const getSafeColor = (bgHex: string, textHex: string, underlyingDocBg?: string, minRatio = 4.5) => {
     const bgLum = underlyingDocBg ? getLuminance(bgHex, underlyingDocBg) : getLuminance(bgHex);
     const textLum = getLuminance(textHex);
     const lighter = Math.max(bgLum, textLum);
     const darker = Math.min(bgLum, textLum);
     const ratio = (lighter + 0.05) / (darker + 0.05);
-    if (ratio < 4.5) return bgLum > 0.5 ? '#1a1a1a' : '#fcfcfc';
+    if (ratio < minRatio) return bgLum > 0.5 ? '#1a1a1a' : '#fcfcfc';
     return textHex;
   };
 
@@ -84,10 +84,10 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
   const settings = {
     ...rawSettings,
     watermarkImage: safeWatermark || undefined,
-    colorText: getSafeColor(rawSettings.colorBackground, rawSettings.colorText),
-    colorTitle: getSafeColor(rawSettings.colorBackground, rawSettings.colorTitle),
-    colorCardText: getSafeColor(rawSettings.colorCard, rawSettings.colorCardText, rawSettings.colorBackground),
-    colorCardAccent: getSafeColor(rawSettings.colorCard, rawSettings.colorCardAccent, rawSettings.colorBackground),
+    colorText: getSafeColor(rawSettings.colorBackground, rawSettings.colorText, undefined, 4.5),
+    colorTitle: getSafeColor(rawSettings.colorBackground, rawSettings.colorTitle, undefined, 2.8),
+    colorCardText: getSafeColor(rawSettings.colorCard, rawSettings.colorCardText, rawSettings.colorBackground, 4.5),
+    colorCardAccent: getSafeColor(rawSettings.colorCard, rawSettings.colorCardAccent, rawSettings.colorBackground, 2.8),
   };
   
   const isBgDark = isDarkColor(settings.colorBackground);
@@ -101,43 +101,45 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
     spacious: 'py-24 space-y-40'
   };
 
-  const familyClasses = {
-    playfair: 'serif',
-    syne: 'syne',
-    inter: 'font-sans',
-    montserrat: 'montserrat',
-    caveat: "font-['Caveat']",
-    cormorant: "font-['Cormorant_Garamond']",
-    jetbrains: "font-['JetBrains_Mono']"
+  const fontStackMap: Record<string, string> = {
+    playfair: "'Playfair Display', Georgia, serif",
+    syne: "'Syne', sans-serif",
+    inter: "'Inter', sans-serif",
+    montserrat: "'Montserrat', sans-serif",
+    caveat: "'Caveat', cursive",
+    cormorant: "'Cormorant Garamond', Georgia, serif",
+    jetbrains: "'JetBrains Mono', monospace",
   };
+
+  const resolvedTitleFont = fontStackMap[settings.fontTitle] || fontStackMap.playfair;
+  const resolvedBodyFont = fontStackMap[settings.fontBody] || fontStackMap.inter;
 
   const styleSettings = {
     classic: {
-      heading: `${familyClasses[settings.fontTitle] || 'serif'} font-bold uppercase tracking-tight`,
+      heading: `doc-heading font-bold uppercase tracking-tight`,
       border: `border-l-4 pl-12`,
       decoration: true,
       cardPadding: 'p-8'
     },
     modern: {
-      heading: `${familyClasses[settings.fontTitle] || 'syne'} font-bold uppercase tracking-tighter scale-y-105`,
+      heading: `doc-heading font-bold uppercase tracking-tighter scale-y-105`,
       border: `border-t-4 pt-12`,
       decoration: true,
       cardPadding: 'p-10'
     },
     minimal: {
-      heading: `${familyClasses[settings.fontTitle] || 'font-sans'} font-light uppercase tracking-[0.4em]`,
+      heading: `doc-heading font-light uppercase tracking-[0.4em]`,
       border: `pl-6 border-l`,
       decoration: false,
       cardPadding: 'p-6'
     }
   };
 
-  const currentStyle = styleSettings[settings.fontStyle];
+  const currentStyle = styleSettings[settings.fontStyle] || styleSettings.classic;
 
   const getBackgroundPattern = () => {
-    const bgColor = settings.colorBackground.replace('#', '%23');
     const shapeColor = isBgDark ? '%23ffffff' : '%23000000';
-    const opacity = isBgDark ? '0.04' : '0.03';
+    const opacity = isBgDark ? '0.09' : '0.06';
     
     switch (settings.backgroundPattern) {
       case 'morangos':
@@ -162,6 +164,10 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
     <style>{`
       #editorial-doc {
         --doc-scale: ${globalScale};
+        font-family: ${resolvedBodyFont};
+      }
+      #editorial-doc .doc-heading {
+        font-family: ${resolvedTitleFont} !important;
       }
       #editorial-doc .text-xs { font-size: calc(0.75rem * var(--doc-scale)); line-height: calc(1rem * var(--doc-scale)); }
       #editorial-doc .text-sm { font-size: calc(0.875rem * var(--doc-scale)); line-height: calc(1.25rem * var(--doc-scale)); }
@@ -176,11 +182,12 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
     `}</style>
     <div 
       id="editorial-doc" 
-      className={`shadow-2xl min-h-screen max-w-5xl mx-auto border transition-all duration-500 overflow-hidden relative ${densityClasses[settings.contentDensity]} ${familyClasses[settings.fontBody] || 'font-sans'}`}
+      className={`shadow-2xl min-h-screen max-w-5xl mx-auto border transition-all duration-500 overflow-hidden relative ${densityClasses[settings.contentDensity] || densityClasses.elegant}`}
       style={{ 
         padding: '20mm', 
         backgroundColor: settings.colorBackground,
         color: settings.colorText,
+        fontFamily: resolvedBodyFont,
         backgroundImage: getBackgroundPattern(),
         borderColor: isBgDark ? '#333' : '#eee'
       }}
@@ -308,7 +315,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                       
                       <div className="mb-10 p-6 border-l-4 break-words" style={{ backgroundColor: settings.colorBackground, borderColor: settings.colorTitle }}>
                         <p className="text-[9px] uppercase font-bold mb-2 tracking-[0.2em] opacity-60">GANCHO (0-3s)</p>
-                        <p className={`${currentStyle.heading.includes('syne') ? 'syne' : 'serif'} text-xl md:text-2xl italic tracking-tight break-words`}>
+                        <p className={`doc-heading text-xl md:text-2xl italic tracking-tight break-words`}>
                           "{sessionPlan.reelsScript.hook}"
                         </p>
                       </div>
@@ -411,7 +418,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                 {settings.socialMediaSignature && (
                   <div className="flex flex-col items-end">
                      <span className={`text-[7px] uppercase tracking-[0.4em] opacity-50 mb-1 block`}>SOCIAL MEDIA</span>
-                     <span className={`${currentStyle.heading.includes('syne') ? 'syne' : 'serif'} text-lg italic tracking-tighter block mb-2 text-right`}>{settings.socialMediaSignature}</span>
+                     <span className={`doc-heading text-lg italic tracking-tighter block mb-2 text-right`}>{settings.socialMediaSignature}</span>
                      <div className={`w-16 h-px ${isBgDark ? 'bg-white/20' : 'bg-black/20'}`}></div>
                   </div>
                 )}
@@ -419,7 +426,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                 {settings.designerSignature && (
                   <div className="flex flex-col items-end">
                      <span className={`text-[7px] uppercase tracking-[0.4em] opacity-50 mb-1 block`}>DESIGNER</span>
-                     <span className={`${currentStyle.heading.includes('syne') ? 'syne' : 'serif'} text-lg italic tracking-tighter block mb-2 text-right`}>{settings.designerSignature}</span>
+                     <span className={`doc-heading text-lg italic tracking-tighter block mb-2 text-right`}>{settings.designerSignature}</span>
                      <div className={`w-16 h-px ${isBgDark ? 'bg-white/20' : 'bg-black/20'}`}></div>
                   </div>
                 )}
@@ -427,7 +434,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                 {settings.agencySignature && (
                   <div className="flex flex-col items-end">
                      <span className={`text-[7px] uppercase tracking-[0.4em] opacity-50 mb-1 block`}>AGÊNCIA</span>
-                     <span className={`${currentStyle.heading.includes('syne') ? 'syne' : 'serif'} text-lg italic tracking-tighter block mb-2 text-right font-bold`}>{settings.agencySignature}</span>
+                     <span className={`doc-heading text-lg italic tracking-tighter block mb-2 text-right font-bold`}>{settings.agencySignature}</span>
                      <div className={`w-16 h-px ${isBgDark ? 'bg-white/20' : 'bg-black/20'}`}></div>
                   </div>
                 )}
