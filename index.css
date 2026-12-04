@@ -88,7 +88,7 @@ html.dark body {
   font-family: 'Montserrat', sans-serif;
 }
 
-/* MODO PDF ESTRITO */
+/* MODO PDF ESTRITO — largura 1:1 com a página para zero corte horizontal */
 .pdf-export-mode {
   box-sizing: border-box !important;
   box-shadow: none !important;
@@ -96,7 +96,7 @@ html.dark body {
   overflow: visible !important;
   display: block !important;
   margin: 0 !important;
-  padding: 20mm !important;
+  padding: 18mm !important;
   position: relative !important;
 }
 
@@ -104,18 +104,15 @@ html.dark body {
 #editorial-doc.pdf-mode-a3 {
   width: 297mm !important;
   min-width: 297mm !important;
-}
-
-.pdf-mode-a4,
-#editorial-doc.pdf-mode-a4 {
-  width: 210mm !important;
-  min-width: 210mm !important;
+  max-width: 297mm !important;
+  padding: 18mm !important;
 }
 
 .pdf-mode-mobile,
 #editorial-doc.pdf-mode-mobile {
-  width: 112mm !important;
-  min-width: 112mm !important;
+  width: 118mm !important;
+  min-width: 118mm !important;
+  max-width: 118mm !important;
   padding: 10mm !important;
 }
 

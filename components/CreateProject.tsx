@@ -288,7 +288,7 @@ const CreateProject: React.FC = () => {
   const [history, setHistory] = useState<BackendProject[]>([]);
   const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [pdfFormat, setPdfFormat] = useState<'a4' | 'a3' | 'mobile'>('a4');
+  const [pdfFormat, setPdfFormat] = useState<'a3' | 'mobile'>('a3');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   // Fase 1: Cofre de Clientes, Aprovação Pública, Teleprompter e Diagnóstico Pré-Venda
@@ -1022,28 +1022,19 @@ const CreateProject: React.FC = () => {
   const exportAsPDF = async () => {
     const element = document.getElementById('editorial-doc');
     if (!element || !doc) return;
-    const activeFormat: 'a4' | 'a3' | 'mobile' =
-      pdfFormat === 'mobile'
-        ? 'mobile'
-        : pdfFormat === 'a3' && hasA3Export
-        ? 'a3'
-        : 'a4';
-    const modeClass =
-      activeFormat === 'a3'
-        ? 'pdf-mode-a3'
-        : activeFormat === 'mobile'
-        ? 'pdf-mode-mobile'
-        : 'pdf-mode-a4';
+    const activeFormat: 'a3' | 'mobile' = pdfFormat === 'mobile' ? 'mobile' : 'a3';
+    const modeClass = activeFormat === 'mobile' ? 'pdf-mode-mobile' : 'pdf-mode-a3';
+    const targetPxWidth = activeFormat === 'mobile' ? 446 : 1123;
 
     setExporting(true);
     try {
       element.classList.add('pdf-export-mode', modeClass);
-      await new Promise(resolve => setTimeout(resolve, 600));
+      await new Promise(resolve => setTimeout(resolve, 450));
 
-      const jsPdfFormat = activeFormat === 'mobile' ? [118, 210] : activeFormat;
+      const jsPdfFormat: any = activeFormat === 'mobile' ? [118, 210] : 'a3';
 
       const opt = {
-        margin: activeFormat === 'mobile' ? [6, 6, 6, 6] : [10, 10, 10, 10],
+        margin: [0, 0, 0, 0],
         filename: `${doc.title.toLowerCase().replace(/\s+/g, '-')}-${activeFormat}-runa.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: {
@@ -1053,7 +1044,8 @@ const CreateProject: React.FC = () => {
           scrollY: 0,
           x: 0,
           y: 0,
-          windowWidth: activeFormat === 'a3' ? 1200 : activeFormat === 'mobile' ? 460 : 900,
+          width: targetPxWidth,
+          windowWidth: targetPxWidth,
           letterRendering: true
         },
         jsPDF: { unit: 'mm', format: jsPdfFormat, orientation: 'portrait' },
@@ -1061,11 +1053,11 @@ const CreateProject: React.FC = () => {
       };
 
       await html2pdf().set(opt).from(element).save();
-      showToast(`PDF ${activeFormat === 'mobile' ? 'Mobile (WhatsApp)' : activeFormat.toUpperCase()} exportado com sucesso`);
+      showToast(`PDF ${activeFormat === 'mobile' ? 'Mobile (WhatsApp)' : 'A3'} exportado com sucesso`);
     } catch (err) {
       setError('Erro ao exportar PDF.');
     } finally {
-      element.classList.remove('pdf-export-mode', 'pdf-mode-a3', 'pdf-mode-a4', 'pdf-mode-mobile');
+      element.classList.remove('pdf-export-mode', 'pdf-mode-a3', 'pdf-mode-mobile');
       setExporting(false);
     }
   };
@@ -2303,37 +2295,17 @@ const CreateProject: React.FC = () => {
                             <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                               FORMATO DE EXPORTAÇÃO PDF
                             </label>
-                            <div className="grid grid-cols-3 gap-2.5">
+                            <div className="grid grid-cols-2 gap-2.5">
                               <button
                                 type="button"
-                                onClick={() => setPdfFormat('a4')}
-                                className={`p-3 rounded-[10px] font-sans text-[10px] font-bold uppercase tracking-[0.1em] transition-all cursor-pointer ${
-                                  pdfFormat === 'a4'
+                                onClick={() => setPdfFormat('a3')}
+                                className={`p-3 rounded-[10px] font-sans text-[10px] font-bold uppercase tracking-[0.1em] transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                                  pdfFormat === 'a3'
                                     ? 'bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary border-[2px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark'
                                     : 'bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-border-subtle dark:border-charcoal-border text-ink-secondary dark:text-paper/70 ui-card-hover'
                                 }`}
                               >
-                                A4
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (!hasA3Export) {
-                                    showToast('Exportação A3 Estratégico disponível nos planos Essencial, Estrategista e Boutique.', 'error');
-                                    return;
-                                  }
-                                  setPdfFormat('a3');
-                                }}
-                                className={`p-3 rounded-[10px] font-sans text-[10px] font-bold uppercase tracking-[0.1em] transition-all flex items-center justify-center gap-1 ${
-                                  pdfFormat === 'a3' && hasA3Export
-                                    ? 'bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary border-[2px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark cursor-pointer'
-                                    : hasA3Export
-                                    ? 'bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-border-subtle dark:border-charcoal-border text-ink-secondary dark:text-paper/70 ui-card-hover cursor-pointer'
-                                    : 'bg-paper/60 dark:bg-charcoal-surface/50 border-[1.5px] border-border-subtle dark:border-charcoal-border text-ink-muted dark:text-paper/35 cursor-not-allowed'
-                                }`}
-                              >
-                                {!hasA3Export && <Lock size={10} />}
-                                A3
+                                A3 Estratégico
                               </button>
                               <button
                                 type="button"
@@ -2345,15 +2317,13 @@ const CreateProject: React.FC = () => {
                                 }`}
                               >
                                 <Smartphone size={11} />
-                                Mobile
+                                Mobile (WhatsApp)
                               </button>
                             </div>
                             <p className="font-sans text-[11px] text-ink-muted dark:text-paper/50 leading-relaxed">
                               {pdfFormat === 'mobile'
-                                ? 'Formato vertical Mobile-First otimizado para leitura rápida do cliente no WhatsApp.'
-                                : !hasA3Export
-                                ? 'O formato A3 (297mm) está disponível a partir do plano Essencial.'
-                                : 'Escolha A3 para apresentações de agência, A4 para impressão ou Mobile para envio no WhatsApp.'}
+                                ? 'Formato vertical Mobile-First (118mm) otimizado para leitura rápida no WhatsApp.'
+                                : 'Formato A3 Estratégico (297mm) em alta definição, sem cortes laterais.'}
                             </p>
                           </div>
 
@@ -3021,20 +2991,18 @@ const CreateProject: React.FC = () => {
                         >
                             {exporting
                               ? 'GERANDO PDF...'
-                              : `EXPORTAR ${
-                                  pdfFormat === 'mobile'
-                                    ? 'MOBILE'
-                                    : pdfFormat === 'a3' && hasA3Export
-                                    ? 'A3'
-                                    : 'A4'
-                                }`}
+                              : `EXPORTAR ${pdfFormat === 'mobile' ? 'MOBILE' : 'A3'}`}
                         </button>
                     </div>
                 )}
             </div>
 
             {doc ? (
-                <div className="relative z-10 max-w-4xl mx-auto shadow-ink-lg dark:shadow-ink-lg-dark border-[1.5px] border-border-subtle dark:border-charcoal-border bg-white rounded-[6px] overflow-hidden">
+                <div
+                  className={`relative z-10 mx-auto shadow-ink-lg dark:shadow-ink-lg-dark border-[1.5px] border-border-subtle dark:border-charcoal-border bg-white rounded-[6px] ${
+                    exporting ? 'max-w-none overflow-visible w-fit' : 'max-w-4xl overflow-hidden'
+                  }`}
+                >
                     <DocumentPreview doc={doc} settings={layoutSettings} />
                 </div>
             ) : (
