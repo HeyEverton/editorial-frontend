@@ -12,9 +12,11 @@ import {
 } from '../services/projectService';
 import { getCurrentUser, User } from '../services/authService';
 import DocumentPreview from './DocumentPreview';
-import RotatingText from './RotatingText';
+import { RunaLogo } from './RunaLogo';
+import { IdeaSparkLoader } from './IdeaSparkLoader';
+import { SketchDotGrid } from './AtelierTextures';
 import { ConfirmDialog } from './ConfirmDialog';
-import { PanelLeftClose, PanelLeftOpen, Lock, Upload, Trash2 } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Lock, Upload, Trash2, X } from 'lucide-react';
 
 const BASIC_PRESETS = new Set(['standard', 'minimal_sand', 'minimal_gray']);
 
