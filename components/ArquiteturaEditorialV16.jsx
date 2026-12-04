@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import {
-  ArrowRight, ChevronDown, Check, Quote,
+  ArrowRight, ChevronDown, Check,
   Layers, Award, Target, Users, Zap, Eye, PenTool,
-  BarChart3, Film, Image, BookOpen, Share2, Shield,
-  Star, Play, Download, Menu, X
+  BarChart3, Film, Image, BookOpen, Share2,
+  Play, Download, Menu, X
 } from "lucide-react";
 import { RunaLogo } from "./RunaLogo";
 import { PaperTexture, SketchDotGrid } from "./AtelierTextures";
@@ -76,12 +76,12 @@ const Label = ({ children, invert = false }) => (
   </div>
 );
 
-const CTABtn = ({ children = "Acessar o Estúdio Runa", invert = false, large = false }) => {
+const CTABtn = ({ children = "Testar grátis", invert = false, large = false, to = "/elite/auth/login?mode=register" }) => {
   const [h, sH] = useState(false);
   const navigate = useNavigate();
   return (
     <button
-      onClick={() => navigate('/elite')}
+      onClick={() => navigate(to)}
       onMouseEnter={() => sH(true)}
       onMouseLeave={() => sH(false)}
       style={{
@@ -114,10 +114,10 @@ const CTABtn = ({ children = "Acessar o Estúdio Runa", invert = false, large = 
 
 /* ── NAVBAR ── */
 const NAV_LINKS = [
-  { name: "Solução", id: "solucao" },
+  { name: "Como funciona", id: "solucao" },
   { name: "Presets", id: "presets" },
+  { name: "Formatos", id: "recursos" },
   { name: "Planos", id: "planos" },
-  { name: "Recursos", id: "recursos" },
   { name: "FAQ", id: "faq" }
 ];
 
@@ -157,7 +157,7 @@ const Navbar = () => {
             variant="horizontal"
             size={28}
             showSubtitle
-            subtitle="Arquitetura Editorial"
+            subtitle="Planejamento Editorial"
             className="!text-ink-primary"
           />
         </div>
@@ -305,7 +305,7 @@ const Navbar = () => {
               width: "100%",
             }}
           >
-            Entrar no Estúdio
+            Entrar
           </button>
         </div>
       )}
@@ -326,7 +326,7 @@ const VideoModal = ({ open, onClose }) => {
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div onClick={onClose} role="dialog" aria-modal="true" aria-label="Como funciona o Estúdio Runa" style={{
+    <div onClick={onClose} role="dialog" aria-modal="true" aria-label="Como funciona a Runa" style={{
       position: "fixed", inset: 0, zIndex: 500, background: "rgba(22,20,19,0.88)", backdropFilter: "blur(8px)",
       display: "flex", alignItems: "center", justifyContent: "center", padding: 24,
     }}>
@@ -396,24 +396,24 @@ const Hero = () => {
       <div style={{ ...a(0.12), display: "inline-flex", alignItems: "center", gap: 12, marginBottom: 34, padding: "7px 16px", background: T.elevated, border: `1.5px solid ${T.border}`, borderRadius: 9999, position: "relative", zIndex: 2 }}>
         <span style={{ display: "block", width: 16, height: 1.5, background: T.border }} />
         <span style={{ fontFamily: FONT.mono, fontWeight: 500, fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: T.secondary }}>
-          Runa Studio — Arquitetura Editorial de Elite
+          Para social medias e designers
         </span>
         <span style={{ display: "block", width: 16, height: 1.5, background: T.border }} />
       </div>
 
-      <h1 style={{ ...a(0.22), fontFamily: FONT.display, fontWeight: 700, fontSize: "clamp(48px,8vw,100px)", lineHeight: 0.98, color: T.ink, maxWidth: 1000, marginBottom: 10, letterSpacing: "-0.03em", position: "relative", zIndex: 2 }}>
-        Transforme estratégia
+      <h1 style={{ ...a(0.22), fontFamily: FONT.display, fontWeight: 700, fontSize: "clamp(42px,7.2vw,88px)", lineHeight: 1.0, color: T.ink, maxWidth: 960, marginBottom: 10, letterSpacing: "-0.03em", position: "relative", zIndex: 2 }}>
+        Planejamento editorial pronto em minutos.
       </h1>
-      <h1 style={{ ...a(0.32), fontFamily: FONT.display, fontWeight: 400, fontStyle: "italic", fontSize: "clamp(48px,8vw,100px)", lineHeight: 0.98, color: T.secondary, opacity: 0.72, maxWidth: 1000, marginBottom: 40, letterSpacing: "-0.03em", position: "relative", zIndex: 2 }}>
-        bruta em design irrefutável.
+      <h1 style={{ ...a(0.32), fontFamily: FONT.display, fontWeight: 400, fontStyle: "italic", fontSize: "clamp(42px,7.2vw,88px)", lineHeight: 1.0, color: T.secondary, opacity: 0.78, maxWidth: 960, marginBottom: 36, letterSpacing: "-0.03em", position: "relative", zIndex: 2 }}>
+        Com cara de agência.
       </h1>
 
-      <p style={{ ...a(0.42), fontFamily: FONT.sans, fontWeight: 400, fontSize: 16, lineHeight: 1.85, color: T.secondary, maxWidth: 560, marginBottom: 52, position: "relative", zIndex: 2 }}>
-        A <strong style={{ fontWeight: 700, color: T.ink }}>Runa</strong> é a plataforma de Arquitetura Editorial e Direção Criativa com IA para estrategistas que não aceitam o básico. Da <strong style={{ fontWeight: 700, color: T.ink }}>engenharia de prompt</strong> à <strong style={{ fontWeight: 700, color: T.ink }}>exportação A3</strong> em minutos.
+      <p style={{ ...a(0.42), fontFamily: FONT.sans, fontWeight: 400, fontSize: 16, lineHeight: 1.85, color: T.secondary, maxWidth: 600, marginBottom: 42, position: "relative", zIndex: 2 }}>
+        Responda <strong style={{ fontWeight: 700, color: T.ink }}>5 perguntas</strong> sobre o cliente. A <strong style={{ fontWeight: 700, color: T.ink }}>Runa</strong> monta o cronograma, as legendas e os roteiros, e organiza tudo no <strong style={{ fontWeight: 700, color: T.ink }}>Dossiê Runa</strong> — pronto para apresentar com seu layout e sua assinatura.
       </p>
 
-      <div style={{ ...a(0.52), display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap", justifyContent: "center", marginBottom: 78, position: "relative", zIndex: 2 }}>
-        <CTABtn large />
+      <div style={{ ...a(0.52), display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap", justifyContent: "center", marginBottom: 20, position: "relative", zIndex: 2 }}>
+        <CTABtn large>Testar grátis</CTABtn>
         <button
           onClick={() => setVideoOpen(true)}
           onMouseEnter={() => setSecHover(true)}
@@ -432,6 +432,10 @@ const Hero = () => {
         </button>
       </div>
 
+      <p style={{ ...a(0.58), fontFamily: FONT.mono, fontSize: 11, letterSpacing: "0.06em", color: T.muted, marginBottom: 64, position: "relative", zIndex: 2 }}>
+        Sem cartão de crédito. 1 planejamento completo por nossa conta.
+      </p>
+
       <div style={{ ...a(0.64), width: "100%", maxWidth: 860, position: "relative", zIndex: 2 }}>
         <div style={{
           background: T.darkBg,
@@ -447,7 +451,7 @@ const Hero = () => {
               ))}
             </div>
             <span style={{ fontFamily: FONT.mono, fontSize: 10, letterSpacing: "0.18em", color: "rgba(245,240,230,0.45)", textTransform: "uppercase" }}>
-              runa.studio · preview
+              useruna.com · prévia
             </span>
           </div>
           <video
@@ -455,7 +459,7 @@ const Hero = () => {
             ref={v => { if (v && !v.muted) { v.muted = true; v.play().catch(() => {}); } }}
             poster="/videos/runa_anuncio_16x9_poster.jpg"
             autoPlay muted loop playsInline preload="metadata"
-            aria-label="Filme do Estúdio Runa"
+            aria-label="Demonstração da Runa"
             style={{ width: "100%", aspectRatio: "16 / 9", display: "block", background: T.darkBg, borderRadius: 12 }}
           >
             <source src="/videos/runa_anuncio_16x9.webm" type="video/webm" />
@@ -475,24 +479,24 @@ const Hero = () => {
 
 /* ── FORMULA ── */
 const pillars = [
-  { icon: Target, num: "01", name: "Nicho", desc: "Defina o território onde sua marca opera com precisão cirúrgica." },
-  { icon: Users, num: "02", name: "Público", desc: "Mapeie a audiência: comportamentos, desejos e gatilhos." },
-  { icon: Zap, num: "03", name: "Dores", desc: "Identifique as fricções que sua estratégia irá dissolver." },
-  { icon: BarChart3, num: "04", name: "Objetivo", desc: "KPIs reais: alcance, autoridade ou conversão direta." },
-  { icon: PenTool, num: "05", name: "Tom de Voz", desc: "A personalidade editorial que ressoa com sua audiência." },
+  { icon: Target, num: "01", name: "Nicho", desc: "Em que mercado seu cliente atua?" },
+  { icon: Users, num: "02", name: "Público", desc: "Quem ele quer atingir? O que essa pessoa deseja e teme?" },
+  { icon: Zap, num: "03", name: "Dores", desc: "Qual problema o conteúdo precisa resolver?" },
+  { icon: BarChart3, num: "04", name: "Objetivo", desc: "Alcance, autoridade ou venda? O que vamos medir?" },
+  { icon: PenTool, num: "05", name: "Tom de voz", desc: "Como a marca fala?" },
 ];
 
 const Formula = () => (
   <section id="solucao" style={{ background: T.subtle, padding: "120px 24px", textAlign: "center", position: "relative", overflow: "hidden", borderTop: `1.5px solid ${T.border}`, borderBottom: `1.5px solid ${T.border}` }}>
     <SketchDotGrid opacity={0.06} className="!text-ink-primary" />
     <R style={{ marginBottom: 72, position: "relative", zIndex: 2 }}>
-      <Label>Engenharia de Prompt Invisível</Label>
+      <Label>Como funciona</Label>
       <Rule style={{ marginBottom: 36 }} />
       <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(34px,5vw,60px)", color: T.ink, maxWidth: 680, margin: "0 auto 20px", lineHeight: 1.08, letterSpacing: "-0.02em" }}>
-        Briefing estratégico guiado.<br /><em style={{ fontStyle: "italic", color: T.secondary, fontWeight: 400 }}>Uma arquitetura completa.</em>
+        Você responde.<br /><em style={{ fontStyle: "italic", color: T.secondary, fontWeight: 400 }}>A Runa planeja.</em>
       </h2>
       <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: T.secondary, maxWidth: 480, margin: "0 auto", lineHeight: 1.8 }}>
-        Sem prompts técnicos. O formulário extrai os pilares estratégicos e a IA gera o cronograma editorial.
+        Sem escrever prompt. Sem começar do zero.
       </p>
     </R>
     <div style={{ display: "flex", justifyContent: "center", gap: 18, flexWrap: "wrap", maxWidth: 1160, margin: "0 auto", position: "relative", zIndex: 2 }}>
@@ -553,19 +557,19 @@ const DualBrain = () => (
   <section style={{ background: T.darkBg, padding: "124px 24px", position: "relative", overflow: "hidden" }}>
     <SketchDotGrid opacity={0.07} className="!text-paper" />
     <R style={{ textAlign: "center", marginBottom: 72, position: "relative", zIndex: 2 }}>
-      <Label invert>O Cérebro Digital Duplo</Label>
+      <Label invert>Os dois especialistas</Label>
       <Rule invert style={{ marginBottom: 36 }} />
-      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(34px,5vw,60px)", color: T.paper, maxWidth: 660, margin: "0 auto 20px", lineHeight: 1.08, letterSpacing: "-0.02em" }}>
-        Não é IA genérica.<br /><em style={{ fontStyle: "italic", color: "rgba(245,240,230,0.55)", fontWeight: 400 }}>É inteligência especializada.</em>
+      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(34px,5vw,60px)", color: T.paper, maxWidth: 700, margin: "0 auto 20px", lineHeight: 1.08, letterSpacing: "-0.02em" }}>
+        Dois especialistas<br /><em style={{ fontStyle: "italic", color: "rgba(245,240,230,0.55)", fontWeight: 400 }}>no seu planejamento.</em>
       </h2>
-      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: "rgba(245,240,230,0.58)", maxWidth: 460, margin: "0 auto", lineHeight: 1.8 }}>
-        Dois perfis especializados. Juntos, formam o braço estratégico que você nunca teve.
+      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: "rgba(245,240,230,0.58)", maxWidth: 500, margin: "0 auto", lineHeight: 1.8 }}>
+        Um cuida do impacto criativo e da direção de arte; o outro garante ordem, coerência e sequência editorial.
       </p>
     </R>
     <div style={{ display: "flex", gap: 22, justifyContent: "center", flexWrap: "wrap", maxWidth: 920, margin: "0 auto", position: "relative", zIndex: 2 }}>
       {[
-        { icon: Eye, name: "O Diretor Criativo", sub: "Impacto emocional e conversão", items: ["Ganchos magnéticos que param o scroll", "Legendas que vendem sem parecer venda", "Direções de arte de alto impacto", "CTAs calibrados por etapa do funil"] },
-        { icon: Layers, name: "O Arquiteto Editorial", sub: "Hierarquia, fluxo e clareza estratégica", items: ["Hierarquia visual de conteúdo", "Organização e sequência editorial", "Coerência entre formatos e plataformas", "Mapeamento de jornada de autoridade"] },
+        { icon: Eye, name: "Diretor Criativo", sub: "Cuida do impacto", items: ["Ganchos que seguram o scroll", "Legendas que vendem sem parecer venda", "Direção de arte para cada peça", "CTA certo para cada etapa do funil"] },
+        { icon: Layers, name: "Arquiteto Editorial", sub: "Cuida da organização", items: ["Ordem e hierarquia do conteúdo", "Sequência clara de publicações", "Coerência entre formatos e plataformas", "Jornada que constrói autoridade"] },
       ].map((b, i) => (
         <R key={i} delay={i * 0.14} style={{ flex: "1 1 380px", maxWidth: 440, display: "flex" }}>
           <div
@@ -618,7 +622,7 @@ const DualBrain = () => (
 const presets = [
   {
     name: "Classic Gold",
-    sub: "Dourado Atemporal",
+    styleLabel: "Estilo Clássico",
     bg: "#FFFAF0",
     cardBg: "#FFFFFF",
     fg: "#1A1817",
@@ -626,7 +630,7 @@ const presets = [
     border: "rgba(138,109,59,0.28)",
     titleFont: "'Playfair Display', Georgia, serif",
     bodyFont: "'Inter', sans-serif",
-    fontLabel: "Playfair + Inter",
+    fontLabel: "Serifa clássica e leitura leve",
     layoutMode: "classic",
     pattern: "radial-gradient(circle, rgba(138,109,59,0.16) 1px, transparent 1px)",
     patternSize: "20px 20px",
@@ -636,7 +640,7 @@ const presets = [
   },
   {
     name: "Dark Onyx",
-    sub: "Onyx Premium",
+    styleLabel: "Estilo Moderno",
     bg: "#0A0A0A",
     cardBg: "#161616",
     fg: "#FFFFFF",
@@ -644,17 +648,17 @@ const presets = [
     border: "rgba(255,255,255,0.14)",
     titleFont: "'Syne', sans-serif",
     bodyFont: "'Montserrat', sans-serif",
-    fontLabel: "Syne + Montserrat",
+    fontLabel: "Títulos geométricos de alto contraste",
     layoutMode: "modern",
     pattern: "linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)",
     patternSize: "28px 28px",
-    sampleTitle: "PRESENÇA MAGNÉTICA DE ALTO IMPACTO",
+    sampleTitle: "PRESENÇA DIGITAL DE ALTO IMPACTO",
     sampleTag: "CARROSSEL · SESSÃO 02",
-    desc: "Fundo absoluto com grade técnica e acento cobalto. Para marcas que dominam o digital com presença magnética.",
+    desc: "Fundo escuro com grade técnica e acento cobalto. Para marcas com posicionamento contemporâneo e direto.",
   },
   {
     name: "Modern Obsidian",
-    sub: "Obsidiana Moderna",
+    styleLabel: "Estilo Moderno",
     bg: "#1C1C1C",
     cardBg: "#262626",
     fg: "#F3F4F6",
@@ -662,17 +666,17 @@ const presets = [
     border: "rgba(255,255,255,0.12)",
     titleFont: "'Syne', sans-serif",
     bodyFont: "'Inter', sans-serif",
-    fontLabel: "Syne + Inter",
+    fontLabel: "Tipografia arquitetônica sem excessos",
     layoutMode: "modern",
     pattern: "linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px)",
     patternSize: "24px 24px",
     sampleTitle: "SOFISTICAÇÃO SEM OSTENTAÇÃO",
     sampleTag: "ESTRATÉGIA · SESSÃO 03",
-    desc: "Cinza obsidiana arquitetônico. Para agências que entregam rigor estratégico sem ostentação.",
+    desc: "Cinza grafite sóbrio e contraste equilibrado. Para estúdios e agências que preferem rigor visual discreto.",
   },
   {
     name: "Luxury Cream",
-    sub: "Creme de Luxo",
+    styleLabel: "Estilo Clássico",
     bg: "#FDFBF7",
     cardBg: "#F7F1E5",
     fg: "#2D2A26",
@@ -680,17 +684,17 @@ const presets = [
     border: "rgba(184,134,11,0.25)",
     titleFont: "'Cormorant Garamond', Georgia, serif",
     bodyFont: "'Montserrat', sans-serif",
-    fontLabel: "Cormorant + Montserrat",
+    fontLabel: "Serifa editorial com ouro fosco",
     layoutMode: "classic",
     pattern: "none",
     patternSize: "auto",
     sampleTitle: "Curadoria de Moda, Beleza & Lifestyle",
     sampleTag: "EDITORIAL · SESSÃO 04",
-    desc: "Creme suave com serifa de alto contraste e ouro fosco. Para estrategistas de moda, beleza e lifestyle premium.",
+    desc: "Fundo creme suave com serifa de alto contraste e detalhes em ouro fosco. Para moda, beleza e lifestyle.",
   },
   {
     name: "Minimal Sand",
-    sub: "Areia Minimal",
+    styleLabel: "Estilo Minimalista",
     bg: "#EDE4D3",
     cardBg: "#FAF6EE",
     fg: "#2C241E",
@@ -698,18 +702,18 @@ const presets = [
     border: "rgba(107,84,62,0.26)",
     titleFont: "'Plus Jakarta Sans', sans-serif",
     bodyFont: "'JetBrains Mono', monospace",
-    fontLabel: "Jakarta + Mono",
+    fontLabel: "Tipografia limpa e bem espaçada",
     layoutMode: "minimal",
     pattern: "radial-gradient(circle, rgba(107,84,62,0.14) 1px, transparent 1px)",
     patternSize: "18px 18px",
     sampleTitle: "ARQUITETURA · BEM-ESTAR · ESSÊNCIA",
     sampleTag: "MINIMAL · SESSÃO 05",
-    desc: "Tons terrosos orgânicos com tipografia limpa e espaçada. Para marcas de bem-estar, arquitetura e design sustentável.",
+    desc: "Tons terrosos e tipografia limpa. Para marcas de bem-estar, arquitetura e design sustentável.",
   },
 ];
 
 const PresetsSection = () => {
-  const [active, setActive] = useState(1);
+  const [active, setActive] = useState(4);
   const p = presets[active];
   const isClassic = p.layoutMode === "classic";
   const isModern = p.layoutMode === "modern";
@@ -719,13 +723,13 @@ const PresetsSection = () => {
     <section id="presets" style={{ background: T.paper, padding: "124px 24px", position: "relative", overflow: "hidden" }}>
       <SketchDotGrid opacity={0.07} className="!text-ink-primary" />
       <R style={{ textAlign: "center", marginBottom: 56, position: "relative", zIndex: 2 }}>
-        <Label>Estúdio de Edição em Tempo Real</Label>
+        <Label>Identidade Visual em 1 Clique</Label>
         <Rule style={{ marginBottom: 36 }} />
         <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(34px,5vw,60px)", color: T.ink, maxWidth: 660, margin: "0 auto 20px", lineHeight: 1.08, letterSpacing: "-0.02em" }}>
-          Troque o preset.<br /><em style={{ fontStyle: "italic", color: T.secondary, fontWeight: 400 }}>Transforme a identidade.</em>
+          Um clique,<br /><em style={{ fontStyle: "italic", color: T.secondary, fontWeight: 400 }}>outra identidade.</em>
         </h2>
-        <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: T.secondary, maxWidth: 460, margin: "0 auto", lineHeight: 1.8 }}>
-          5 presets pré-calibrados. Um clique muda fonte, paleta e layout simultaneamente.
+        <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: T.secondary, maxWidth: 520, margin: "0 auto", lineHeight: 1.8 }}>
+          Troque o preset e fonte, cores e layout mudam juntos. Sem refazer nada. Veja 5 dos 12+ presets disponíveis na plataforma.
         </p>
       </R>
       <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap", marginBottom: 36, position: "relative", zIndex: 2 }}>
@@ -810,7 +814,7 @@ const PresetsSection = () => {
                 color: p.accent,
                 marginBottom: 8,
               }}>
-                {p.sub} · {p.fontLabel}
+                {p.styleLabel}
               </div>
               <h3 style={{
                 fontFamily: p.titleFont,
@@ -894,12 +898,12 @@ const PresetsSection = () => {
               background: p.accent,
               color: p.bg,
             }}>
-              {p.layoutMode}
+              {p.styleLabel}
             </span>
           </div>
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {[p.fontLabel, `Layout ${p.layoutMode}`, "Paleta exclusiva"].map(tag => (
+            {[p.fontLabel, p.styleLabel, "Paleta pronta para o cliente"].map(tag => (
               <span key={tag} style={{
                 fontFamily: FONT.mono, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase",
                 padding: "6px 12px", borderRadius: 6, border: `1px solid ${p.border}`, color: p.fg, opacity: 0.78,
@@ -916,22 +920,22 @@ const PresetsSection = () => {
 
 /* ── MULTI FORMAT ── */
 const formats = [
-  { icon: Film, name: "Scripts de Reels", tag: "Vídeo", desc: "Ganchos de abertura, cenas numeradas, transições e sugestão de áudio — prontos para execução.", chips: ["Gancho 3s", "Cenas", "CTA", "Áudio"] },
-  { icon: Layers, name: "Design de Carrosséis", tag: "Carrossel", desc: "Briefing visual tela a tela. Cada slide com texto, direção de arte e hierarquia tipográfica.", chips: ["Slide a slide", "Gancho visual", "Hierarquia", "Copy"] },
-  { icon: Image, name: "Posts & Memes Estáticos", tag: "Post", desc: "Composições visuais prontas com paleta, fonte e copy definidos por objetivo de engajamento.", chips: ["Composição", "Copy", "Paleta", "Formato"] },
-  { icon: BookOpen, name: "Stories Estratégicos", tag: "Stories", desc: "Sequências de 3 a 5 stories com fluxo narrativo, calls-to-action e timing de publicação.", chips: ["3-5 stories", "Narrativa", "CTA", "Timing"] },
+  { icon: Film, name: "Reels", tag: "Vídeo", desc: "Gancho de 3 segundos, cenas numeradas, CTA e sugestão de áudio.", chips: ["Gancho 3s", "Cenas", "CTA", "Áudio"] },
+  { icon: Layers, name: "Carrossel", tag: "Carrossel", desc: "Briefing tela a tela, com texto, direção de arte e hierarquia.", chips: ["Tela a tela", "Texto", "Direção de arte", "Hierarquia"] },
+  { icon: Image, name: "Posts e memes", tag: "Post", desc: "Composição, copy e paleta prontos para a criação.", chips: ["Composição", "Copy", "Paleta", "Formato"] },
+  { icon: BookOpen, name: "Stories", tag: "Stories", desc: "Sequências de 3 a 5, com narrativa, CTA e horário sugerido.", chips: ["3 a 5 stories", "Narrativa", "CTA", "Horário"] },
 ];
 
 const MultiFormat = () => (
   <section id="recursos" style={{ background: T.elevated, padding: "124px 24px", borderTop: `1.5px solid ${T.border}` }}>
     <R style={{ textAlign: "center", marginBottom: 72 }}>
-      <Label>Arquitetura Multi-Formato</Label>
+      <Label>Formatos</Label>
       <Rule style={{ marginBottom: 36 }} />
-      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(34px,5vw,60px)", color: T.ink, maxWidth: 640, margin: "0 auto 20px", lineHeight: 1.08, letterSpacing: "-0.02em" }}>
-        Uma estratégia.<br /><em style={{ fontStyle: "italic", color: T.secondary, fontWeight: 400 }}>Todos os formatos.</em>
+      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(34px,5vw,60px)", color: T.ink, maxWidth: 720, margin: "0 auto 20px", lineHeight: 1.08, letterSpacing: "-0.02em" }}>
+        Reels, carrossel, post e stories.<br /><em style={{ fontStyle: "italic", color: T.secondary, fontWeight: 400 }}>Tudo na mesma linha.</em>
       </h2>
-      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: T.secondary, maxWidth: 460, margin: "0 auto", lineHeight: 1.8 }}>
-        Reels, Carrosséis, Posts e Stories gerados de forma coerente — alinhados à mesma arquitetura.
+      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: T.secondary, maxWidth: 480, margin: "0 auto", lineHeight: 1.8 }}>
+        Cada peça sai alinhada à mesma estratégia e pronta para passar direto para o design ou gravação.
       </p>
     </R>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 20, maxWidth: 1120, margin: "0 auto" }}>
@@ -992,18 +996,21 @@ const MultiFormat = () => (
   </section>
 );
 
-/* ── A3 SHOWCASE ── */
+/* ── DOSSIÊ RUNA SHOWCASE ── */
 const A3Showcase = () => (
   <section style={{ background: T.darkBg, padding: "136px 24px", textAlign: "center", position: "relative", overflow: "hidden" }}>
     <SketchDotGrid opacity={0.07} className="!text-paper" />
     <R style={{ marginBottom: 72, position: "relative", zIndex: 2 }}>
-      <Label invert>O Troféu de Entrega</Label>
+      <Label invert>Dossiê Runa</Label>
       <Rule invert style={{ marginBottom: 40 }} />
-      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(38px,6vw,76px)", color: T.paper, maxWidth: 800, margin: "0 auto 24px", lineHeight: 1.05, letterSpacing: "-0.025em" }}>
-        O PDF A3<br /><em style={{ fontStyle: "italic", color: "rgba(245,240,230,0.55)", fontWeight: 400 }}>que encanta qualquer cliente.</em>
+      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(38px,6vw,72px)", color: T.paper, maxWidth: 820, margin: "0 auto 24px", lineHeight: 1.05, letterSpacing: "-0.025em" }}>
+        Chega de lista de ideias.<br /><em style={{ fontStyle: "italic", color: "rgba(245,240,230,0.58)", fontWeight: 400 }}>Entregue um Dossiê Runa.</em>
       </h2>
-      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: "rgba(245,240,230,0.58)", maxWidth: 480, margin: "0 auto 56px", lineHeight: 1.8 }}>
-        Não é uma lista. É um documento de agência elite em A3 — o padrão de consultorias que cobram cinco dígitos por um planejamento.
+      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: "rgba(245,240,230,0.64)", maxWidth: 560, margin: "0 auto 20px", lineHeight: 1.8 }}>
+        Estratégia, cronograma, roteiros e direção de arte organizados em um único documento estruturado. Com layout de agência, a sua marca e a sua assinatura. O cliente entende, aprova e percebe o valor do seu trabalho.
+      </p>
+      <p style={{ fontFamily: FONT.mono, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(245,240,230,0.82)", margin: "0 auto 48px" }}>
+        Seu layout, sua assinatura, sua marca no documento — para social medias e designers.
       </p>
     </R>
     <R delay={0.14} style={{ maxWidth: 740, margin: "0 auto 72px", position: "relative", zIndex: 2 }}>
@@ -1022,14 +1029,14 @@ const A3Showcase = () => (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 30, position: "relative" }}>
           <div style={{ textAlign: "left" }}>
             <div style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.24em", textTransform: "uppercase", color: T.muted, marginBottom: 8 }}>
-              Runa · Documento Estratégico
+              Dossiê Runa · Planejamento Editorial
             </div>
             <h3 style={{ fontFamily: FONT.display, fontSize: 28, fontWeight: 700, color: T.ink }}>Planejamento Estratégico</h3>
           </div>
           <div style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.14em", color: T.muted, textAlign: "right", lineHeight: 1.7 }}>
-            <div>Versão 2.0</div>
-            <div>Formato A3</div>
-            <div style={{ color: T.ink, marginTop: 2, fontWeight: 700 }}>Runa Studio</div>
+            <div>Layout editorial</div>
+            <div>PDF alta resolução</div>
+            <div style={{ color: T.ink, marginTop: 2, fontWeight: 700 }}>Sua marca</div>
           </div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 12, position: "relative" }}>
@@ -1060,8 +1067,13 @@ const A3Showcase = () => (
         </div>
       </div>
     </R>
-    <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap", maxWidth: 980, margin: "0 auto", position: "relative", zIndex: 2 }}>
-      {[{ icon: Award, text: "Layout de agência de alto padrão" }, { icon: Share2, text: "Assinatura tripla: Designer, SM, Agência" }, { icon: Download, text: "Exportação em alta resolução" }, { icon: Shield, text: "Marca d'água personalizada" }].map((b, i) => {
+    <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap", maxWidth: 1060, margin: "0 auto", position: "relative", zIndex: 2 }}>
+      {[
+        { icon: Award, text: "Layout profissional, no preset de cada cliente" },
+        { icon: Layers, text: "Tudo no mesmo lugar: estratégia, calendário e peças" },
+        { icon: Share2, text: "Sua marca d'água e assinaturas de Designer, Social Media e Agência" },
+        { icon: Download, text: "Exportação em alta resolução" },
+      ].map((b, i) => {
         const Icon = b.icon;
         return (
           <R key={i} delay={i * 0.07}>
@@ -1098,89 +1110,107 @@ const A3Showcase = () => (
   </section>
 );
 
-/* ── SOCIAL PROOF ── */
-const testimonials = [
-  { quote: "Desde que comecei a entregar o A3, ninguém mais questiona o valor do meu serviço. O formato fala por si.", name: "Camila Rodrigues", role: "Estrategista de Conteúdo · SP" },
-  { quote: "A pergunta sobre Objetivo me fez perceber que eu nunca havia definido um KPI real para nenhum cliente. Mudou minha abordagem.", name: "Rafael Mendes", role: "Head de Conteúdo · Agência NORD" },
-  { quote: "O preset Dark Onyx é o layout mais elegante que já vi em um planejamento editorial. Clientes ficam impressionados.", name: "Beatriz Alves", role: "Diretora Criativa · Studio Forma" },
-];
+/* ── BEFORE vs AFTER (Quem usa, entrega diferente) ── */
+const comparison = {
+  before: [
+    "Lista de ideias soltas em documento de texto ou planilha sem contexto",
+    "Horas perdidas escrevendo prompts técnicos e ajustando copy manualmente",
+    "Briefing confuso para o designer, sem direção de arte nem hierarquia clara",
+    "Aprovação arrastada no WhatsApp, com o cliente questionando o valor do serviço",
+    "Identidade visual improvisada a cada cliente novo",
+  ],
+  after: [
+    "Dossiê Runa completo: estratégia, cronograma, roteiros, legendas e direção de arte",
+    "5 respostas objetivas sobre o cliente e o planejamento inteiro pronto em minutos",
+    "Briefing tela a tela para carrossel, cenas numeradas de Reels e paleta definida para o designer",
+    "Apresentação clara que o cliente entende, aprova com 1 clique e valoriza",
+    "Preset visual salvo por cliente, com sua própria marca d'água e assinaturas",
+  ],
+};
 
 const Social = () => (
   <section style={{ background: T.subtle, padding: "120px 24px", borderTop: `1.5px solid ${T.border}`, borderBottom: `1.5px solid ${T.border}` }}>
     <R style={{ textAlign: "center", marginBottom: 64 }}>
-      <Label>Prova Social</Label>
+      <Label>Antes e Depois</Label>
       <Rule style={{ marginBottom: 36 }} />
-      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(30px,4.5vw,52px)", color: T.ink, maxWidth: 560, margin: "0 auto", letterSpacing: "-0.02em" }}>
-        Estrategistas que cobram pelo que entregam.
+      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(30px,4.5vw,52px)", color: T.ink, maxWidth: 620, margin: "0 auto 18px", letterSpacing: "-0.02em", lineHeight: 1.08 }}>
+        Quem usa,<br /><em style={{ fontStyle: "italic", color: T.secondary, fontWeight: 400 }}>entrega diferente.</em>
       </h2>
+      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: T.secondary, maxWidth: 500, margin: "0 auto", lineHeight: 1.8 }}>
+        A diferença entre enviar uma lista de pautas e apresentar um Dossiê Runa com cara de agência.
+      </p>
     </R>
-    <R style={{ marginBottom: 64 }}>
-      <div style={{ display: "flex", gap: 32, justifyContent: "center", alignItems: "center", flexWrap: "wrap", opacity: 0.55 }}>
-        {["ESTRATÉGIA", "DIREÇÃO DE ARTE", "SOCIAL MEDIA", "AGÊNCIAS BOUTIQUE", "CONSULTORIA EDITORIAL"].map(l => (
-          <span key={l} style={{ fontFamily: FONT.mono, fontWeight: 500, fontSize: 10, letterSpacing: "0.24em", color: T.secondary, textTransform: "uppercase" }}>
-            {l}
-          </span>
-        ))}
-      </div>
-    </R>
-    <div style={{ display: "flex", gap: 20, justifyContent: "center", flexWrap: "wrap", maxWidth: 1060, margin: "0 auto" }}>
-      {testimonials.map((t, i) => (
-        <R key={i} delay={i * 0.1} style={{ flex: "1 1 280px", maxWidth: 336, display: "flex", flexDirection: "column" }}>
-          <div
-            style={{
-              background: T.elevated,
-              border: `1.5px solid ${T.border}`,
-              borderRadius: 14,
-              boxShadow: "0 2px 0 #DDD5C7",
-              padding: "36px 32px",
-              textAlign: "left",
-              transition: `transform 200ms ${EASE}, box-shadow 200ms ${EASE}, border-color 200ms ${EASE}`,
-              flex: 1,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.transform = "translateY(-2px)";
-              e.currentTarget.style.boxShadow = "4px 4px 0 #1A1817";
-              e.currentTarget.style.borderColor = T.borderStrong;
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.transform = "none";
-              e.currentTarget.style.boxShadow = "0 2px 0 #DDD5C7";
-              e.currentTarget.style.borderColor = T.border;
-            }}
-          >
-            <div>
-              <Quote size={18} color={T.ink} style={{ marginBottom: 16, opacity: 0.2 }} />
-              <p style={{ fontFamily: FONT.display, fontStyle: "italic", fontSize: 17, fontWeight: 400, color: T.ink, lineHeight: 1.72, marginBottom: 24 }}>
-                "{t.quote}"
-              </p>
-            </div>
-            <div style={{ display: "flex", gap: 12, alignItems: "center", marginTop: "auto", paddingTop: 16, borderTop: `1px solid ${T.border}` }}>
-              <div style={{ width: 32, height: 32, border: `1.5px solid ${T.borderStrong}`, borderRadius: 8, background: T.paper, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Star size={12} color={T.ink} fill={T.ink} />
-              </div>
-              <div>
-                <div style={{ fontFamily: FONT.sans, fontSize: 12, fontWeight: 700, color: T.ink }}>{t.name}</div>
-                <div style={{ fontFamily: FONT.mono, fontSize: 10, color: T.muted, marginTop: 2 }}>{t.role}</div>
-              </div>
-            </div>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 22, maxWidth: 980, margin: "0 auto" }}>
+      <R delay={0.05} style={{ display: "flex" }}>
+        <div style={{
+          width: "100%",
+          background: T.elevated,
+          border: `1.5px solid ${T.border}`,
+          borderRadius: 14,
+          boxShadow: "0 2px 0 #DDD5C7",
+          padding: "38px 34px",
+          textAlign: "left",
+        }}>
+          <div style={{ fontFamily: FONT.mono, fontSize: 10, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted, marginBottom: 10 }}>
+            Antes
           </div>
-        </R>
-      ))}
+          <h3 style={{ fontFamily: FONT.display, fontSize: 24, fontWeight: 600, color: T.ink, marginBottom: 24 }}>
+            Entrega comum
+          </h3>
+          <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 15, padding: 0, margin: 0 }}>
+            {comparison.before.map((item, idx) => (
+              <li key={idx} style={{ display: "flex", alignItems: "flex-start", gap: 12, fontFamily: FONT.sans, fontSize: 14, color: T.secondary, lineHeight: 1.65 }}>
+                <X size={15} color={T.muted} style={{ flexShrink: 0, marginTop: 4 }} />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </R>
+
+      <R delay={0.14} style={{ display: "flex" }}>
+        <div style={{
+          width: "100%",
+          background: T.darkBg,
+          border: `2px solid ${T.borderStrong}`,
+          borderRadius: 14,
+          boxShadow: "4px 4px 0 #1A1817",
+          padding: "38px 34px",
+          textAlign: "left",
+          position: "relative",
+          overflow: "hidden",
+        }}>
+          <SketchDotGrid opacity={0.07} className="!text-paper" />
+          <div style={{ position: "relative", zIndex: 2 }}>
+            <div style={{ fontFamily: FONT.mono, fontSize: 10, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: T.successLight, marginBottom: 10 }}>
+              Depois
+            </div>
+            <h3 style={{ fontFamily: FONT.display, fontSize: 24, fontWeight: 600, color: T.paper, marginBottom: 24 }}>
+              Com o Dossiê Runa
+            </h3>
+            <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 15, padding: 0, margin: 0 }}>
+              {comparison.after.map((item, idx) => (
+                <li key={idx} style={{ display: "flex", alignItems: "flex-start", gap: 12, fontFamily: FONT.sans, fontSize: 14, color: "rgba(245,240,230,0.84)", lineHeight: 1.65 }}>
+                  <Check size={15} color={T.successLight} style={{ flexShrink: 0, marginTop: 4 }} />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </R>
     </div>
   </section>
 );
 
 /* ── FAQ ── */
 const faqs = [
-  { q: "Preciso saber usar IA para aproveitar a ferramenta?", a: "Não. O formulário foi projetado para estrategistas que dominam marketing, não tecnologia. Você preenche o briefing estratégico guiado e a Runa executa a engenharia de prompt de forma completamente invisível." },
-  { q: "Meus dados e os dos meus clientes são seguros?", a: "Sim. Toda comunicação é criptografada em trânsito (HTTPS/TLS). Seus projetos ficam armazenados com isolamento na sua conta no banco de dados da Runa para você editar e exportar quando quiser, e os briefings são processados pela API do Google Gemini apenas para estruturar o seu documento. Você tem controle total para editar ou excluir seus projetos a qualquer momento." },
-  { q: "O PDF A3 pode ser personalizado com minha marca?", a: "Sim. Nos planos Estrategista e Boutique você pode adicionar logotipo, marca d'água e a assinatura tripla (Designer, Social Media, Agência) antes de exportar. No plano Boutique você também ativa o modo White-Label total no PDF e no Link Interativo de Aprovação." },
-  { q: "Qual a diferença para geradores de posts genéricos?", a: "Geradores criam conteúdo avulso. A Runa gera uma estratégia integrada — pilares, formatos, cronograma, scripts e layout visual — com um documento de agência para apresentar ao cliente." },
-  { q: "Funciona para qualquer nicho de mercado?", a: "Sim. O briefing estratégico guiado funciona em dezenas de nichos. Quanto mais específico você for nas respostas dos pilares estratégicos, mais precisa e personalizada será a arquitetura gerada." },
-  { q: "Posso trocar o preset depois de gerar a arquitetura?", a: "Sim. O Estúdio de Edição em Tempo Real permite trocar o preset a qualquer momento — fonte, cor e layout se atualizam instantaneamente sem perder o conteúdo gerado." },
+  { q: "Preciso saber usar IA?", a: "Não. Você responde 5 perguntas objetivas sobre o cliente e a Runa faz o resto." },
+  { q: "Meus dados e os dos meus clientes estão seguros?", a: "Sim. Toda comunicação é criptografada (HTTPS/TLS), seus projetos ficam isolados na sua conta e os briefings são processados via API paga do Google Gemini apenas para gerar seu Dossiê Runa — sem usar seus dados para treinar modelos públicos. Você pode editar ou excluir tudo quando quiser." },
+  { q: "Posso colocar minha marca no documento?", a: "Sim. Nos planos Estrategista e Boutique você usa sua própria marca d'água e suas assinaturas de Designer, Social Media e Agência. No Boutique, o Dossiê Runa e o link de aprovação ficam 100% white-label." },
+  { q: "Qual a diferença para geradores de post?", a: "Geradores entregam peças soltas. A Runa entrega um planejamento completo: estratégia, cronograma, formatos e o Dossiê Runa pronto para apresentar." },
+  { q: "Funciona para qualquer nicho?", a: "Sim. O briefing se adapta ao mercado do seu cliente — de saúde, beleza e gastronomia a arquitetura, moda, serviços e negócios locais." },
+  { q: "Posso trocar o preset depois?", a: "Sim. Fonte, cores e layout mudam com um clique, sem refazer o planejamento." },
 ];
 
 const FAQItem = ({ faq, i }) => {
@@ -1220,18 +1250,18 @@ const FinalCTA = () => (
   <section style={{ background: T.darkBg, padding: "148px 24px", textAlign: "center", position: "relative", overflow: "hidden" }}>
     <SketchDotGrid opacity={0.07} className="!text-paper" />
     <R style={{ position: "relative", zIndex: 2 }}>
-      <Label invert>Acesso Antecipado</Label>
+      <Label invert>Comece hoje</Label>
       <Rule invert style={{ marginBottom: 44 }} />
-      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(44px,7vw,92px)", color: T.paper, maxWidth: 780, margin: "0 auto 24px", lineHeight: 1.02, letterSpacing: "-0.03em" }}>
-        Entre para o<br /><em style={{ fontStyle: "italic", color: "rgba(245,240,230,0.55)", fontWeight: 400 }}>Estúdio Runa.</em>
+      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(42px,6.8vw,84px)", color: T.paper, maxWidth: 820, margin: "0 auto 24px", lineHeight: 1.03, letterSpacing: "-0.03em" }}>
+        Pare de entregar lista.<br /><em style={{ fontStyle: "italic", color: "rgba(245,240,230,0.58)", fontWeight: 400 }}>Entregue estratégia.</em>
       </h2>
-      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: "rgba(245,240,230,0.58)", maxWidth: 440, margin: "0 auto 52px", lineHeight: 1.85 }}>
-        Estrategistas premium não entregam listas. Entregam arquitetura. Sua próxima entrega pode mudar a percepção do seu trabalho para sempre.
+      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: "rgba(245,240,230,0.62)", maxWidth: 460, margin: "0 auto 52px", lineHeight: 1.85 }}>
+        Seu próximo planejamento pode mudar como o cliente enxerga o seu trabalho.
       </p>
-      <CTABtn large invert />
+      <CTABtn large invert>Testar grátis</CTABtn>
       <div style={{ marginTop: 36, display: "flex", justifyContent: "center", gap: 32, flexWrap: "wrap" }}>
-        {["Sem cartão de crédito", "Exportação A3 inclusa", "Suporte prioritário"].map((b, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: FONT.mono, fontSize: 11, color: "rgba(245,240,230,0.55)" }}>
+        {["Sem cartão de crédito", "1 planejamento completo", "Dossiê Runa incluso"].map((b, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: FONT.mono, fontSize: 11, color: "rgba(245,240,230,0.6)" }}>
             <Check size={13} color={T.paper} style={{ opacity: 0.7 }} /> {b}
           </div>
         ))}
@@ -1459,22 +1489,22 @@ const Pricing = () => {
       <SketchDotGrid opacity={0.07} className="!text-ink-primary" />
 
       <R style={{ textAlign: "center", marginBottom: 52, position: "relative", zIndex: 2 }}>
-        <Label>Planos & Preços</Label>
+        <Label>Planos</Label>
         <Rule style={{ marginBottom: 36 }} />
         <h2 style={{
           fontFamily: FONT.display, fontWeight: 500,
           fontSize: "clamp(34px,5vw,60px)", color: T.ink,
           maxWidth: 680, margin: "0 auto 20px", lineHeight: 1.08, letterSpacing: "-0.02em",
         }}>
-          Escolha o nível<br />
-          <em style={{ fontStyle: "italic", color: T.secondary, fontWeight: 400 }}>da sua arquitetura.</em>
+          Escolha o plano<br />
+          <em style={{ fontStyle: "italic", color: T.secondary, fontWeight: 400 }}>do seu tamanho.</em>
         </h2>
         <p style={{
           fontFamily: FONT.sans, fontWeight: 400,
-          fontSize: 15, color: T.secondary, maxWidth: 480,
+          fontSize: 15, color: T.secondary, maxWidth: 500,
           margin: "0 auto", lineHeight: 1.8,
         }}>
-          De criadores solo a agências de alta performance — cada plano foi calibrado para elevar sua entrega ao próximo nível.
+          Para social medias, designers e agências. Alterne entre mensal e anual para ver os valores com parcelamento em até 12x.
         </p>
 
         {/* Switch Faturamento Mensal / Anual */}
@@ -1494,20 +1524,28 @@ const Pricing = () => {
               color: cycle === 'mensal' ? T.paper : T.secondary,
             }}
           >
-            Plano Mensal
+            Mensal
           </button>
           <button
             onClick={() => setCycle('anual')}
             style={{
               fontFamily: FONT.sans, fontWeight: 700, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase",
-              padding: "10px 22px", borderRadius: 9999, border: "none", cursor: "pointer",
+              padding: "10px 20px", borderRadius: 9999, border: "none", cursor: "pointer",
               transition: `all 200ms ${EASE}`,
               display: "flex", alignItems: "center", gap: 8,
               background: cycle === 'anual' ? T.ink : "transparent",
               color: cycle === 'anual' ? T.paper : T.secondary,
             }}
           >
-            <span>Plano Anual</span>
+            <span>Anual</span>
+            <span style={{
+              fontFamily: FONT.mono, fontSize: 9, fontWeight: 600, letterSpacing: "0.08em",
+              padding: "3px 7px", borderRadius: 9999,
+              background: cycle === 'anual' ? T.successLight : T.subtle,
+              color: cycle === 'anual' ? T.ink : T.success,
+            }}>
+              -19%
+            </span>
           </button>
         </div>
       </R>
@@ -1521,7 +1559,7 @@ const Pricing = () => {
         {plans.map((plan, i) => <PricingCard key={plan.id} plan={plan} index={i} cycle={cycle} />)}
       </div>
 
-      {/* Degustação Gratuita (R$ 0 — Entrada sem atrito) */}
+      {/* Teste Grátis (R$ 0 — Entrada sem atrito) */}
       <R style={{ maxWidth: 1120, margin: "0 auto 44px", position: "relative", zIndex: 2 }}>
         <div style={{
           background: T.elevated,
@@ -1542,17 +1580,17 @@ const Pricing = () => {
                 textTransform: "uppercase", background: T.subtle, color: T.ink,
                 border: `1px solid ${T.border}`, borderRadius: 6, padding: "4px 10px",
               }}>
-                DEGUSTAÇÃO GRATUITA · R$ 0
+                TESTE GRÁTIS · R$ 0
               </span>
               <span style={{ fontFamily: FONT.mono, fontSize: 10, color: T.muted, letterSpacing: "0.14em", textTransform: "uppercase" }}>
                 SEM CARTÃO DE CRÉDITO
               </span>
             </div>
             <h3 style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 22, color: T.ink, margin: "0 0 6px" }}>
-              Prefere sentir o Estúdio Runa antes de assinar?
+              Quer testar antes?
             </h3>
             <p style={{ fontFamily: FONT.sans, fontSize: 13.5, color: T.secondary, margin: 0, lineHeight: 1.65 }}>
-              Crie sua conta gratuita e gere <strong>1 arquitetura editorial completa</strong> com 1 cliente no Cofre e exportação em PDF A4 (com selo discreto "Produzido com Runa").
+              Crie sua conta grátis e gere <strong>1 planejamento completo no Dossiê Runa</strong>, com 1 cliente salvo e exportação em PDF (com selo discreto "Produzido com Runa"). Sem cartão.
             </p>
           </div>
           <Link
@@ -1573,7 +1611,7 @@ const Pricing = () => {
               whiteSpace: "nowrap",
             }}
           >
-            Testar Grátis Agora →
+            Testar grátis →
           </Link>
         </div>
       </R>
@@ -1582,9 +1620,10 @@ const Pricing = () => {
       <R style={{ textAlign: "center", position: "relative", zIndex: 2 }}>
         <p style={{
           fontFamily: FONT.mono, fontWeight: 400,
-          fontSize: 11, color: T.muted, letterSpacing: "0.04em",
+          fontSize: 11, color: T.muted, letterSpacing: "0.04em", lineHeight: 1.7,
         }}>
-          Todos os planos incluem 7 dias de garantia incondicional e parcelamento real em até 12x no plano anual. Cancele quando quiser.
+          Anual: Essencial R$ 660/ano (12x de R$ 55) · Estrategista R$ 1.428/ano (12x de R$ 119) · Boutique R$ 2.868/ano (12x de R$ 239).<br />
+          7 dias de garantia. Cancele quando quiser.
         </p>
       </R>
     </section>
