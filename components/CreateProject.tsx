@@ -44,6 +44,20 @@ import {
 
 const BASIC_PRESETS = new Set(['standard', 'minimal_sand', 'minimal_gray', 'classic_gold', 'luxury_cream']);
 
+const isHexColorDark = (color?: string): boolean => {
+  if (!color) return false;
+  let hex = color.replace('#', '').trim();
+  if (hex.length === 3) {
+    hex = hex.split('').map((c) => c + c).join('');
+  }
+  if (hex.length !== 6) return false;
+  const r = parseInt(hex.slice(0, 2), 16) || 0;
+  const g = parseInt(hex.slice(2, 4), 16) || 0;
+  const b = parseInt(hex.slice(4, 6), 16) || 0;
+  const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+  return yiq < 128;
+};
+
 const html2pdf = (window as any).html2pdf;
 
 type WorkflowStep = 'inicio' | 'entrada-guiada' | 'entrada-livre' | 'entrada-texto' | 'entrada-diagnostico' | 'studio';
@@ -2053,118 +2067,176 @@ const CreateProject: React.FC = () => {
           )}
         </aside>
 
-        {/* Barra de Redimensionamento e Ocultação entre o Formulário e a Preview (apenas desktop) */}
-        {!isPanelCollapsed && (
-          <div
-            onMouseDown={handleMouseDownResize}
-            className={`no-print hidden md:flex group relative w-3.5 hover:w-5 bg-paper-subtle/70 dark:bg-charcoal-bg hover:bg-border-subtle/80 dark:hover:bg-charcoal-hover border-r-[1.5px] border-border-subtle dark:border-charcoal-border cursor-col-resize flex-col items-center justify-center transition-all z-30 select-none ${
-              isResizing ? 'bg-border-subtle dark:bg-charcoal-hover w-5' : ''
-            }`}
-            title="Arraste para redimensionar a largura do formulário"
-          >
+        {/* Barra de Redimensionamento e Ocultação/Exibição fixa na mesma posição (apenas desktop) */}
+        <div
+          onMouseDown={!isPanelCollapsed ? handleMouseDownResize : undefined}
+          className={`no-print hidden md:flex group relative w-4 bg-paper-subtle/75 dark:bg-charcoal-bg border-r-[1.5px] border-border-subtle dark:border-charcoal-border flex-col items-center justify-center transition-all z-30 select-none ${
+            !isPanelCollapsed
+              ? `hover:w-5 hover:bg-border-subtle/80 dark:hover:bg-charcoal-hover cursor-col-resize ${
+                  isResizing ? 'bg-border-subtle dark:bg-charcoal-hover w-5' : ''
+                }`
+              : 'w-5 bg-paper-subtle/90 dark:bg-charcoal-surface/90'
+          }`}
+          title={
+            isPanelCollapsed
+              ? 'Exibir formulário'
+              : 'Arraste para redimensionar a largura do formulário'
+          }
+        >
+          {!isPanelCollapsed && (
             <div className="w-1 h-10 rounded-full bg-border-input dark:bg-charcoal-border group-hover:bg-ink-primary dark:group-hover:bg-paper transition-colors mb-4" />
+          )}
 
-            {/* Botão para Ocultar Painel */}
+          {/* Botão unificado Ocultar / Exibir Formulário (sempre no mesmo lugar) + hint ao passar o mouse */}
+          <div className="relative group/toggle flex items-center">
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setIsPanelCollapsed(true);
+                setIsPanelCollapsed((prev) => !prev);
               }}
-              className="w-6 h-6 rounded-full bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark flex items-center justify-center text-ink-primary dark:text-paper transition-transform hover:scale-110 cursor-pointer"
-              title="Ocultar Painel do Formulário"
+              className="w-7 h-7 rounded-full bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark flex items-center justify-center text-ink-primary dark:text-paper transition-transform hover:scale-110 cursor-pointer"
+              aria-label={isPanelCollapsed ? 'Exibir formulário' : 'Ocultar formulário'}
             >
-              <PanelLeftClose size={13} />
+              {isPanelCollapsed ? <PanelLeftOpen size={13} /> : <PanelLeftClose size={13} />}
             </button>
+
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute left-full ml-2.5 whitespace-nowrap px-2.5 py-1 rounded-[7px] bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary font-mono text-[10px] font-semibold tracking-[0.1em] uppercase shadow-ink-sm opacity-0 -translate-x-1 group-hover/toggle:opacity-100 group-hover/toggle:translate-x-0 transition-all duration-150 z-50"
+            >
+              {isPanelCollapsed ? 'Exibir formulário' : 'Ocultar formulário'}
+            </span>
           </div>
-        )}
+        </div>
 
         {/* Preview Area — Canvas Papel com SketchDotGrid */}
         <section className="flex-1 bg-paper dark:bg-charcoal-bg overflow-y-auto p-6 sm:p-12 transition-colors duration-300 relative scroll-smooth">
             <SketchDotGrid opacity={0.07} />
 
-            {/* Header Flutuante de Projeto */}
-            <div className="sticky top-0 -mt-6 sm:-mt-12 -mx-6 sm:-mx-12 mb-8 px-6 py-4 z-30 bg-paper/92 dark:bg-charcoal-bg/92 backdrop-blur-md border-b-[1.5px] border-border-subtle dark:border-charcoal-border flex flex-wrap justify-between items-center gap-4">
-                <div className="flex items-center gap-3.5 min-w-0">
-                    {/* Botão de Expandir Painel quando estiver Oculto */}
-                    {isPanelCollapsed && (
-                      <button
-                        onClick={() => setIsPanelCollapsed(false)}
-                        className="btn-runa-primary flex items-center gap-2 px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.16em] uppercase shrink-0 cursor-pointer"
-                        title="Expandir Formulário"
-                      >
-                        <PanelLeftOpen size={14} />
-                        <span>EXIBIR FORMULÁRIO</span>
-                      </button>
-                    )}
-                    <span className="font-mono text-[10px] font-medium text-ink-muted dark:text-paper/45 tracking-[0.22em] uppercase shrink-0">
-                      PROJETO ATIVO
-                    </span>
+            {/* Header Flutuante de Projeto com contraste dinâmico conforme o fundo do documento */}
+            {(() => {
+              const docBgIsDark = doc ? isHexColorDark(layoutSettings.colorBackground) : false;
+              const headerStyle: React.CSSProperties | undefined = doc
+                ? {
+                    backgroundColor: docBgIsDark
+                      ? 'rgba(22, 20, 19, 0.94)'
+                      : 'rgba(250, 247, 242, 0.95)',
+                    borderColor: docBgIsDark ? '#332E2B' : '#DDD5C7',
+                  }
+                : undefined;
+
+              return (
+                <div
+                  style={headerStyle}
+                  className={`sticky top-0 -mt-6 sm:-mt-12 -mx-6 sm:-mx-12 mb-8 px-6 py-4 z-30 backdrop-blur-md border-b-[1.5px] flex flex-wrap justify-between items-center gap-4 transition-colors duration-200 ${
+                    !doc
+                      ? 'bg-paper/95 dark:bg-charcoal-bg/95 border-border-subtle dark:border-charcoal-border'
+                      : ''
+                  }`}
+                >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                        {/* Apenas no mobile caso o painel seja ocultado */}
+                        {isPanelCollapsed && (
+                          <button
+                            type="button"
+                            onClick={() => setIsPanelCollapsed(false)}
+                            className="md:hidden btn-runa-primary flex items-center gap-1.5 px-3 py-1.5 font-mono text-[10px] font-semibold tracking-[0.12em] uppercase shrink-0 cursor-pointer"
+                            title="Exibir formulário"
+                          >
+                            <PanelLeftOpen size={13} />
+                            <span>FORMULÁRIO</span>
+                          </button>
+                        )}
+                        <span
+                          style={
+                            doc
+                              ? {
+                                  color: docBgIsDark
+                                    ? 'rgba(245, 240, 230, 0.62)'
+                                    : '#57524C',
+                                }
+                              : undefined
+                          }
+                          className={`font-mono text-[10px] font-semibold tracking-[0.22em] uppercase shrink-0 ${
+                            !doc ? 'text-ink-muted dark:text-paper/45' : ''
+                          }`}
+                        >
+                          PROJETO ATIVO
+                        </span>
+                        {doc && (
+                          <h3
+                            style={{
+                              color: docBgIsDark ? '#F5F0E6' : '#1A1817',
+                            }}
+                            className="font-display text-lg italic font-semibold truncate max-w-xs md:max-w-md"
+                            title={doc.title}
+                          >
+                            {doc.title}
+                          </h3>
+                        )}
+                    </div>
                     {doc && (
-                      <h3 className="font-display text-lg italic text-ink-primary dark:text-paper font-medium truncate max-w-xs md:max-w-md">
-                        {doc.title}
-                      </h3>
+                        <div className="flex items-center gap-2 flex-wrap shrink-0">
+                            <button
+                                onClick={resetAll}
+                                className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] cursor-pointer"
+                            >
+                                NOVO
+                            </button>
+                            <button
+                                onClick={() => setTeleprompterOpen(true)}
+                                className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
+                                title="Abrir Modo Teleprompter e Folha de Gravação de Reels"
+                            >
+                                <Film size={12} />
+                                <span>TELEPROMPTER</span>
+                            </button>
+                            <button
+                                onClick={() => setShareModalOpen(true)}
+                                className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
+                                title="Link Interativo de Aprovação de Pauta"
+                            >
+                                <Share2 size={12} />
+                                <span>APROVAÇÃO</span>
+                                {shareInfo.shareEnabled && (
+                                  <span
+                                    className={`w-2 h-2 rounded-full ${
+                                      shareInfo.approvalStatus === 'APPROVED'
+                                        ? 'bg-semantic-success'
+                                        : shareInfo.approvalStatus === 'CHANGES_REQUESTED'
+                                        ? 'bg-semantic-warning'
+                                        : 'bg-ink-primary dark:bg-paper'
+                                    }`}
+                                  />
+                                )}
+                            </button>
+                            <button
+                                onClick={() => saveToBackend(doc, layoutSettings)}
+                                className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] cursor-pointer"
+                            >
+                                SALVAR
+                            </button>
+                            <button
+                                onClick={exportAsPDF}
+                                disabled={exporting}
+                                className="btn-runa-primary px-4 sm:px-5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.16em] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                                {exporting
+                                  ? 'GERANDO PDF...'
+                                  : `EXPORTAR ${
+                                      pdfFormat === 'mobile'
+                                        ? 'MOBILE'
+                                        : pdfFormat === 'a3' && hasA3Export
+                                        ? 'A3'
+                                        : 'A4'
+                                    }`}
+                            </button>
+                        </div>
                     )}
                 </div>
-                {doc && (
-                    <div className="flex items-center gap-2 flex-wrap shrink-0">
-                        <button
-                            onClick={resetAll}
-                            className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] cursor-pointer"
-                        >
-                            NOVO
-                        </button>
-                        <button
-                            onClick={() => setTeleprompterOpen(true)}
-                            className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
-                            title="Abrir Modo Teleprompter e Folha de Gravação de Reels"
-                        >
-                            <Film size={12} />
-                            <span>TELEPROMPTER</span>
-                        </button>
-                        <button
-                            onClick={() => setShareModalOpen(true)}
-                            className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
-                            title="Link Interativo de Aprovação de Pauta"
-                        >
-                            <Share2 size={12} />
-                            <span>APROVAÇÃO</span>
-                            {shareInfo.shareEnabled && (
-                              <span
-                                className={`w-2 h-2 rounded-full ${
-                                  shareInfo.approvalStatus === 'APPROVED'
-                                    ? 'bg-semantic-success'
-                                    : shareInfo.approvalStatus === 'CHANGES_REQUESTED'
-                                    ? 'bg-semantic-warning'
-                                    : 'bg-ink-primary dark:bg-paper'
-                                }`}
-                              />
-                            )}
-                        </button>
-                        <button
-                            onClick={() => saveToBackend(doc, layoutSettings)}
-                            className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] cursor-pointer"
-                        >
-                            SALVAR
-                        </button>
-                        <button
-                            onClick={exportAsPDF}
-                            disabled={exporting}
-                            className="btn-runa-primary px-4 sm:px-5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.16em] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                        >
-                            {exporting
-                              ? 'GERANDO PDF...'
-                              : `EXPORTAR ${
-                                  pdfFormat === 'mobile'
-                                    ? 'MOBILE'
-                                    : pdfFormat === 'a3' && hasA3Export
-                                    ? 'A3'
-                                    : 'A4'
-                                }`}
-                        </button>
-                    </div>
-                )}
-            </div>
+              );
+            })()}
 
             {doc ? (
                 <div className="relative z-10 max-w-4xl mx-auto shadow-ink-lg dark:shadow-ink-lg-dark border-[1.5px] border-border-subtle dark:border-charcoal-border bg-white rounded-[6px] overflow-hidden">

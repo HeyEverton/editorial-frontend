@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { EditorialDocument, LayoutSettings } from '../types';
+import { RunaLogo } from './RunaLogo';
 
 interface DocumentPreviewProps {
   doc: EditorialDocument;
@@ -439,10 +440,19 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                   </div>
                 )}
 
-                <div className="flex flex-col items-end pl-8 border-l border-gray-200/30">
-                    <div className={`text-[8px] font-bold uppercase tracking-[0.6em] opacity-80 mb-2`}>
-                        {settings.companyName || 'RUNA'}
+                <div
+                  className="flex flex-col items-end pl-8 border-l"
+                  style={{ borderColor: docBorderColor, color: settings.colorText }}
+                >
+                  {!settings.companyName || settings.companyName.trim().toUpperCase() === 'RUNA' ? (
+                    <div className="opacity-90">
+                      <RunaLogo variant="stacked" size={48} color={settings.colorText} />
                     </div>
+                  ) : (
+                    <div className="text-[9px] font-bold uppercase tracking-[0.5em] opacity-85 mb-2">
+                      {settings.companyName}
+                    </div>
+                  )}
                 </div>
               </div>
           </div>

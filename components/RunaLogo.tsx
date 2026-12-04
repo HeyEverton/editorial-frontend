@@ -14,6 +14,8 @@ export interface RunaLogoProps {
   /** Altura base em pixels (escala proporcionalmente conforme a variação) */
   size?: number;
   className?: string;
+  /** Cor explícita opcional (sobrescreve dark/light da UI — útil em documentos/PDF) */
+  color?: string;
   /** Exibe legenda opcional abaixo na variação horizontal/stacked */
   showSubtitle?: boolean;
   subtitle?: string;
@@ -69,13 +71,18 @@ export const RunaLogo: React.FC<RunaLogoProps> = ({
   variant = 'horizontal',
   size = 36,
   className = '',
+  color,
   showSubtitle = false,
   subtitle = 'ATELIÊ EDITORIAL',
 }) => {
+  const colorStyle = color ? { color } : undefined;
+  const defaultColorClass = color ? '' : 'text-ink-primary dark:text-paper';
+
   if (variant === 'icon') {
     return (
       <span
-        className={`inline-flex items-center justify-center text-ink-primary dark:text-paper ${className}`}
+        style={colorStyle}
+        className={`inline-flex items-center justify-center ${defaultColorClass} ${className}`}
         role="img"
         aria-label="Runa"
       >
@@ -87,7 +94,8 @@ export const RunaLogo: React.FC<RunaLogoProps> = ({
   if (variant === 'wordmark') {
     return (
       <span
-        className={`inline-flex flex-col items-start text-ink-primary dark:text-paper ${className}`}
+        style={colorStyle}
+        className={`inline-flex flex-col items-start ${defaultColorClass} ${className}`}
         role="img"
         aria-label="Runa"
       >
@@ -104,7 +112,8 @@ export const RunaLogo: React.FC<RunaLogoProps> = ({
   if (variant === 'stacked') {
     return (
       <span
-        className={`inline-flex flex-col items-center text-ink-primary dark:text-paper ${className}`}
+        style={colorStyle}
+        className={`inline-flex flex-col items-center ${defaultColorClass} ${className}`}
         role="img"
         aria-label="Runa — Arquitetura Editorial"
       >
