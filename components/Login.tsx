@@ -59,7 +59,8 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
             setLoading(true);
             try {
                 const response = await login(email.trim(), senha);
-                setSuccess(`Bem-vindo, ${response.user.nome || response.user.email}!`);
+                const displayName = response?.user?.nome || response?.user?.email || email.trim();
+                setSuccess(`Bem-vindo, ${displayName}!`);
 
                 setTimeout(() => {
                     if (onLoginSuccess) {
@@ -87,7 +88,8 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
             setLoading(true);
             try {
                 const response = await register(email.trim(), senha, nome.trim());
-                setSuccess(`Conta criada com sucesso! Bem-vindo, ${response.user.nome || response.user.email}.`);
+                const displayName = response?.user?.nome || response?.user?.email || nome.trim();
+                setSuccess(`Conta criada com sucesso! Bem-vindo, ${displayName}.`);
 
                 setTimeout(() => {
                     if (onLoginSuccess) {

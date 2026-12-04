@@ -1,7 +1,8 @@
 import axios from 'axios';
+import { normalizeApiBaseUrl, isUnexpectedHtmlResponse } from '../utils/apiUrl';
 
-// Usar variável de ambiente em produção, localhost em desenvolvimento
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+// Usar variável de ambiente em produção (normalizada), localhost em desenvolvimento
+const API_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_URL);
 if (import.meta.env.DEV) {
     console.log('API_URL carregada:', API_URL);
 }
@@ -14,6 +15,26 @@ const api = axios.create({
         'Content-Type': 'application/json',
     },
 });
+
+// Interceptor de resposta: bloqueia fallback SPA (HTML) disfarçado de 200 OK
+api.interceptors.response.use(
+    (response) => {
+        if (isUnexpectedHtmlResponse(response.data)) {
+            return Promise.reject({
+                response: {
+                    status: 502,
+                    data: {
+                        error: 'Configuração de API inválida',
+                        message:
+                            'A API respondeu HTML em vez de JSON. Verifique se VITE_API_URL no deploy aponta para a URL HTTPS do backend (ex: https://seu-backend.up.railway.app/api).',
+                    },
+                },
+            });
+        }
+        return response;
+    },
+    (error) => Promise.reject(error)
+);
 
 // Interceptor para adicionar token em todas as requisições
 api.interceptors.request.use(
@@ -90,12 +111,22 @@ export async function register(email: string, senha: string, nome?: string): Pro
             nome,
         });
 
+        if (!response.data?.token || !response.data?.user) {
+            throw {
+                response: {
+                    data: {
+                        message: 'Resposta inválida do servidor ao criar conta. Verifique a configuração de VITE_API_URL.',
+                    },
+                },
+            };
+        }
+
         // Salvar token
         setToken(response.data.token);
 
         return response.data;
     } catch (error: any) {
-        throw error.response?.data || { message: 'Erro ao registrar usuário' };
+        throw error.response?.data || { message: error?.message || 'Erro ao registrar usuário' };
     }
 }
 
@@ -107,12 +138,22 @@ export async function login(email: string, senha: string): Promise<AuthResponse>
             senha,
         });
 
+        if (!response.data?.token || !response.data?.user) {
+            throw {
+                response: {
+                    data: {
+                        message: 'Resposta inválida do servidor ao autenticar. Verifique a configuração de VITE_API_URL.',
+                    },
+                },
+            };
+        }
+
         // Salvar token
         setToken(response.data.token);
 
         return response.data;
     } catch (error: any) {
-        throw error.response?.data || { message: 'Erro ao fazer login' };
+        throw error.response?.data || { message: error?.message || 'Erro ao fazer login' };
     }
 }
 

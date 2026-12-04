@@ -1,14 +1,30 @@
 import axios from 'axios';
 import { EditorialDocument, LayoutSettings } from '../types';
 import { ApprovalStatus, SessionFeedback, SessionFeedbackStatus } from './projectService';
+import { normalizeApiBaseUrl, isUnexpectedHtmlResponse } from '../utils/apiUrl';
 
-const API_BASE =
-  (import.meta as any).env?.VITE_API_URL || 'http://localhost:3001/api';
+const API_BASE = normalizeApiBaseUrl((import.meta as any).env?.VITE_API_URL);
 
 const publicApi = axios.create({
   baseURL: API_BASE,
   headers: { 'Content-Type': 'application/json' },
 });
+
+publicApi.interceptors.response.use(
+  (response) => {
+    if (isUnexpectedHtmlResponse(response.data)) {
+      return Promise.reject({
+        response: {
+          data: {
+            message: 'A URL da API está incorreta (retornou HTML). Verifique VITE_API_URL.',
+          },
+        },
+      });
+    }
+    return response;
+  },
+  (error) => Promise.reject(error)
+);
 
 export interface PublicReviewProject {
   name: string;
