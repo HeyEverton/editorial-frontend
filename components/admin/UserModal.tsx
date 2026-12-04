@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import api from '../../services/authService';
 import IdeaSparkLoader from '../IdeaSparkLoader';
@@ -123,8 +124,13 @@ export const UserModal: React.FC<UserModalProps> = ({
     });
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/45 backdrop-blur-[4px] p-4 overflow-y-auto font-sans animate-modal-overlay">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-ink-primary/55 backdrop-blur-[4px] p-4 sm:p-6 font-sans animate-modal-overlay"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="bg-paper dark:bg-charcoal-surface border-[1.5px] border-ink-primary dark:border-paper rounded-[20px] p-7 sm:p-8 shadow-ink-lg dark:shadow-ink-lg-dark max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden relative animate-modal-content">
         {/* Close Button */}
         <button
@@ -342,6 +348,7 @@ export const UserModal: React.FC<UserModalProps> = ({
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

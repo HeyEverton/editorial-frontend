@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Plus, Search, Edit2, Trash2, X, AlertTriangle } from 'lucide-react';
 import { ConfirmDialog } from '../ConfirmDialog';
 import api from '../../services/authService';
@@ -216,10 +217,16 @@ export const PermissionsManagement: React.FC = () => {
           </div>
         </div>
 
-        {/* Modal Criar / Editar Permissão */}
-        {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/45 backdrop-blur-[4px] p-4 font-sans animate-modal-overlay">
-            <div className="bg-paper dark:bg-charcoal-surface border-[1.5px] border-ink-primary dark:border-paper rounded-[20px] p-7 sm:p-8 shadow-ink-lg dark:shadow-ink-lg-dark max-w-xl w-full relative space-y-6 animate-modal-content">
+        {/* Modal Criar / Editar Permissão via Portal */}
+        {isModalOpen &&
+          createPortal(
+            <div
+              className="fixed inset-0 z-[9999] flex items-center justify-center bg-ink-primary/55 backdrop-blur-[4px] p-4 sm:p-6 font-sans animate-modal-overlay"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setIsModalOpen(false);
+              }}
+            >
+              <div className="bg-paper dark:bg-charcoal-surface border-[1.5px] border-ink-primary dark:border-paper rounded-[20px] p-7 sm:p-8 shadow-ink-lg dark:shadow-ink-lg-dark max-w-xl w-full max-h-[90vh] overflow-y-auto relative space-y-6 animate-modal-content">
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="ui-dialog-close-btn absolute top-6 right-6 p-2 text-ink-muted hover:text-ink-primary dark:text-paper/50 dark:hover:text-paper hover:bg-paper-subtle dark:hover:bg-charcoal-hover"
@@ -330,7 +337,8 @@ export const PermissionsManagement: React.FC = () => {
                 </div>
               </form>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* Confirm Delete Dialog */}
