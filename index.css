@@ -1,0 +1,153 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* RUNA 2.0 — Light Mode (Papel Algodão & Tinta Nanquim) */
+  --bg-paper: #F5F0E6;
+  --bg-paper-elevated: #FAF7F2;
+  --bg-paper-subtle: #EBE4D7;
+  --ink-primary: #1A1817;
+  --ink-hover: #2D2926;
+  --ink-secondary: #57524C;
+  --ink-muted: #8C857D;
+  --border-subtle: #DDD5C7;
+  --border-input: #D6CFC4;
+  --border-strong: #1A1817;
+
+  /* RUNA 2.0 — Dark Mode (Caderno Carvão) */
+  --dark-bg: #161413;
+  --dark-surface: #1F1C1A;
+  --dark-surface-hover: #2A2623;
+  --dark-ink: #F5F0E6;
+  --dark-border: #332E2B;
+
+  /* Semântica dessaturada */
+  --semantic-success: #2E6F4E;
+  --semantic-success-bg: #E3EFE8;
+  --semantic-warning: #B4690E;
+  --semantic-warning-bg: #F7EBDA;
+  --semantic-danger: #B8382C;
+  --semantic-danger-bg: #F8E3E0;
+  --semantic-info: #355C7D;
+  --semantic-info-bg: #E4ECF2;
+
+  /* Raios orgânicos */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 9999px;
+
+  /* Sombras táteis deslocadas (Tactile Ink Offset) */
+  --shadow-card: 0 2px 0 0 #DDD5C7;
+  --shadow-ink-sm: 2px 2px 0 0 #1A1817;
+  --shadow-ink-md: 4px 4px 0 0 #1A1817;
+  --shadow-ink-lg: 6px 6px 0 0 #1A1817;
+
+  /* Motion */
+  --ease-atelier: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dark body,
+html.dark body {
+  background-color: var(--dark-bg);
+  color: var(--dark-ink);
+}
+
+/* Tipografia oficial RUNA 2.0 */
+.serif,
+.font-display {
+  font-family: 'Fraunces', Georgia, serif;
+}
+
+.font-mono,
+.mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Fontes auxiliares para presets de documento do cliente */
+.playfair {
+  font-family: 'Playfair Display', serif;
+}
+
+.syne {
+  font-family: 'Syne', sans-serif;
+}
+
+.montserrat {
+  font-family: 'Montserrat', sans-serif;
+}
+
+/* MODO PDF ESTRITO */
+.pdf-export-mode {
+  box-sizing: border-box !important;
+  box-shadow: none !important;
+  border: none !important;
+  overflow: visible !important;
+  display: block !important;
+  margin: 0 !important;
+  padding: 20mm !important;
+  position: relative !important;
+}
+
+.pdf-mode-a3,
+#editorial-doc.pdf-mode-a3 {
+  width: 297mm !important;
+  min-width: 297mm !important;
+}
+
+.pdf-mode-a4,
+#editorial-doc.pdf-mode-a4 {
+  width: 210mm !important;
+  min-width: 210mm !important;
+}
+
+.page-break-avoid {
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+  display: block !important;
+  position: relative !important;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Scrollbar orgânica Papel & Nanquim */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-paper-subtle);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C4BBAF;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: var(--dark-bg);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: var(--dark-border);
+}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Eye, Edit2, Phone, CreditCard, Shield, User as UserIcon } from 'lucide-react';
+import { Search, Eye } from 'lucide-react';
 import { UserModal } from './UserModal';
+import api from '../../services/authService';
 
 interface UserListItem {
   id: string;
@@ -30,35 +31,18 @@ export const UsersManagement: React.FC = () => {
   const [selectedUserId, setSelectedUserId] = useState<string | undefined>(undefined);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const token = localStorage.getItem('auth_token');
-
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      const headers = { Authorization: `Bearer ${token}` };
-
       const [usersRes, rolesRes, plansRes] = await Promise.all([
-        fetch('http://localhost:3001/api/admin/users', { headers }),
-        fetch('http://localhost:3001/api/admin/roles', { headers }),
-        fetch('http://localhost:3001/api/admin/permissions', { headers }), // fallback or plans
+        api.get('/admin/users'),
+        api.get('/admin/roles'),
+        api.get('/admin/plans'),
       ]);
 
-      if (usersRes.ok) {
-        const usersData = await usersRes.json();
-        setUsers(usersData);
-      }
-
-      if (rolesRes.ok) {
-        const rolesData = await rolesRes.json();
-        setRoles(rolesData);
-      }
-
-      // Default hardcoded plans fallback if not returned
-      setPlans([
-        { id: 'plan_essencial', name: 'Essencial' },
-        { id: 'plan_elite', name: 'Elite' },
-        { id: 'plan_master', name: 'Master Black' },
-      ]);
+      setUsers(Array.isArray(usersRes.data) ? usersRes.data : []);
+      setRoles(Array.isArray(rolesRes.data) ? rolesRes.data : []);
+      setPlans(Array.isArray(plansRes.data) ? plansRes.data : []);
     } catch (err) {
       console.error('Erro ao carregar lista de usuários:', err);
     } finally {

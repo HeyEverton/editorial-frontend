@@ -1,11 +1,59 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { getCurrentUser, updateUserProfile, User } from '../services/authService';
-import { User as UserIcon, Mail, Phone, CreditCard, Shield, KeyRound, X, Check, Edit3 } from 'lucide-react';
+import {
+    getSubscriptionStatus,
+    cancelSubscription,
+    SubscriptionStatusResponse,
+    SubscriptionInvoiceItem,
+} from '../services/paymentService';
+import { ConfirmDialog } from './ConfirmDialog';
+import { X, Check, Edit3, CreditCard, ExternalLink, ArrowUpRight, AlertCircle } from 'lucide-react';
+
+const STATUS_BADGE_MAP: Record<string, { label: string; className: string }> = {
+    ACTIVE: {
+        label: 'ATIVA',
+        className:
+            'bg-semantic-success-bg text-semantic-success border-semantic-success/35 dark:bg-semantic-success/20 dark:text-[#78CCA0] dark:border-semantic-success/40',
+    },
+    PENDING: {
+        label: 'PENDENTE',
+        className:
+            'bg-semantic-warning-bg text-semantic-warning border-semantic-warning/35 dark:bg-semantic-warning/20 dark:text-[#E5A95C] dark:border-semantic-warning/40',
+    },
+    OVERDUE: {
+        label: 'EM ATRASO',
+        className:
+            'bg-semantic-danger-bg text-semantic-danger border-semantic-danger/35 dark:bg-semantic-danger/20 dark:text-[#E88379] dark:border-semantic-danger/40',
+    },
+    CANCELED: {
+        label: 'CANCELADA',
+        className:
+            'bg-paper-subtle text-ink-secondary border-border-subtle dark:bg-charcoal-hover dark:text-paper/65 dark:border-charcoal-border',
+    },
+    INACTIVE: {
+        label: 'INATIVA',
+        className:
+            'bg-paper-subtle text-ink-secondary border-border-subtle dark:bg-charcoal-hover dark:text-paper/65 dark:border-charcoal-border',
+    },
+};
+
+const PAYMENT_STATUS_LABEL: Record<string, string> = {
+    CONFIRMED: 'Confirmado',
+    RECEIVED: 'Pago',
+    PENDING: 'Pendente',
+    OVERDUE: 'Vencido',
+    REFUNDED: 'Estornado',
+    CANCELED: 'Cancelado',
+};
 
 const Profile: React.FC = () => {
     const [user, setUser] = useState<User | null>(null);
+    const [subscription, setSubscription] = useState<SubscriptionStatusResponse | null>(null);
     const [loading, setLoading] = useState(true);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
+    const [subFeedback, setSubFeedback] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
     // Form State para Edição
     const [nome, setNome] = useState('');
@@ -20,8 +68,12 @@ const Profile: React.FC = () => {
     const loadProfile = async () => {
         setLoading(true);
         try {
-            const currentUser = await getCurrentUser();
+            const [currentUser, subData] = await Promise.all([
+                getCurrentUser(),
+                getSubscriptionStatus().catch(() => null),
+            ]);
             setUser(currentUser);
+            setSubscription(subData);
             if (currentUser) {
                 setNome(currentUser.nome || '');
                 setEmail(currentUser.email || '');
@@ -85,229 +137,470 @@ const Profile: React.FC = () => {
         }
     };
 
+    const handleConfirmCancelSubscription = async () => {
+        setSubFeedback(null);
+        try {
+            const res = await cancelSubscription();
+            setSubFeedback({
+                text: res.message || 'Assinatura cancelada com sucesso.',
+                type: 'success',
+            });
+            await loadProfile();
+        } catch (err: any) {
+            setSubFeedback({
+                text: err.message || err.error || 'Não foi possível cancelar a assinatura.',
+                type: 'error',
+            });
+            throw err;
+        }
+    };
+
+    const formatDate = (dateStr?: string | null) => {
+        if (!dateStr) return '—';
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return '—';
+        return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+    };
+
+    const rawSubStatus = (
+        subscription?.subscriptionStatus ||
+        user?.subscriptionStatus ||
+        (user?.plan?.isActive ? 'ACTIVE' : 'INACTIVE')
+    ).toUpperCase();
+    const statusBadge = STATUS_BADGE_MAP[rawSubStatus] || STATUS_BADGE_MAP.INACTIVE;
+    const planName = subscription?.plan?.name || user?.plan?.name || 'Modo Degustação';
+    const billingCycle = subscription?.billingCycle || user?.billingCycle;
+    const renewalDate = subscription?.subscriptionDueDate || user?.subscriptionDueDate;
+    const canCancel = rawSubStatus === 'ACTIVE' || rawSubStatus === 'PENDING' || rawSubStatus === 'OVERDUE';
+
+    const invoices: SubscriptionInvoiceItem[] =
+        subscription?.payments ||
+        subscription?.recentPayments ||
+        subscription?.invoices ||
+        [];
+
     return (
-        <div className="p-6 sm:p-12 space-y-16 max-w-7xl mx-auto overflow-hidden animate-in fade-in slide-in-from-left-8 duration-700 dark:text-white font-sans">
-            <header className="space-y-6">
-                <div className="flex items-center gap-4">
-                    <span className="text-[9px] font-bold text-black/20 dark:text-white/20 tracking-[0.4em] uppercase">USUÁRIO & CONTA</span>
-                    <div className="h-px w-20 bg-black/5 dark:bg-white/5" />
-                </div>
-                <h1 className="serif text-4xl sm:text-6xl italic font-light tracking-tighter text-black dark:text-white leading-tight">Perfil de Usuário.</h1>
-                <p className="text-[11px] font-bold text-gray-400 dark:text-white/40 uppercase tracking-[0.3em] max-w-2xl leading-relaxed">
-                   SUAS INFORMAÇÕES DE ACESSO, DADOS CADASTRAIS E ASSINATURA NA PLATAFORMA RUNA.
-                </p>
-            </header>
+        <div className="min-h-full bg-paper dark:bg-charcoal-bg text-ink-primary dark:text-paper transition-colors duration-300 font-sans">
+            <div className="p-6 sm:p-12 space-y-12 sm:space-y-14 max-w-7xl mx-auto overflow-hidden page-unfold">
+                <header className="space-y-5">
+                    <div className="flex items-center gap-4">
+                        <span className="font-mono text-[10px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.28em] uppercase">
+                            USUÁRIO & CONTA
+                        </span>
+                        <div className="h-[1.5px] w-16 bg-border-subtle dark:bg-charcoal-border" />
+                    </div>
+                    <h1 className="font-display text-4xl sm:text-6xl italic font-normal tracking-tight text-ink-primary dark:text-paper leading-tight">
+                        Perfil de Usuário.
+                    </h1>
+                    <p className="text-xs font-medium text-ink-secondary dark:text-paper/65 tracking-[0.06em] max-w-2xl leading-relaxed">
+                        Suas informações de acesso, dados cadastrais e gestão da assinatura na plataforma Runa.
+                    </p>
+                </header>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                {/* ── CARD ESQUERDO: DADOS PESSOAIS ── */}
-                <div className="p-8 sm:p-12 border border-gray-100 dark:border-white/5 bg-white dark:bg-elite-dark space-y-12 shadow-sm">
-                     <div className="flex items-center gap-8">
-                        <div className="w-20 h-20 sm:w-24 sm:h-24 bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 flex items-center justify-center p-2 relative overflow-hidden group">
-                           <span className="serif text-3xl font-bold italic text-black dark:text-white">
-                               {user?.nome ? user.nome.charAt(0).toUpperCase() : 'U'}
-                           </span>
-                           <div 
-                              onClick={handleOpenEditModal}
-                              className="absolute inset-0 bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer"
-                           >
-                                <span className="text-[8px] font-black tracking-widest uppercase">EDITAR</span>
-                           </div>
-                        </div>
-                        <div className="space-y-2 min-w-0 flex-1">
-                           <h2 className="serif text-2xl sm:text-3xl italic font-bold tracking-tight text-black dark:text-white truncate">
-                               {loading ? 'Carregando...' : user?.nome || 'CURADOR DIGITAL'}
-                           </h2>
-                           <p className="text-[10px] text-gray-400 dark:text-white/40 font-bold tracking-widest uppercase truncate">
-                               {user?.email || 'N/A'}
-                           </p>
-                        </div>
-                     </div>
-
-                     <div className="space-y-6">
-                        <div className="space-y-2 border-b border-gray-50 dark:border-white/5 pb-4">
-                           <p className="text-[9px] font-bold tracking-[0.4em] text-gray-300 dark:text-white/20 uppercase">IDENTIFICADOR DE CONTA</p>
-                           <p className="text-[11px] font-mono opacity-80 uppercase tracking-widest text-black dark:text-white">
-                               {user?.id ? `USR-${String(user.id).toUpperCase()}` : 'N/A'}
-                           </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10">
+                    {/* ── CARD ESQUERDO: DADOS PESSOAIS ── */}
+                    <div className="ui-card rounded-[14px] p-7 sm:p-10 space-y-10 unfold-stagger-1">
+                        <div className="flex items-center gap-6 sm:gap-7">
+                            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-[14px] bg-paper-subtle dark:bg-charcoal-hover border-[1.5px] border-border-subtle dark:border-charcoal-border flex items-center justify-center p-2 relative overflow-hidden group shrink-0">
+                                <span className="font-display text-3xl font-bold italic text-ink-primary dark:text-paper">
+                                    {user?.nome ? user.nome.charAt(0).toUpperCase() : 'U'}
+                                </span>
+                                <div
+                                    onClick={handleOpenEditModal}
+                                    className="absolute inset-0 bg-ink-primary/80 text-paper opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer"
+                                >
+                                    <span className="font-mono text-[10px] font-semibold tracking-[0.16em] uppercase">EDITAR</span>
+                                </div>
+                            </div>
+                            <div className="space-y-1.5 min-w-0 flex-1">
+                                <h2 className="font-display text-2xl sm:text-3xl italic font-semibold tracking-tight text-ink-primary dark:text-paper truncate">
+                                    {loading ? 'Carregando...' : user?.nome || 'USUÁRIO'}
+                                </h2>
+                                <p className="font-mono text-xs text-ink-secondary dark:text-paper/60 truncate">
+                                    {user?.email || 'N/A'}
+                                </p>
+                            </div>
                         </div>
 
-                        <div className="space-y-2 border-b border-gray-50 dark:border-white/5 pb-4">
-                           <p className="text-[9px] font-bold tracking-[0.4em] text-gray-300 dark:text-white/20 uppercase">TELEFONE DE CONTATO</p>
-                           <p className="text-[11px] font-mono opacity-80 uppercase tracking-widest text-black dark:text-white">
-                               {user?.phone || 'Não informado'}
-                           </p>
+                        <div className="space-y-5">
+                            <div className="space-y-1.5 border-b border-border-subtle dark:border-charcoal-border pb-4">
+                                <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted dark:text-paper/45 uppercase">
+                                    IDENTIFICADOR DE CONTA
+                                </p>
+                                <p className="text-xs font-mono text-ink-primary dark:text-paper tracking-wider">
+                                    {user?.id ? `USR-${String(user.id).toUpperCase()}` : 'N/A'}
+                                </p>
+                            </div>
+
+                            <div className="space-y-1.5 border-b border-border-subtle dark:border-charcoal-border pb-4">
+                                <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted dark:text-paper/45 uppercase">
+                                    TELEFONE DE CONTATO
+                                </p>
+                                <p className="text-xs font-mono text-ink-primary dark:text-paper tracking-wider">
+                                    {user?.phone || 'Não informado'}
+                                </p>
+                            </div>
+
+                            <div className="space-y-1.5 border-b border-border-subtle dark:border-charcoal-border pb-4">
+                                <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted dark:text-paper/45 uppercase">
+                                    DOCUMENTO CPF
+                                </p>
+                                <p className="text-xs font-mono text-ink-primary dark:text-paper tracking-wider">
+                                    {user?.cpf || 'Não informado'}
+                                </p>
+                            </div>
+
+                            <div className="space-y-1.5 pb-1">
+                                <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-muted dark:text-paper/45 uppercase">
+                                    NÍVEL DE ACESSO & CARGO
+                                </p>
+                                <p className="text-xs font-semibold text-ink-primary dark:text-paper uppercase tracking-[0.1em]">
+                                    {user?.role || 'USUÁRIO'}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* ── CARD DIREITO: RESUMO DA CONTA E ASSINATURA ── */}
+                    <div className="p-7 sm:p-10 bg-ink-primary dark:bg-charcoal-surface text-paper border-[1.5px] border-ink-primary dark:border-charcoal-border rounded-[14px] shadow-ink-md dark:shadow-ink-md-dark space-y-10 flex flex-col justify-between unfold-stagger-2">
+                        <div className="space-y-8">
+                            <header className="space-y-3">
+                                <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.24em] text-paper/55">
+                                    RESUMO DA CONTA E ASSINATURA
+                                </h3>
+                                <div className="h-px bg-paper/15" />
+                            </header>
+
+                            <div className="space-y-7">
+                                {[
+                                    { label: 'PROJETOS CRIADOS NO ACERVO', value: loading ? '...' : String(user?.totalProjects ?? 0) },
+                                    { label: 'SALDO DE TOKENS DISPONÍVEIS', value: loading ? '...' : String(user?.tokens ?? 0) },
+                                    { label: 'PLANO ATUAL', value: loading ? '...' : planName.toUpperCase() },
+                                ].map((item, i) => (
+                                    <div key={i} className="flex justify-between items-end gap-6 border-b border-paper/10 pb-4 last:border-b-0 last:pb-0">
+                                        <p className="font-mono text-[10px] font-medium text-paper/60 uppercase tracking-[0.14em] pb-1">
+                                            {item.label}
+                                        </p>
+                                        <span className="font-display text-3xl sm:text-4xl italic font-semibold tracking-tight text-right text-paper">
+                                            {item.value}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
 
-                        <div className="space-y-2 border-b border-gray-50 dark:border-white/5 pb-4">
-                           <p className="text-[9px] font-bold tracking-[0.4em] text-gray-300 dark:text-white/20 uppercase">DOCUMENTO CPF</p>
-                           <p className="text-[11px] font-mono opacity-80 uppercase tracking-widest text-black dark:text-white">
-                               {user?.cpf || 'Não informado'}
-                           </p>
-                        </div>
-
-                        <div className="space-y-2 border-b border-gray-50 dark:border-white/5 pb-4">
-                           <p className="text-[9px] font-bold tracking-[0.4em] text-gray-300 dark:text-white/20 uppercase">NÍVEL DE ACESSO & CARGO</p>
-                           <p className="text-[11px] font-bold text-black dark:text-white uppercase tracking-widest">
-                               {user?.role || 'PLANO ELITE AGÊNCIA'}
-                           </p>
-                        </div>
-                     </div>
-                </div>
-
-                {/* ── CARD DIREITO: MÉTRICAS REAIS DO BANCO DE DADOS ── */}
-                <div className="p-8 sm:p-12 border border-black dark:border-white/20 bg-black dark:bg-elite-gray text-white space-y-12 shadow-2xl flex flex-col justify-between">
-                   <div className="space-y-10">
-                       <header className="space-y-2">
-                          <h3 className="text-[10px] font-black uppercase tracking-[0.5em] text-white/30 dark:text-white/20">MÉTRICAS REAIS DO BANCO DE DADOS</h3>
-                          <div className="h-px bg-white/10 dark:bg-white/5" />
-                       </header>
-                       
-                       <div className="space-y-8">
-                           {[
-                             { label: "PROJETOS CRIADOS NO ACERVO", value: loading ? "..." : String(user?.totalProjects ?? 0) },
-                             { label: "SALDO DE TOKENS DISPONÍVEIS", value: loading ? "..." : String(user?.tokens ?? 0) },
-                             { label: "PLANO ATIVO DE ASSINATURA", value: user?.plan?.name ? user.plan.name.toUpperCase() : "ESSENCIAL" }
-                           ].map((item, i) => (
-                             <div key={i} className="flex justify-between items-end gap-10">
-                                <p className="text-[10px] font-bold text-white/40 uppercase tracking-[0.3em] pb-1">{item.label}</p>
-                                <span className="serif text-3xl sm:text-4xl italic font-bold tracking-tighter text-right">{item.value}</span>
-                             </div>
-                           ))}
-                       </div>
-                   </div>
-
-                   <button 
-                      onClick={handleOpenEditModal}
-                      className="w-full py-5 border border-white/20 hover:border-white transition-all text-[10px] font-bold tracking-[0.4em] uppercase flex items-center justify-center gap-2 hover:bg-white hover:text-black"
-                   >
-                      <Edit3 size={14} /> EDITAR PERFIL
-                   </button>
-                </div>
-            </div>
-
-            {/* ── MODAL DE EDIÇÃO DE PERFIL ── */}
-            {isEditModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 animate-in fade-in duration-300 font-sans">
-                    <div className="bg-white dark:bg-elite-gray border border-gray-200 dark:border-white/10 p-8 shadow-2xl max-w-lg w-full relative space-y-6 animate-in zoom-in-95 duration-200">
                         <button
-                            onClick={() => setIsEditModalOpen(false)}
-                            className="absolute top-6 right-6 p-2 text-gray-400 hover:text-black dark:hover:text-white"
+                            onClick={handleOpenEditModal}
+                            className="w-full py-4 rounded-[10px] border-[1.5px] border-paper/35 hover:border-paper bg-transparent hover:bg-paper text-paper hover:text-ink-primary transition-all text-xs font-semibold tracking-[0.16em] uppercase flex items-center justify-center gap-2"
                         >
-                            <X size={18} />
+                            <Edit3 size={14} /> EDITAR PERFIL
                         </button>
+                    </div>
+                </div>
 
-                        <div className="space-y-2">
-                            <span className="text-[8px] font-black text-gray-400 dark:text-white/30 tracking-[0.4em] uppercase">
-                                ATUALIZAÇÃO CADASTRAL
-                            </span>
-                            <h2 className="serif text-3xl italic font-light text-black dark:text-white">
-                                Editar Próprio Perfil
+                {/* ── SEÇÃO: MINHA ASSINATURA ── */}
+                <section className="ui-card rounded-[14px] p-7 sm:p-10 space-y-8 unfold-stagger-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-[1.5px] border-border-subtle dark:border-charcoal-border pb-6">
+                        <div className="space-y-1.5">
+                            <div className="flex items-center gap-2 text-ink-muted dark:text-paper/50">
+                                <CreditCard size={14} />
+                                <span className="font-mono text-[10px] font-semibold tracking-[0.22em] uppercase">
+                                    GESTÃO FINANCEIRA
+                                </span>
+                            </div>
+                            <h2 className="font-display text-3xl italic font-normal text-ink-primary dark:text-paper">
+                                Minha Assinatura
                             </h2>
-                            <p className="text-[9px] font-bold text-gray-400 dark:text-white/40 tracking-[0.2em] uppercase">
-                                Modifique seus dados pessoais no banco de dados.
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3">
+                            <Link
+                                to="/#planos"
+                                className="btn-runa-primary px-6 py-3 text-[11px] font-semibold tracking-[0.14em] uppercase inline-flex items-center gap-1.5"
+                            >
+                                FAZER UPGRADE <ArrowUpRight size={14} />
+                            </Link>
+                            {canCancel && (
+                                <button
+                                    type="button"
+                                    onClick={() => setIsCancelDialogOpen(true)}
+                                    className="px-5 py-3 rounded-[10px] border-[1.5px] border-semantic-danger/45 bg-semantic-danger-bg/60 dark:bg-semantic-danger/15 text-semantic-danger dark:text-[#E88379] text-[11px] font-semibold tracking-[0.12em] uppercase hover:bg-semantic-danger hover:text-paper transition-all"
+                                >
+                                    CANCELAR ASSINATURA
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    {subFeedback && (
+                        <div
+                            className={`p-4 text-xs flex items-center gap-2.5 border-[1.5px] rounded-[10px] font-medium ${
+                                subFeedback.type === 'success'
+                                    ? 'bg-semantic-success-bg text-semantic-success border-semantic-success/35 dark:bg-semantic-success/15 dark:text-[#78CCA0] dark:border-semantic-success/40'
+                                    : 'bg-semantic-danger-bg text-semantic-danger border-semantic-danger/35 dark:bg-semantic-danger/15 dark:text-[#E88379] dark:border-semantic-danger/40'
+                            }`}
+                        >
+                            {subFeedback.type === 'success' ? <Check size={15} /> : <AlertCircle size={15} />}
+                            <span>{subFeedback.text}</span>
+                        </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                        <div className="p-5 rounded-[12px] bg-paper dark:bg-charcoal-bg border-[1.5px] border-border-subtle dark:border-charcoal-border space-y-2">
+                            <p className="font-mono text-[10px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase">
+                                PLANO ATUAL
+                            </p>
+                            <p className="font-display text-2xl italic font-semibold text-ink-primary dark:text-paper">
+                                {planName}
+                            </p>
+                            <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-ink-secondary dark:text-paper/60">
+                                {billingCycle ? `Ciclo ${billingCycle}` : 'Sem ciclo recorrente'}
                             </p>
                         </div>
 
-                        {message && (
-                            <div className={`p-4 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2 ${
-                                message.type === 'success' 
-                                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' 
-                                    : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
-                            }`}>
-                                {message.type === 'success' ? <Check size={16} /> : <X size={16} />}
-                                <span>{message.text}</span>
+                        <div className="p-5 rounded-[12px] bg-paper dark:bg-charcoal-bg border-[1.5px] border-border-subtle dark:border-charcoal-border space-y-2.5">
+                            <p className="font-mono text-[10px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase">
+                                STATUS
+                            </p>
+                            <div>
+                                <span
+                                    className={`inline-block px-3.5 py-1 rounded-full border-[1.5px] font-mono text-[10px] font-bold tracking-[0.16em] uppercase ${statusBadge.className}`}
+                                >
+                                    {statusBadge.label}
+                                </span>
+                            </div>
+                            <p className="text-xs text-ink-secondary dark:text-paper/60 leading-relaxed">
+                                {rawSubStatus === 'ACTIVE'
+                                    ? 'Recursos do plano liberados.'
+                                    : rawSubStatus === 'PENDING'
+                                    ? 'Aguardando confirmação de pagamento.'
+                                    : 'Assine um plano para liberar todos os recursos.'}
+                            </p>
+                        </div>
+
+                        <div className="p-5 rounded-[12px] bg-paper dark:bg-charcoal-bg border-[1.5px] border-border-subtle dark:border-charcoal-border space-y-2">
+                            <p className="font-mono text-[10px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase">
+                                PRÓXIMA RENOVAÇÃO
+                            </p>
+                            <p className="font-display text-2xl italic font-semibold text-ink-primary dark:text-paper">
+                                {formatDate(renewalDate)}
+                            </p>
+                            <p className="text-xs text-ink-secondary dark:text-paper/60">
+                                {renewalDate ? 'Renovação automática via Asaas' : 'Nenhuma cobrança agendada'}
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Histórico Recente de Faturas */}
+                    <div className="space-y-4 pt-2">
+                        <h3 className="font-mono text-[10px] font-semibold tracking-[0.2em] uppercase text-ink-muted dark:text-paper/45">
+                            HISTÓRICO RECENTE DE FATURAS
+                        </h3>
+
+                        {invoices.length > 0 ? (
+                            <div className="overflow-x-auto rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border">
+                                <table className="w-full text-left border-collapse text-xs">
+                                    <thead>
+                                        <tr className="bg-paper-subtle dark:bg-charcoal-hover border-b-[1.5px] border-border-subtle dark:border-charcoal-border font-mono text-[10px] font-semibold tracking-[0.14em] uppercase text-ink-secondary dark:text-paper/60">
+                                            <th className="py-3.5 px-4">DATA</th>
+                                            <th className="py-3.5 px-4">MÉTODO</th>
+                                            <th className="py-3.5 px-4">VALOR</th>
+                                            <th className="py-3.5 px-4">STATUS</th>
+                                            <th className="py-3.5 px-4 text-right">COMPROVANTE</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-border-subtle/70 dark:divide-charcoal-border">
+                                        {invoices.map((inv) => {
+                                            const val = inv.value ?? inv.amount ?? 0;
+                                            return (
+                                                <tr
+                                                    key={inv.id}
+                                                    className="hover:bg-paper-subtle/50 dark:hover:bg-charcoal-hover/50 transition-colors"
+                                                >
+                                                    <td className="py-3.5 px-4 font-mono text-[11px] text-ink-secondary dark:text-paper/75">
+                                                        {formatDate(inv.paymentDate || inv.dueDate || inv.createdAt)}
+                                                    </td>
+                                                    <td className="py-3.5 px-4 uppercase font-mono text-[10px] font-semibold tracking-wider text-ink-secondary dark:text-paper/65">
+                                                        {inv.billingType || '—'}
+                                                    </td>
+                                                    <td className="py-3.5 px-4 font-mono font-semibold text-ink-primary dark:text-paper">
+                                                        R$ {Number(val).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                    </td>
+                                                    <td className="py-3.5 px-4">
+                                                        <span className="px-2.5 py-0.5 rounded-full border border-border-subtle dark:border-charcoal-border bg-paper dark:bg-charcoal-bg font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-primary dark:text-paper">
+                                                            {PAYMENT_STATUS_LABEL[inv.status] || inv.status}
+                                                        </span>
+                                                    </td>
+                                                    <td className="py-3.5 px-4 text-right">
+                                                        {inv.invoiceUrl ? (
+                                                            <a
+                                                                href={inv.invoiceUrl}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-ink-primary dark:text-paper hover:underline"
+                                                            >
+                                                                Ver fatura <ExternalLink size={12} />
+                                                            </a>
+                                                        ) : (
+                                                            <span className="text-ink-muted dark:text-paper/40">—</span>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <div className="p-6 rounded-[12px] border-[1.5px] border-dashed border-border-subtle dark:border-charcoal-border bg-paper/60 dark:bg-charcoal-bg/40 text-center text-xs text-ink-muted dark:text-paper/50">
+                                Nenhuma fatura registrada até o momento.
                             </div>
                         )}
-
-                        <form onSubmit={handleSaveProfile} className="space-y-4 pt-2">
-                            <div>
-                                <label className="block text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.4em] uppercase mb-1">
-                                    NOME COMPLETO
-                                </label>
-                                <input
-                                    type="text"
-                                    value={nome}
-                                    onChange={(e) => setNome(e.target.value)}
-                                    placeholder="Seu nome completo"
-                                    required
-                                    className="w-full px-4 py-3 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs text-black dark:text-white tracking-wider focus:outline-none focus:border-black dark:focus:border-white"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.4em] uppercase mb-1">
-                                    ENDEREÇO DE E-MAIL
-                                </label>
-                                <input
-                                    type="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    placeholder="seu.email@exemplo.com"
-                                    required
-                                    className="w-full px-4 py-3 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs text-black dark:text-white tracking-wider focus:outline-none focus:border-black dark:focus:border-white"
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.4em] uppercase mb-1">
-                                        TELEFONE
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={phone}
-                                        onChange={(e) => setPhone(e.target.value)}
-                                        placeholder="(11) 99999-9999"
-                                        className="w-full px-4 py-3 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs text-black dark:text-white tracking-wider focus:outline-none focus:border-black dark:focus:border-white"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.4em] uppercase mb-1">
-                                        DOCUMENTO CPF
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={cpf}
-                                        onChange={(e) => setCpf(e.target.value)}
-                                        placeholder="000.000.000-00"
-                                        className="w-full px-4 py-3 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs text-black dark:text-white tracking-wider focus:outline-none focus:border-black dark:focus:border-white"
-                                    />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.4em] uppercase mb-1">
-                                    NOVA SENHA (OPCIONAL)
-                                </label>
-                                <input
-                                    type="password"
-                                    value={senha}
-                                    onChange={(e) => setSenha(e.target.value)}
-                                    placeholder="Deixe em branco para manter a senha atual"
-                                    className="w-full px-4 py-3 border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-black text-xs text-black dark:text-white tracking-wider focus:outline-none focus:border-black dark:focus:border-white"
-                                />
-                            </div>
-
-                            <div className="flex gap-4 pt-6 justify-end border-t border-gray-100 dark:border-white/5">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsEditModalOpen(false)}
-                                    className="px-6 py-3 border border-gray-200 dark:border-white/10 text-black dark:text-white text-[9px] font-black tracking-[0.3em] uppercase hover:bg-gray-100 dark:hover:bg-white/5 transition-all"
-                                >
-                                    CANCELAR
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={isSaving}
-                                    className="px-8 py-3 bg-black text-white dark:bg-white dark:text-black text-[9px] font-black tracking-[0.3em] uppercase hover:opacity-80 transition-all shadow-sm disabled:opacity-50"
-                                >
-                                    {isSaving ? 'SALVANDO...' : 'SALVAR ALTERAÇÕES'}
-                                </button>
-                            </div>
-                        </form>
                     </div>
-                </div>
-            )}
+                </section>
+
+                {/* ── DIALOG DE CANCELAMENTO DE ASSINATURA ── */}
+                <ConfirmDialog
+                    isOpen={isCancelDialogOpen}
+                    onClose={() => setIsCancelDialogOpen(false)}
+                    onConfirm={handleConfirmCancelSubscription}
+                    title="CANCELAR ASSINATURA"
+                    confirmationQuestion={`Deseja realmente cancelar sua assinatura do plano ${planName}?`}
+                    confirmText="CONFIRMAR CANCELAMENTO"
+                    cancelText="MANTER ASSINATURA"
+                    confirmTitle="Assinatura Cancelada"
+                    confirmMsg="Sua assinatura recorrente foi cancelada. Você pode reativar a qualquer momento."
+                    cancelTitle="Assinatura Mantida"
+                    cancelMsg="Nenhuma alteração foi feita no seu plano."
+                    danger
+                />
+
+                {/* ── MODAL DE EDIÇÃO DE PERFIL ── */}
+                {isEditModalOpen && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/45 backdrop-blur-[4px] p-4 animate-modal-overlay font-sans">
+                        <div className="bg-paper dark:bg-charcoal-surface border-[1.5px] border-ink-primary dark:border-paper rounded-[20px] p-7 sm:p-8 shadow-ink-lg dark:shadow-ink-lg-dark max-w-lg w-full relative space-y-6 animate-modal-content">
+                            <button
+                                onClick={() => setIsEditModalOpen(false)}
+                                className="ui-dialog-close-btn absolute top-6 right-6 p-2 text-ink-muted hover:text-ink-primary dark:text-paper/50 dark:hover:text-paper hover:bg-paper-subtle dark:hover:bg-charcoal-hover"
+                            >
+                                <X size={18} />
+                            </button>
+
+                            <div className="space-y-1.5 pr-8">
+                                <span className="font-mono text-[10px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.22em] uppercase">
+                                    ATUALIZAÇÃO CADASTRAL
+                                </span>
+                                <h2 className="font-display text-3xl italic font-normal text-ink-primary dark:text-paper">
+                                    Editar Próprio Perfil
+                                </h2>
+                                <p className="text-xs text-ink-secondary dark:text-paper/65">
+                                    Modifique seus dados pessoais no banco de dados.
+                                </p>
+                            </div>
+
+                            {message && (
+                                <div
+                                    className={`p-3.5 text-xs font-semibold rounded-[10px] border-[1.5px] flex items-center gap-2 ${
+                                        message.type === 'success'
+                                            ? 'bg-semantic-success-bg text-semantic-success border-semantic-success/35 dark:bg-semantic-success/15 dark:text-[#78CCA0] dark:border-semantic-success/40'
+                                            : 'bg-semantic-danger-bg text-semantic-danger border-semantic-danger/35 dark:bg-semantic-danger/15 dark:text-[#E88379] dark:border-semantic-danger/40'
+                                    }`}
+                                >
+                                    {message.type === 'success' ? <Check size={16} /> : <X size={16} />}
+                                    <span>{message.text}</span>
+                                </div>
+                            )}
+
+                            <form onSubmit={handleSaveProfile} className="space-y-4 pt-1">
+                                <div>
+                                    <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                                        NOME COMPLETO
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={nome}
+                                        onChange={(e) => setNome(e.target.value)}
+                                        placeholder="Seu nome completo"
+                                        required
+                                        className="ui-input w-full px-3.5 py-2.5 text-sm"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                                        ENDEREÇO DE E-MAIL
+                                    </label>
+                                    <input
+                                        type="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        placeholder="seu.email@exemplo.com"
+                                        required
+                                        className="ui-input w-full px-3.5 py-2.5 text-sm"
+                                    />
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                                            TELEFONE
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={phone}
+                                            onChange={(e) => setPhone(e.target.value)}
+                                            placeholder="(11) 99999-9999"
+                                            className="ui-input w-full px-3.5 py-2.5 text-sm font-mono"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                                            DOCUMENTO CPF
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={cpf}
+                                            onChange={(e) => setCpf(e.target.value)}
+                                            placeholder="000.000.000-00"
+                                            className="ui-input w-full px-3.5 py-2.5 text-sm font-mono"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                                        NOVA SENHA (OPCIONAL)
+                                    </label>
+                                    <input
+                                        type="password"
+                                        value={senha}
+                                        onChange={(e) => setSenha(e.target.value)}
+                                        placeholder="Deixe em branco para manter a senha atual"
+                                        className="ui-input w-full px-3.5 py-2.5 text-sm"
+                                    />
+                                </div>
+
+                                <div className="flex gap-3 pt-5 justify-end border-t border-border-subtle dark:border-charcoal-border">
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsEditModalOpen(false)}
+                                        className="btn-runa-secondary px-5 py-2.5 text-[11px] font-semibold tracking-[0.12em] uppercase"
+                                    >
+                                        CANCELAR
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={isSaving}
+                                        className="btn-runa-primary px-7 py-2.5 text-[11px] font-semibold tracking-[0.12em] uppercase disabled:opacity-50"
+                                    >
+                                        {isSaving ? 'SALVANDO...' : 'SALVAR ALTERAÇÕES'}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                )}
+            </div>
         </div>
     );
 };

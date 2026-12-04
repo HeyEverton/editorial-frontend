@@ -1,21 +1,40 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import {
   ArrowRight, ChevronDown, Check, Quote,
   Layers, Award, Target, Users, Zap, Eye, PenTool,
   BarChart3, Film, Image, BookOpen, Share2, Shield,
-  Star, Play, Download
+  Star, Play, Download, Menu, X
 } from "lucide-react";
+import { RunaLogo } from "./RunaLogo";
+import { PaperTexture, SketchDotGrid } from "./AtelierTextures";
+import { PLANS as plans } from "../plans";
 
-const FontInjector = () => {
-  useEffect(() => {
-    const l = document.createElement("link");
-    l.href = "https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap";
-    l.rel = "stylesheet";
-    document.head.appendChild(l);
-  }, []);
-  return null;
+const FONT = {
+  display: "'Fraunces', Georgia, serif",
+  sans: "'Plus Jakarta Sans', system-ui, sans-serif",
+  mono: "'JetBrains Mono', monospace",
 };
+
+const T = {
+  paper: "#F5F0E6",
+  elevated: "#FAF7F2",
+  subtle: "#EBE4D7",
+  ink: "#1A1817",
+  inkHover: "#2D2926",
+  secondary: "#57524C",
+  muted: "#8C857D",
+  border: "#DDD5C7",
+  borderStrong: "#1A1817",
+  darkBg: "#161413",
+  darkSurface: "#1F1C1A",
+  darkHover: "#2A2623",
+  darkBorder: "#332E2B",
+  success: "#2E6F4E",
+  successLight: "#7CCBA2",
+};
+
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 const useReveal = (threshold = 0.12) => {
   const ref = useRef(null);
@@ -28,67 +47,32 @@ const useReveal = (threshold = 0.12) => {
   return [ref, vis];
 };
 
-const R = ({ children, delay = 0, y = 28, style = {} }) => {
+const R = ({ children, delay = 0, y = 24, style = {} }) => {
   const [ref, vis] = useReveal();
   return (
     <div ref={ref} style={{
       opacity: vis ? 1 : 0,
       transform: vis ? "none" : `translateY(${y}px)`,
-      transition: `opacity 0.85s cubic-bezier(.16,1,.3,1) ${delay}s, transform 0.85s cubic-bezier(.16,1,.3,1) ${delay}s`,
+      transition: `opacity 0.75s ${EASE} ${delay}s, transform 0.75s ${EASE} ${delay}s`,
       ...style,
     }}>{children}</div>
   );
 };
 
-const T = {
-  white: "#ffffff",
-  offwhite: "#f8f8f8",
-  snow: "#fafafa",
-  black: "#000000",
-  ink: "#111111",
-  charcoal: "#222222",
-  muted: "#555555",
-  faint: "#999999",
-  border: "rgba(0,0,0,0.08)",
-  borderStrong: "rgba(0,0,0,0.18)",
-};
-
-const GridTexture = ({ opacity = 0.04, size = 40 }) => (
-  <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
-    <defs>
-      <pattern id={`g${size}${opacity}`} width={size} height={size} patternUnits="userSpaceOnUse">
-        <path d={`M ${size} 0 L 0 0 0 ${size}`} fill="none" stroke={`rgba(0,0,0,${opacity})`} strokeWidth="0.5" />
-      </pattern>
-    </defs>
-    <rect width="100%" height="100%" fill={`url(#g${size}${opacity})`} />
-  </svg>
-);
-
-const DotTexture = ({ opacity = 0.06 }) => (
-  <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
-    <defs>
-      <pattern id={`d${opacity}`} x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
-        <circle cx="1" cy="1" r="1" fill={`rgba(0,0,0,${opacity})`} />
-      </pattern>
-    </defs>
-    <rect width="100%" height="100%" fill={`url(#d${opacity})`} />
-  </svg>
-);
-
 const Rule = ({ style = {}, invert = false }) => (
-  <div style={{ width: 56, height: 1, background: invert ? "rgba(255,255,255,0.2)" : T.black, margin: "0 auto", ...style }} />
+  <div style={{ width: 56, height: 1.5, background: invert ? "rgba(245,240,230,0.22)" : T.ink, margin: "0 auto", borderRadius: 9999, ...style }} />
 );
 
 const Label = ({ children, invert = false }) => (
   <div style={{
     display: "inline-flex", alignItems: "center", gap: 10,
-    fontFamily: "'Syne', sans-serif", fontSize: 9, fontWeight: 700,
-    letterSpacing: 3.5, textTransform: "uppercase",
-    color: invert ? "rgba(255,255,255,0.5)" : T.muted, marginBottom: 20,
+    fontFamily: FONT.mono, fontSize: 10, fontWeight: 500,
+    letterSpacing: "0.22em", textTransform: "uppercase",
+    color: invert ? "rgba(245,240,230,0.58)" : T.secondary, marginBottom: 20,
   }}>
-    <span style={{ display: "block", width: 20, height: 1, background: invert ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.2)" }} />
+    <span style={{ display: "block", width: 20, height: 1.5, background: invert ? "rgba(245,240,230,0.25)" : T.border }} />
     {children}
-    <span style={{ display: "block", width: 20, height: 1, background: invert ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.2)" }} />
+    <span style={{ display: "block", width: 20, height: 1.5, background: invert ? "rgba(245,240,230,0.25)" : T.border }} />
   </div>
 );
 
@@ -96,79 +80,236 @@ const CTABtn = ({ children = "Acessar o Estúdio Runa", invert = false, large = 
   const [h, sH] = useState(false);
   const navigate = useNavigate();
   return (
-    <button 
+    <button
       onClick={() => navigate('/elite')}
-      onMouseEnter={() => sH(true)} onMouseLeave={() => sH(false)} style={{
-      fontFamily: "'Syne', sans-serif", fontWeight: 700,
-      fontSize: large ? 11 : 10,
-      letterSpacing: h ? "3.5px" : (large ? "3px" : "2.5px"),
-      textTransform: "uppercase",
-      background: invert ? (h ? T.white : "transparent") : (h ? T.charcoal : T.black),
-      color: invert ? (h ? T.black : T.white) : T.white,
-      border: invert ? "1px solid rgba(255,255,255,0.35)" : "none",
-      padding: large ? "20px 60px" : "14px 36px",
-      cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 12,
-      transition: "all 0.35s cubic-bezier(.16,1,.3,1)",
-      boxShadow: h ? "0 12px 40px rgba(0,0,0,0.2)" : "none",
-    }}>
+      onMouseEnter={() => sH(true)}
+      onMouseLeave={() => sH(false)}
+      style={{
+        fontFamily: FONT.sans,
+        fontWeight: 700,
+        fontSize: large ? 12 : 11,
+        letterSpacing: large ? "0.18em" : "0.16em",
+        textTransform: "uppercase",
+        background: invert ? (h ? T.elevated : T.paper) : (h ? T.inkHover : T.ink),
+        color: invert ? T.ink : T.paper,
+        border: `1.5px solid ${invert ? T.paper : T.ink}`,
+        borderRadius: 10,
+        padding: large ? "18px 48px" : "13px 30px",
+        cursor: "pointer",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 12,
+        transition: `all 180ms ${EASE}`,
+        transform: h ? "translate(-1px, -1px)" : "none",
+        boxShadow: invert
+          ? (h ? "4px 4px 0 #0A0908" : "3px 3px 0 rgba(10,9,8,0.55)")
+          : (h ? "4px 4px 0 #1A1817" : "3px 3px 0 rgba(26,24,23,0.22)"),
+      }}
+    >
       {children}
-      <ArrowRight size={13} style={{ transition: "transform 0.3s", transform: h ? "translateX(5px)" : "none" }} />
+      <ArrowRight size={14} style={{ transition: `transform 200ms ${EASE}`, transform: h ? "translateX(4px)" : "none" }} />
     </button>
   );
 };
 
 /* ── NAVBAR ── */
+const NAV_LINKS = [
+  { name: "Solução", id: "solucao" },
+  { name: "Presets", id: "presets" },
+  { name: "Planos", id: "planos" },
+  { name: "Recursos", id: "recursos" },
+  { name: "FAQ", id: "faq" }
+];
+
 const Navbar = () => {
   const [sc, setSc] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [ctaHover, setCtaHover] = useState(false);
   const navigate = useNavigate();
-  useEffect(() => { const h = () => setSc(window.scrollY > 40); window.addEventListener("scroll", h); return () => window.removeEventListener("scroll", h); }, []);
+
+  useEffect(() => {
+    const h = () => setSc(window.scrollY > 40);
+    window.addEventListener("scroll", h);
+    return () => window.removeEventListener("scroll", h);
+  }, []);
+
+  const handleScrollTo = (id) => {
+    setMenuOpen(false);
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  };
+
   return (
-    <nav style={{
-      position: "fixed", top: 0, left: 0, right: 0, zIndex: 200,
-      height: 68, padding: "0 56px",
-      display: "flex", alignItems: "center", justifyContent: "space-between",
-      background: sc ? "rgba(255,255,255,0.95)" : "transparent",
-      backdropFilter: sc ? "blur(20px)" : "none",
-      borderBottom: sc ? `1px solid ${T.border}` : "none",
-      transition: "all 0.4s ease",
-    }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <div style={{ width: 26, height: 26, border: `1.5px solid ${T.black}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ width: 10, height: 10, background: T.black }} />
+    <>
+      <nav className="runa-nav" style={{
+        position: "fixed", top: 0, left: 0, right: 0, zIndex: 200,
+        height: 72, padding: "0 24px",
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        background: sc || menuOpen ? "rgba(250,247,242,0.95)" : "transparent",
+        backdropFilter: sc || menuOpen ? "blur(16px)" : "none",
+        borderBottom: sc || menuOpen ? `1.5px solid ${T.border}` : "1.5px solid transparent",
+        transition: `all 300ms ${EASE}`,
+      }}>
+        <div
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          style={{ display: "flex", alignItems: "center", cursor: "pointer" }}
+        >
+          <RunaLogo
+            variant="horizontal"
+            size={28}
+            showSubtitle
+            subtitle="Arquitetura Editorial"
+            className="!text-ink-primary"
+          />
         </div>
-        <div style={{ display: "flex", flexDirection: "column", lineHeight: 1 }}>
-          <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, letterSpacing: 4, color: T.black }}>RUNA</span>
-          <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 7, fontWeight: 500, letterSpacing: 2, textTransform: "uppercase", color: T.faint, marginTop: 3 }}>Arquitetura Editorial</span>
+
+        {/* Links Desktop */}
+        <div className="runa-nav-links" style={{ gap: 36 }}>
+          {NAV_LINKS.map(l => (
+            <a
+              key={l.id}
+              href={`#${l.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                handleScrollTo(l.id);
+              }}
+              style={{
+                fontFamily: FONT.sans,
+                fontSize: 11,
+                fontWeight: 600,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                textDecoration: "none",
+                color: T.secondary,
+                transition: `color 180ms ${EASE}`,
+              }}
+              onMouseEnter={e => e.currentTarget.style.color = T.ink}
+              onMouseLeave={e => e.currentTarget.style.color = T.secondary}
+            >
+              {l.name}
+            </a>
+          ))}
         </div>
-      </div>
-      <div style={{ display: "flex", gap: 40 }}>
-        {[
-          { name: "Solução", id: "solucao" },
-          { name: "Presets", id: "presets" },
-          { name: "Planos", id: "planos" },
-          { name: "Recursos", id: "recursos" },
-          { name: "FAQ", id: "faq" }
-        ].map(l => (
-          <a 
-            key={l.id} 
-            href={`#${l.id}`} 
-            onClick={(e) => {
-              e.preventDefault();
-              document.getElementById(l.id)?.scrollIntoView({ behavior: 'smooth' });
+
+        {/* Botão Desktop */}
+        <div className="runa-nav-cta">
+          <button
+            onClick={() => navigate('/elite')}
+            onMouseEnter={() => setCtaHover(true)}
+            onMouseLeave={() => setCtaHover(false)}
+            style={{
+              fontFamily: FONT.sans,
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: "0.16em",
+              textTransform: "uppercase",
+              background: ctaHover ? T.ink : T.elevated,
+              color: ctaHover ? T.paper : T.ink,
+              border: `1.5px solid ${T.ink}`,
+              borderRadius: 10,
+              padding: "9px 22px",
+              cursor: "pointer",
+              transition: `all 180ms ${EASE}`,
+              transform: ctaHover ? "translate(-1px, -1px)" : "none",
+              boxShadow: ctaHover ? "3px 3px 0 #1A1817" : "none",
             }}
-            style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, letterSpacing: 2, textTransform: "uppercase", textDecoration: "none", color: T.muted, transition: "color 0.2s" }}
-            onMouseEnter={e => e.target.style.color = T.black}
-            onMouseLeave={e => e.target.style.color = T.muted}>{l.name}</a>
-        ))}
-      </div>
-      <button 
-        onClick={() => navigate('/elite')}
-        style={{ fontFamily: "'Syne', sans-serif", fontSize: 9, letterSpacing: 2.5, textTransform: "uppercase", background: "transparent", color: T.black, border: `1px solid ${T.borderStrong}`, padding: "9px 22px", cursor: "pointer", transition: "all 0.25s" }}
-        onMouseEnter={e => { e.currentTarget.style.background = T.black; e.currentTarget.style.color = T.white; }}
-        onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = T.black; }}>
-        Entrar
-      </button>
-    </nav>
+          >
+            Entrar
+          </button>
+        </div>
+
+        {/* Botão Hamburguer Mobile */}
+        <button
+          type="button"
+          className="runa-nav-mobile-btn"
+          onClick={() => setMenuOpen((prev) => !prev)}
+          aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+          style={{
+            background: T.elevated,
+            border: `1.5px solid ${T.ink}`,
+            borderRadius: 10,
+            color: T.ink,
+            width: 40,
+            height: 40,
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+          }}
+        >
+          {menuOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
+      </nav>
+
+      {/* Menu Mobile Suspenso */}
+      {menuOpen && (
+        <div
+          className="runa-mobile-drawer"
+          style={{
+            position: "fixed",
+            top: 72,
+            left: 0,
+            right: 0,
+            zIndex: 199,
+            background: "rgba(250,247,242,0.98)",
+            backdropFilter: "blur(18px)",
+            borderBottom: `1.5px solid ${T.borderStrong}`,
+            padding: "24px",
+            display: "flex",
+            flexDirection: "column",
+            gap: 16,
+            boxShadow: "0 12px 32px rgba(26,24,23,0.12)",
+          }}
+        >
+          {NAV_LINKS.map((l) => (
+            <a
+              key={l.id}
+              href={`#${l.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                handleScrollTo(l.id);
+              }}
+              style={{
+                fontFamily: FONT.sans,
+                fontSize: 12,
+                fontWeight: 700,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                textDecoration: "none",
+                color: T.ink,
+                padding: "10px 0",
+                borderBottom: `1.5px solid ${T.border}`,
+              }}
+            >
+              {l.name}
+            </a>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              navigate('/elite');
+            }}
+            style={{
+              marginTop: 8,
+              fontFamily: FONT.sans,
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: "0.16em",
+              textTransform: "uppercase",
+              background: T.ink,
+              color: T.paper,
+              border: `1.5px solid ${T.ink}`,
+              borderRadius: 10,
+              boxShadow: "3px 3px 0 rgba(26,24,23,0.22)",
+              padding: "14px 20px",
+              cursor: "pointer",
+              width: "100%",
+            }}
+          >
+            Entrar no Estúdio
+          </button>
+        </div>
+      )}
+    </>
   );
 };
 
@@ -186,20 +327,40 @@ const VideoModal = ({ open, onClose }) => {
   if (!open) return null;
   return (
     <div onClick={onClose} role="dialog" aria-modal="true" aria-label="Como funciona o Estúdio Runa" style={{
-      position: "fixed", inset: 0, zIndex: 500, background: "rgba(0,0,0,0.88)", backdropFilter: "blur(8px)",
+      position: "fixed", inset: 0, zIndex: 500, background: "rgba(22,20,19,0.88)", backdropFilter: "blur(8px)",
       display: "flex", alignItems: "center", justifyContent: "center", padding: 24,
     }}>
-      <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 1100, position: "relative" }}>
+      <div onClick={e => e.stopPropagation()} style={{
+        width: "100%", maxWidth: 1100, position: "relative",
+        background: T.darkSurface, border: `1.5px solid ${T.darkBorder}`,
+        borderRadius: 20, padding: 20, boxShadow: "6px 6px 0 #0A0908",
+      }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-          <span style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 9, letterSpacing: 3.5, textTransform: "uppercase", color: "rgba(255,255,255,0.5)" }}>Como funciona · 50s</span>
-          <button onClick={onClose} aria-label="Fechar vídeo" style={{ fontFamily: "'Syne', sans-serif", fontSize: 9, letterSpacing: 2.5, textTransform: "uppercase", background: "transparent", color: T.white, border: "1px solid rgba(255,255,255,0.25)", padding: "8px 18px", cursor: "pointer" }}>Fechar ✕</button>
+          <span style={{ fontFamily: FONT.mono, fontWeight: 500, fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: "rgba(245,240,230,0.65)" }}>
+            Como funciona · 50s
+          </span>
+          <button
+            onClick={onClose}
+            aria-label="Fechar vídeo"
+            style={{
+              fontFamily: FONT.sans, fontSize: 10, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase",
+              background: T.darkHover, color: T.paper, border: `1.5px solid ${T.darkBorder}`,
+              borderRadius: 10, padding: "8px 16px", cursor: "pointer",
+              display: "inline-flex", alignItems: "center", gap: 6,
+            }}
+          >
+            Fechar <X size={13} />
+          </button>
         </div>
         <video
           ref={videoRef}
           src="/videos/runa_como_funciona_16x9.mp4"
           poster="/videos/runa_como_funciona_poster.jpg"
           controls autoPlay playsInline
-          style={{ width: "100%", aspectRatio: "16 / 9", display: "block", background: T.black, boxShadow: "0 48px 120px rgba(0,0,0,0.5)" }}
+          style={{
+            width: "100%", aspectRatio: "16 / 9", display: "block",
+            background: T.darkBg, borderRadius: 14, border: `1.5px solid ${T.darkBorder}`,
+          }}
         />
       </div>
     </div>
@@ -210,43 +371,84 @@ const VideoModal = ({ open, onClose }) => {
 const Hero = () => {
   const [ready, setReady] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
+  const [secHover, setSecHover] = useState(false);
   useEffect(() => { setTimeout(() => setReady(true), 80); }, []);
-  const a = (d) => ({ opacity: ready ? 1 : 0, transform: ready ? "none" : "translateY(28px)", transition: `opacity 1s cubic-bezier(.16,1,.3,1) ${d}s, transform 1s cubic-bezier(.16,1,.3,1) ${d}s` });
+  const a = (d) => ({
+    opacity: ready ? 1 : 0,
+    transform: ready ? "none" : "translateY(22px)",
+    transition: `opacity 0.85s ${EASE} ${d}s, transform 0.85s ${EASE} ${d}s`,
+  });
 
   return (
-    <section style={{ minHeight: "100vh", background: T.white, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "120px 24px 100px", position: "relative", overflow: "hidden" }}>
-      <GridTexture opacity={0.035} />
-      <div style={{ position: "absolute", top: "16%", left: "6%", width: 1, height: 90, background: "linear-gradient(180deg,transparent,rgba(0,0,0,0.15),transparent)" }} />
-      <div style={{ position: "absolute", top: "22%", right: "6%", width: 1, height: 60, background: "linear-gradient(180deg,transparent,rgba(0,0,0,0.1),transparent)" }} />
+    <section style={{
+      minHeight: "100vh", background: T.paper, display: "flex", flexDirection: "column",
+      alignItems: "center", justifyContent: "center", textAlign: "center",
+      padding: "120px 24px 100px", position: "relative", overflow: "hidden",
+    }}>
+      <SketchDotGrid opacity={0.07} className="!text-ink-primary" />
+      <div style={{ position: "absolute", top: "16%", left: "6%", width: 1.5, height: 90, background: "linear-gradient(180deg,transparent,rgba(26,24,23,0.16),transparent)" }} />
+      <div style={{ position: "absolute", top: "22%", right: "6%", width: 1.5, height: 60, background: "linear-gradient(180deg,transparent,rgba(26,24,23,0.12),transparent)" }} />
 
-      <div style={{ ...a(0.1), display: "flex", alignItems: "center", gap: 14, marginBottom: 44 }}>
-        <span style={{ display: "block", width: 36, height: 1, background: "rgba(0,0,0,0.15)" }} />
-        <span style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 9, letterSpacing: 4, textTransform: "uppercase", color: T.muted }}>Runa Studio — Arquitetura Editorial de Elite</span>
-        <span style={{ display: "block", width: 36, height: 1, background: "rgba(0,0,0,0.15)" }} />
+      <div style={{ ...a(0.05), marginBottom: 24, position: "relative", zIndex: 2 }}>
+        <RunaLogo variant="stacked" size={64} className="!text-ink-primary" />
       </div>
 
-      <h1 style={{ ...a(0.22), fontFamily: "'Playfair Display', serif", fontWeight: 700, fontSize: "clamp(52px,8.5vw,108px)", lineHeight: 0.97, color: T.black, maxWidth: 1000, marginBottom: 10, letterSpacing: -1 }}>
+      <div style={{ ...a(0.12), display: "inline-flex", alignItems: "center", gap: 12, marginBottom: 34, padding: "7px 16px", background: T.elevated, border: `1.5px solid ${T.border}`, borderRadius: 9999, position: "relative", zIndex: 2 }}>
+        <span style={{ display: "block", width: 16, height: 1.5, background: T.border }} />
+        <span style={{ fontFamily: FONT.mono, fontWeight: 500, fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: T.secondary }}>
+          Runa Studio — Arquitetura Editorial de Elite
+        </span>
+        <span style={{ display: "block", width: 16, height: 1.5, background: T.border }} />
+      </div>
+
+      <h1 style={{ ...a(0.22), fontFamily: FONT.display, fontWeight: 700, fontSize: "clamp(48px,8vw,100px)", lineHeight: 0.98, color: T.ink, maxWidth: 1000, marginBottom: 10, letterSpacing: "-0.03em", position: "relative", zIndex: 2 }}>
         Transforme estratégia
       </h1>
-      <h1 style={{ ...a(0.32), fontFamily: "'Playfair Display', serif", fontWeight: 400, fontStyle: "italic", fontSize: "clamp(52px,8.5vw,108px)", lineHeight: 0.97, color: T.black, opacity: 0.35, maxWidth: 1000, marginBottom: 44, letterSpacing: -1 }}>
+      <h1 style={{ ...a(0.32), fontFamily: FONT.display, fontWeight: 400, fontStyle: "italic", fontSize: "clamp(48px,8vw,100px)", lineHeight: 0.98, color: T.secondary, opacity: 0.72, maxWidth: 1000, marginBottom: 40, letterSpacing: "-0.03em", position: "relative", zIndex: 2 }}>
         bruta em design irrefutável.
       </h1>
 
-      <p style={{ ...a(0.44), fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 16, lineHeight: 1.9, color: T.muted, maxWidth: 560, marginBottom: 60 }}>
-        A <strong style={{ fontWeight: 500, color: T.black }}>Runa</strong> é a plataforma de Arquitetura Editorial e Direção Criativa com IA para estrategistas que não aceitam o básico. Da <strong style={{ fontWeight: 500, color: T.black }}>engenharia de prompt</strong> à <strong style={{ fontWeight: 500, color: T.black }}>exportação A3</strong> em minutos.
+      <p style={{ ...a(0.42), fontFamily: FONT.sans, fontWeight: 400, fontSize: 16, lineHeight: 1.85, color: T.secondary, maxWidth: 560, marginBottom: 52, position: "relative", zIndex: 2 }}>
+        A <strong style={{ fontWeight: 700, color: T.ink }}>Runa</strong> é a plataforma de Arquitetura Editorial e Direção Criativa com IA para estrategistas que não aceitam o básico. Da <strong style={{ fontWeight: 700, color: T.ink }}>engenharia de prompt</strong> à <strong style={{ fontWeight: 700, color: T.ink }}>exportação A3</strong> em minutos.
       </p>
 
-      <div style={{ ...a(0.54), display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap", justifyContent: "center", marginBottom: 88 }}>
+      <div style={{ ...a(0.52), display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap", justifyContent: "center", marginBottom: 78, position: "relative", zIndex: 2 }}>
         <CTABtn large />
-        <button onClick={() => setVideoOpen(true)} style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, color: T.muted, background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 8, textDecoration: "underline", textDecorationColor: "rgba(0,0,0,0.15)" }}>
-          <Play size={11} fill={T.muted} /> Ver como funciona
+        <button
+          onClick={() => setVideoOpen(true)}
+          onMouseEnter={() => setSecHover(true)}
+          onMouseLeave={() => setSecHover(false)}
+          style={{
+            fontFamily: FONT.sans, fontSize: 12, fontWeight: 600,
+            color: T.ink, background: secHover ? T.subtle : T.elevated,
+            border: `1.5px solid ${T.ink}`, borderRadius: 10,
+            padding: "17px 26px", cursor: "pointer",
+            display: "inline-flex", alignItems: "center", gap: 8,
+            transition: `all 180ms ${EASE}`,
+            boxShadow: secHover ? "2px 2px 0 #1A1817" : "none",
+          }}
+        >
+          <Play size={12} fill={T.ink} /> Ver como funciona
         </button>
       </div>
 
-      <div style={{ ...a(0.66), width: "100%", maxWidth: 840, position: "relative" }}>
-        <div style={{ background: T.ink, padding: "14px 14px 0", border: "1px solid rgba(255,255,255,0.05)", boxShadow: "0 48px 120px rgba(0,0,0,0.14)" }}>
-          <div style={{ display: "flex", gap: 7, marginBottom: 14, paddingLeft: 6 }}>
-            {["#ff5f57","#ffbd2e","#28ca41"].map(c => <div key={c} style={{ width: 10, height: 10, borderRadius: "50%", background: c }} />)}
+      <div style={{ ...a(0.64), width: "100%", maxWidth: 860, position: "relative", zIndex: 2 }}>
+        <div style={{
+          background: T.darkBg,
+          padding: "14px 14px 14px",
+          border: `2px solid ${T.ink}`,
+          borderRadius: 20,
+          boxShadow: "6px 6px 0 #1A1817",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, padding: "0 6px" }}>
+            <div style={{ display: "flex", gap: 7 }}>
+              {["#B8382C", "#B4690E", "#2E6F4E"].map(c => (
+                <div key={c} style={{ width: 10, height: 10, borderRadius: "50%", background: c, opacity: 0.9 }} />
+              ))}
+            </div>
+            <span style={{ fontFamily: FONT.mono, fontSize: 10, letterSpacing: "0.18em", color: "rgba(245,240,230,0.45)", textTransform: "uppercase" }}>
+              runa.studio · preview
+            </span>
           </div>
           <video
             // React não grava `muted` como atributo; sem isso o navegador bloqueia o autoplay
@@ -254,7 +456,7 @@ const Hero = () => {
             poster="/videos/runa_anuncio_16x9_poster.jpg"
             autoPlay muted loop playsInline preload="metadata"
             aria-label="Filme do Estúdio Runa"
-            style={{ width: "100%", aspectRatio: "16 / 9", display: "block", background: T.black }}
+            style={{ width: "100%", aspectRatio: "16 / 9", display: "block", background: T.darkBg, borderRadius: 12 }}
           >
             <source src="/videos/runa_anuncio_16x9.webm" type="video/webm" />
             <source src="/videos/runa_anuncio_16x9.mp4" type="video/mp4" />
@@ -263,9 +465,9 @@ const Hero = () => {
       </div>
       <VideoModal open={videoOpen} onClose={() => setVideoOpen(false)} />
 
-      <div style={{ position: "absolute", bottom: 36, left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, opacity: 0.2 }}>
-        <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 8, letterSpacing: 3, textTransform: "uppercase" }}>Scroll</span>
-        <ChevronDown size={12} />
+      <div style={{ position: "absolute", bottom: 32, left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, opacity: 0.4, color: T.ink }}>
+        <span style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.24em", textTransform: "uppercase" }}>Scroll</span>
+        <ChevronDown size={13} />
       </div>
     </section>
   );
@@ -281,31 +483,63 @@ const pillars = [
 ];
 
 const Formula = () => (
-  <section id="solucao" style={{ background: T.offwhite, padding: "128px 24px", textAlign: "center", position: "relative", overflow: "hidden" }}>
-    <DotTexture opacity={0.05} />
-    <R style={{ marginBottom: 80 }}>
+  <section id="solucao" style={{ background: T.subtle, padding: "120px 24px", textAlign: "center", position: "relative", overflow: "hidden", borderTop: `1.5px solid ${T.border}`, borderBottom: `1.5px solid ${T.border}` }}>
+    <SketchDotGrid opacity={0.06} className="!text-ink-primary" />
+    <R style={{ marginBottom: 72, position: "relative", zIndex: 2 }}>
       <Label>Engenharia de Prompt Invisível</Label>
-      <Rule style={{ marginBottom: 40 }} />
-      <h2 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 400, fontSize: "clamp(34px,5vw,62px)", color: T.black, maxWidth: 680, margin: "0 auto 20px", lineHeight: 1.1 }}>
-        5 perguntas estratégicas.<br /><em style={{ fontStyle: "italic", opacity: 0.35 }}>Uma arquitetura completa.</em>
+      <Rule style={{ marginBottom: 36 }} />
+      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(34px,5vw,60px)", color: T.ink, maxWidth: 680, margin: "0 auto 20px", lineHeight: 1.08, letterSpacing: "-0.02em" }}>
+        Briefing estratégico guiado.<br /><em style={{ fontStyle: "italic", color: T.secondary, fontWeight: 400 }}>Uma arquitetura completa.</em>
       </h2>
-      <p style={{ fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 15, color: T.muted, maxWidth: 460, margin: "0 auto", lineHeight: 1.85 }}>Sem prompts técnicos. O formulário extrai os pilares estratégicos e a IA gera o cronograma editorial.</p>
+      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: T.secondary, maxWidth: 480, margin: "0 auto", lineHeight: 1.8 }}>
+        Sem prompts técnicos. O formulário extrai os pilares estratégicos e a IA gera o cronograma editorial.
+      </p>
     </R>
-    <div style={{ display: "flex", justifyContent: "center", gap: 2, flexWrap: "wrap", maxWidth: 1100, margin: "0 auto", position: "relative" }}>
-      <div style={{ position: "absolute", top: 40, left: "8%", right: "8%", height: 1, background: "linear-gradient(90deg,transparent,rgba(0,0,0,0.07),transparent)", zIndex: 0 }} />
+    <div style={{ display: "flex", justifyContent: "center", gap: 18, flexWrap: "wrap", maxWidth: 1160, margin: "0 auto", position: "relative", zIndex: 2 }}>
       {pillars.map((p, i) => {
         const Icon = p.icon;
         return (
-          <R key={i} delay={i * 0.1} style={{ flex: "1 1 180px", maxWidth: 210, zIndex: 1, display: "flex", flexDirection: "column" }}>
-            <div style={{ background: T.white, border: `1px solid ${T.border}`, padding: "48px 24px 36px", textAlign: "center", transition: "all 0.3s", flex: 1, display: "flex", flexDirection: "column" }}
-              onMouseEnter={e => { e.currentTarget.style.boxShadow = "0 16px 56px rgba(0,0,0,0.08)"; e.currentTarget.style.transform = "translateY(-6px)"; e.currentTarget.style.borderColor = T.borderStrong; }}
-              onMouseLeave={e => { e.currentTarget.style.boxShadow = "none"; e.currentTarget.style.transform = "none"; e.currentTarget.style.borderColor = T.border; }}>
-              <div style={{ width: 46, height: 46, border: `1px solid ${T.borderStrong}`, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px", flexShrink: 0 }}>
-                <Icon size={17} color={T.black} />
+          <R key={i} delay={i * 0.08} style={{ flex: "1 1 190px", maxWidth: 216, zIndex: 1, display: "flex", flexDirection: "column" }}>
+            <div
+              style={{
+                background: T.elevated,
+                border: `1.5px solid ${T.border}`,
+                borderRadius: 14,
+                boxShadow: "0 2px 0 #DDD5C7",
+                padding: "36px 22px 30px",
+                textAlign: "center",
+                transition: `transform 200ms ${EASE}, box-shadow 200ms ${EASE}, border-color 200ms ${EASE}`,
+                flex: 1,
+                display: "flex",
+                flexDirection: "column",
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.boxShadow = "4px 4px 0 #1A1817";
+                e.currentTarget.style.transform = "translateY(-2px)";
+                e.currentTarget.style.borderColor = T.borderStrong;
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.boxShadow = "0 2px 0 #DDD5C7";
+                e.currentTarget.style.transform = "none";
+                e.currentTarget.style.borderColor = T.border;
+              }}
+            >
+              <div style={{
+                width: 46, height: 46, border: `1.5px solid ${T.borderStrong}`, borderRadius: 10,
+                background: T.paper, display: "flex", alignItems: "center", justifyContent: "center",
+                margin: "0 auto 18px", flexShrink: 0,
+              }}>
+                <Icon size={18} color={T.ink} />
               </div>
-              <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 10, letterSpacing: 3, color: T.faint, marginBottom: 8 }}>{p.num}</div>
-              <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 21, fontWeight: 500, color: T.black, marginBottom: 10 }}>{p.name}</h3>
-              <p style={{ fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 12, color: T.muted, lineHeight: 1.7, marginTop: 0 }}>{p.desc}</p>
+              <div style={{ fontFamily: FONT.mono, fontWeight: 600, fontSize: 11, letterSpacing: "0.2em", color: T.muted, marginBottom: 8 }}>
+                {p.num}
+              </div>
+              <h3 style={{ fontFamily: FONT.display, fontSize: 21, fontWeight: 600, color: T.ink, marginBottom: 10 }}>
+                {p.name}
+              </h3>
+              <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 13, color: T.secondary, lineHeight: 1.68, marginTop: 0 }}>
+                {p.desc}
+              </p>
             </div>
           </R>
         );
@@ -316,38 +550,60 @@ const Formula = () => (
 
 /* ── DUAL BRAIN ── */
 const DualBrain = () => (
-  <section style={{ background: T.black, padding: "128px 24px", position: "relative", overflow: "hidden" }}>
-    <GridTexture opacity={0.07} />
-    <R style={{ textAlign: "center", marginBottom: 80 }}>
+  <section style={{ background: T.darkBg, padding: "124px 24px", position: "relative", overflow: "hidden" }}>
+    <SketchDotGrid opacity={0.07} className="!text-paper" />
+    <R style={{ textAlign: "center", marginBottom: 72, position: "relative", zIndex: 2 }}>
       <Label invert>O Cérebro Digital Duplo</Label>
-      <Rule invert style={{ marginBottom: 40 }} />
-      <h2 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 400, fontSize: "clamp(34px,5vw,60px)", color: T.white, maxWidth: 660, margin: "0 auto 20px", lineHeight: 1.1 }}>
-        Não é IA genérica.<br /><em style={{ fontStyle: "italic", opacity: 0.35 }}>É inteligência especializada.</em>
+      <Rule invert style={{ marginBottom: 36 }} />
+      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(34px,5vw,60px)", color: T.paper, maxWidth: 660, margin: "0 auto 20px", lineHeight: 1.08, letterSpacing: "-0.02em" }}>
+        Não é IA genérica.<br /><em style={{ fontStyle: "italic", color: "rgba(245,240,230,0.55)", fontWeight: 400 }}>É inteligência especializada.</em>
       </h2>
-      <p style={{ fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 15, color: "rgba(255,255,255,0.4)", maxWidth: 440, margin: "0 auto", lineHeight: 1.85 }}>Dois perfis especializados. Juntos, formam o braço estratégico que você nunca teve.</p>
+      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: "rgba(245,240,230,0.58)", maxWidth: 460, margin: "0 auto", lineHeight: 1.8 }}>
+        Dois perfis especializados. Juntos, formam o braço estratégico que você nunca teve.
+      </p>
     </R>
-    <div style={{ display: "flex", gap: 2, justifyContent: "center", flexWrap: "wrap", maxWidth: 880, margin: "0 auto" }}>
+    <div style={{ display: "flex", gap: 22, justifyContent: "center", flexWrap: "wrap", maxWidth: 920, margin: "0 auto", position: "relative", zIndex: 2 }}>
       {[
         { icon: Eye, name: "O Diretor Criativo", sub: "Impacto emocional e conversão", items: ["Ganchos magnéticos que param o scroll", "Legendas que vendem sem parecer venda", "Direções de arte de alto impacto", "CTAs calibrados por etapa do funil"] },
         { icon: Layers, name: "O Arquiteto Editorial", sub: "Hierarquia, fluxo e clareza estratégica", items: ["Hierarquia visual de conteúdo", "Organização e sequência editorial", "Coerência entre formatos e plataformas", "Mapeamento de jornada de autoridade"] },
       ].map((b, i) => (
-        <R key={i} delay={i * 0.15} style={{ flex: "1 1 380px", maxWidth: 430 }}>
-          <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderTop: `2px solid rgba(255,255,255,0.8)`, padding: "52px 44px", transition: "background 0.3s" }}
-            onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.06)"}
-            onMouseLeave={e => e.currentTarget.style.background = "rgba(255,255,255,0.03)"}>
+        <R key={i} delay={i * 0.14} style={{ flex: "1 1 380px", maxWidth: 440, display: "flex" }}>
+          <div
+            style={{
+              width: "100%",
+              background: T.darkSurface,
+              border: `1.5px solid ${T.darkBorder}`,
+              borderRadius: 14,
+              boxShadow: "0 2px 0 #0A0908",
+              padding: "44px 38px",
+              transition: `transform 200ms ${EASE}, box-shadow 200ms ${EASE}, border-color 200ms ${EASE}, background 200ms ${EASE}`,
+            }}
+            onMouseEnter={e => {
+              e.currentTarget.style.background = T.darkHover;
+              e.currentTarget.style.borderColor = T.paper;
+              e.currentTarget.style.transform = "translateY(-2px)";
+              e.currentTarget.style.boxShadow = "4px 4px 0 #0A0908";
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.background = T.darkSurface;
+              e.currentTarget.style.borderColor = T.darkBorder;
+              e.currentTarget.style.transform = "none";
+              e.currentTarget.style.boxShadow = "0 2px 0 #0A0908";
+            }}
+          >
             <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
-              <div style={{ width: 42, height: 42, border: "1px solid rgba(255,255,255,0.15)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <b.icon size={17} color={T.white} />
+              <div style={{ width: 44, height: 44, border: `1.5px solid ${T.darkBorder}`, borderRadius: 10, background: T.darkBg, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <b.icon size={18} color={T.paper} />
               </div>
               <div>
-                <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 21, fontWeight: 500, color: T.white }}>{b.name}</h3>
-                <p style={{ fontFamily: "'Syne', sans-serif", fontSize: 9, letterSpacing: 1.5, color: "rgba(255,255,255,0.3)", textTransform: "uppercase", marginTop: 3 }}>{b.sub}</p>
+                <h3 style={{ fontFamily: FONT.display, fontSize: 22, fontWeight: 600, color: T.paper }}>{b.name}</h3>
+                <p style={{ fontFamily: FONT.mono, fontSize: 10, letterSpacing: "0.14em", color: "rgba(245,240,230,0.48)", textTransform: "uppercase", marginTop: 4 }}>{b.sub}</p>
               </div>
             </div>
-            <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 12, marginTop: 28 }}>
+            <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 13, marginTop: 28, padding: 0 }}>
               {b.items.map((item, j) => (
-                <li key={j} style={{ display: "flex", alignItems: "flex-start", gap: 12, fontFamily: "'Inter', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.45)", fontWeight: 300, lineHeight: 1.6 }}>
-                  <Check size={12} color="rgba(255,255,255,0.5)" style={{ marginTop: 2, flexShrink: 0 }} />{item}
+                <li key={j} style={{ display: "flex", alignItems: "flex-start", gap: 12, fontFamily: FONT.sans, fontSize: 14, color: "rgba(245,240,230,0.72)", fontWeight: 400, lineHeight: 1.6 }}>
+                  <Check size={14} color={T.paper} style={{ marginTop: 4, flexShrink: 0, opacity: 0.7 }} />{item}
                 </li>
               ))}
             </ul>
@@ -360,48 +616,89 @@ const DualBrain = () => (
 
 /* ── PRESETS ── */
 const presets = [
-  { name: "Classic Gold", sub: "Dourado Atemporal", bg: "#fffaf0", fg: "#1a1a1a", border: "rgba(0,0,0,0.1)", desc: "Serifa clássica, espaços amplos. Para marcas que prezam tradição e autoridade." },
-  { name: "Dark Onyx", sub: "Onyx Premium", bg: "#0a0a0a", fg: "#ffffff", border: "rgba(255,255,255,0.08)", desc: "Fundo absoluto. Para marcas que dominam o digital com presença magnética." },
-  { name: "Modern Obsidian", sub: "Obsidiana Moderna", bg: "#111111", fg: "#e0e0e0", border: "rgba(255,255,255,0.06)", desc: "Cinza premium. Para agências que entregam sofisticação sem ostentação." },
-  { name: "Luxury Cream", sub: "Creme de Luxo", bg: "#fdfbf7", fg: "#111111", border: "rgba(0,0,0,0.08)", desc: "Creme suave. Para estrategistas de moda, beleza e lifestyle premium." },
-  { name: "Minimal Sand", sub: "Areia Minimal", bg: "#f4f0e8", fg: "#2a2a2a", border: "rgba(0,0,0,0.09)", desc: "Tons terrosos. Para marcas de bem-estar, arquitetura e design sustentável." },
+  { name: "Classic Gold", sub: "Dourado Atemporal", bg: "#fffaf0", fg: "#1a1a1a", border: "rgba(26,24,23,0.16)", desc: "Serifa clássica, espaços amplos. Para marcas que prezam tradição e autoridade." },
+  { name: "Dark Onyx", sub: "Onyx Premium", bg: "#0a0a0a", fg: "#ffffff", border: "rgba(255,255,255,0.14)", desc: "Fundo absoluto. Para marcas que dominam o digital com presença magnética." },
+  { name: "Modern Obsidian", sub: "Obsidiana Moderna", bg: "#111111", fg: "#e0e0e0", border: "rgba(255,255,255,0.12)", desc: "Cinza premium. Para agências que entregam sofisticação sem ostentação." },
+  { name: "Luxury Cream", sub: "Creme de Luxo", bg: "#fdfbf7", fg: "#111111", border: "rgba(26,24,23,0.14)", desc: "Creme suave. Para estrategistas de moda, beleza e lifestyle premium." },
+  { name: "Minimal Sand", sub: "Areia Minimal", bg: "#f4f0e8", fg: "#2a2a2a", border: "rgba(26,24,23,0.15)", desc: "Tons terrosos. Para marcas de bem-estar, arquitetura e design sustentável." },
 ];
 
 const PresetsSection = () => {
   const [active, setActive] = useState(1);
   const p = presets[active];
   return (
-    <section id="presets" style={{ background: T.snow, padding: "128px 24px", position: "relative", overflow: "hidden" }}>
-      <GridTexture opacity={0.03} />
-      <R style={{ textAlign: "center", marginBottom: 64 }}>
+    <section id="presets" style={{ background: T.paper, padding: "124px 24px", position: "relative", overflow: "hidden" }}>
+      <SketchDotGrid opacity={0.07} className="!text-ink-primary" />
+      <R style={{ textAlign: "center", marginBottom: 56, position: "relative", zIndex: 2 }}>
         <Label>Estúdio de Edição em Tempo Real</Label>
-        <Rule style={{ marginBottom: 40 }} />
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 400, fontSize: "clamp(34px,5vw,60px)", color: T.black, maxWidth: 660, margin: "0 auto 20px", lineHeight: 1.1 }}>
-          Troque o preset.<br /><em style={{ fontStyle: "italic", opacity: 0.35 }}>Transforme a identidade.</em>
+        <Rule style={{ marginBottom: 36 }} />
+        <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(34px,5vw,60px)", color: T.ink, maxWidth: 660, margin: "0 auto 20px", lineHeight: 1.08, letterSpacing: "-0.02em" }}>
+          Troque o preset.<br /><em style={{ fontStyle: "italic", color: T.secondary, fontWeight: 400 }}>Transforme a identidade.</em>
         </h2>
-        <p style={{ fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 15, color: T.muted, maxWidth: 440, margin: "0 auto", lineHeight: 1.85 }}>5 presets pré-calibrados. Um clique muda fonte, paleta e layout simultaneamente.</p>
+        <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: T.secondary, maxWidth: 460, margin: "0 auto", lineHeight: 1.8 }}>
+          5 presets pré-calibrados. Um clique muda fonte, paleta e layout simultaneamente.
+        </p>
       </R>
-      <div style={{ display: "flex", gap: 2, justifyContent: "center", flexWrap: "wrap", marginBottom: 36 }}>
+      <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap", marginBottom: 36, position: "relative", zIndex: 2 }}>
         {presets.map((pr, i) => (
-          <button key={i} onClick={() => setActive(i)} style={{ fontFamily: "'Syne', sans-serif", fontSize: 9, letterSpacing: 2, textTransform: "uppercase", padding: "10px 20px", border: "1px solid", borderColor: i === active ? T.black : T.border, background: i === active ? T.black : "transparent", color: i === active ? T.white : T.muted, cursor: "pointer", transition: "all 0.22s" }}>{pr.name}</button>
+          <button
+            key={i}
+            onClick={() => setActive(i)}
+            style={{
+              fontFamily: FONT.sans,
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: "0.14em",
+              textTransform: "uppercase",
+              padding: "10px 20px",
+              borderRadius: 10,
+              border: "1.5px solid",
+              borderColor: i === active ? T.ink : T.border,
+              background: i === active ? T.ink : T.elevated,
+              color: i === active ? T.paper : T.secondary,
+              boxShadow: i === active ? "3px 3px 0 rgba(26,24,23,0.22)" : "none",
+              cursor: "pointer",
+              transition: `all 180ms ${EASE}`,
+            }}
+          >
+            {pr.name}
+          </button>
         ))}
       </div>
-      <div style={{ maxWidth: 760, margin: "0 auto" }}>
-        <div style={{ background: p.bg, border: `1px solid ${p.border}`, padding: "56px 60px", position: "relative", overflow: "hidden", boxShadow: "0 32px 100px rgba(0,0,0,0.09)", transition: "all 0.4s ease" }}>
-          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: p.fg, opacity: 0.7 }} />
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 32, flexWrap: "wrap", gap: 16 }}>
+      <div style={{ maxWidth: 780, margin: "0 auto", position: "relative", zIndex: 2 }}>
+        <div style={{
+          background: p.bg,
+          border: `2px solid ${T.ink}`,
+          borderRadius: 14,
+          padding: "52px 54px",
+          position: "relative",
+          overflow: "hidden",
+          boxShadow: "4px 4px 0 #1A1817",
+          transition: `all 320ms ${EASE}`,
+        }}>
+          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: p.fg, opacity: 0.7 }} />
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28, flexWrap: "wrap", gap: 16 }}>
             <div>
-              <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 8, letterSpacing: 3.5, textTransform: "uppercase", color: p.fg, opacity: 0.35, marginBottom: 8 }}>{p.sub}</div>
-              <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 28, fontWeight: 700, color: p.fg }}>{p.name}</h3>
+              <div style={{ fontFamily: FONT.mono, fontWeight: 500, fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: p.fg, opacity: 0.52, marginBottom: 8 }}>
+                {p.sub}
+              </div>
+              <h3 style={{ fontFamily: FONT.display, fontSize: 30, fontWeight: 700, color: p.fg }}>{p.name}</h3>
             </div>
-            <div style={{ width: 34, height: 34, border: `1px solid ${p.border}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <div style={{ width: 12, height: 12, background: p.fg, opacity: 0.7 }} />
+            <div style={{ width: 38, height: 38, border: `1.5px solid ${p.border}`, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <div style={{ width: 12, height: 12, borderRadius: 3, background: p.fg, opacity: 0.78 }} />
             </div>
           </div>
-          <p style={{ fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 14, color: p.fg, opacity: 0.5, lineHeight: 1.8, maxWidth: 440, marginBottom: 28 }}>{p.desc}</p>
+          <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 14, color: p.fg, opacity: 0.68, lineHeight: 1.8, maxWidth: 460, marginBottom: 28 }}>
+            {p.desc}
+          </p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {["Tipografia calibrada", "Paleta exclusiva", "Grid editorial"].map(tag => (
-              <span key={tag} style={{ fontFamily: "'Syne', sans-serif", fontSize: 8, letterSpacing: 2, textTransform: "uppercase", padding: "5px 12px", border: `1px solid ${p.border}`, color: p.fg, opacity: 0.5 }}>{tag}</span>
+              <span key={tag} style={{
+                fontFamily: FONT.mono, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase",
+                padding: "6px 12px", borderRadius: 6, border: `1px solid ${p.border}`, color: p.fg, opacity: 0.72,
+              }}>
+                {tag}
+              </span>
             ))}
           </div>
         </div>
@@ -419,35 +716,66 @@ const formats = [
 ];
 
 const MultiFormat = () => (
-  <section id="recursos" style={{ background: T.white, padding: "128px 24px" }}>
-    <R style={{ textAlign: "center", marginBottom: 80 }}>
+  <section id="recursos" style={{ background: T.elevated, padding: "124px 24px", borderTop: `1.5px solid ${T.border}` }}>
+    <R style={{ textAlign: "center", marginBottom: 72 }}>
       <Label>Arquitetura Multi-Formato</Label>
-      <Rule style={{ marginBottom: 40 }} />
-      <h2 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 400, fontSize: "clamp(34px,5vw,60px)", color: T.black, maxWidth: 640, margin: "0 auto 20px", lineHeight: 1.1 }}>
-        Uma estratégia.<br /><em style={{ fontStyle: "italic", opacity: 0.35 }}>Todos os formatos.</em>
+      <Rule style={{ marginBottom: 36 }} />
+      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(34px,5vw,60px)", color: T.ink, maxWidth: 640, margin: "0 auto 20px", lineHeight: 1.08, letterSpacing: "-0.02em" }}>
+        Uma estratégia.<br /><em style={{ fontStyle: "italic", color: T.secondary, fontWeight: 400 }}>Todos os formatos.</em>
       </h2>
-      <p style={{ fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 15, color: T.muted, maxWidth: 440, margin: "0 auto", lineHeight: 1.85 }}>Reels, Carrosséis, Posts e Stories gerados de forma coerente — alinhados à mesma arquitetura.</p>
+      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: T.secondary, maxWidth: 460, margin: "0 auto", lineHeight: 1.8 }}>
+        Reels, Carrosséis, Posts e Stories gerados de forma coerente — alinhados à mesma arquitetura.
+      </p>
     </R>
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 2, maxWidth: 1040, margin: "0 auto" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 20, maxWidth: 1120, margin: "0 auto" }}>
       {formats.map((f, i) => {
         const Icon = f.icon;
         return (
-          <R key={i} delay={i * 0.09} style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ background: T.offwhite, border: `1px solid ${T.border}`, padding: "44px 32px", transition: "all 0.3s", flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}
-              onMouseEnter={e => { e.currentTarget.style.background = T.white; e.currentTarget.style.boxShadow = "0 16px 56px rgba(0,0,0,0.07)"; e.currentTarget.style.borderColor = T.borderStrong; e.currentTarget.style.transform = "translateY(-5px)"; }}
-              onMouseLeave={e => { e.currentTarget.style.background = T.offwhite; e.currentTarget.style.boxShadow = "none"; e.currentTarget.style.borderColor = T.border; e.currentTarget.style.transform = "none"; }}>
+          <R key={i} delay={i * 0.08} style={{ display: "flex", flexDirection: "column" }}>
+            <div
+              style={{
+                background: T.paper,
+                border: `1.5px solid ${T.border}`,
+                borderRadius: 14,
+                boxShadow: "0 2px 0 #DDD5C7",
+                padding: "36px 28px",
+                transition: `transform 200ms ${EASE}, box-shadow 200ms ${EASE}, border-color 200ms ${EASE}, background 200ms ${EASE}`,
+                flex: 1,
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.background = T.elevated;
+                e.currentTarget.style.boxShadow = "4px 4px 0 #1A1817";
+                e.currentTarget.style.borderColor = T.borderStrong;
+                e.currentTarget.style.transform = "translateY(-2px)";
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.background = T.paper;
+                e.currentTarget.style.boxShadow = "0 2px 0 #DDD5C7";
+                e.currentTarget.style.borderColor = T.border;
+                e.currentTarget.style.transform = "none";
+              }}
+            >
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 22 }}>
-                  <div style={{ width: 42, height: 42, border: `1px solid ${T.borderStrong}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <Icon size={16} color={T.black} />
+                  <div style={{ width: 42, height: 42, border: `1.5px solid ${T.borderStrong}`, borderRadius: 10, background: T.elevated, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <Icon size={17} color={T.ink} />
                   </div>
-                  <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 8, letterSpacing: 2, textTransform: "uppercase", color: T.muted, border: `1px solid ${T.border}`, padding: "4px 10px" }}>{f.tag}</span>
+                  <span style={{ fontFamily: FONT.mono, fontSize: 10, fontWeight: 500, letterSpacing: "0.14em", textTransform: "uppercase", color: T.secondary, background: T.subtle, border: `1px solid ${T.border}`, borderRadius: 6, padding: "4px 10px" }}>
+                    {f.tag}
+                  </span>
                 </div>
-                <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 21, fontWeight: 500, color: T.black, marginBottom: 10 }}>{f.name}</h3>
-                <p style={{ fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 13, color: T.muted, lineHeight: 1.75, marginBottom: 20 }}>{f.desc}</p>
+                <h3 style={{ fontFamily: FONT.display, fontSize: 22, fontWeight: 600, color: T.ink, marginBottom: 10 }}>{f.name}</h3>
+                <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 13, color: T.secondary, lineHeight: 1.72, marginBottom: 22 }}>{f.desc}</p>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: "auto" }}>
-                {f.chips.map(c => <span key={c} style={{ fontFamily: "'Syne', sans-serif", fontSize: 8, letterSpacing: 1.5, textTransform: "uppercase", padding: "4px 10px", border: `1px solid ${T.border}`, color: T.muted }}>{c}</span>)}
+                {f.chips.map(c => (
+                  <span key={c} style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", padding: "4px 9px", borderRadius: 6, border: `1px solid ${T.border}`, background: T.elevated, color: T.secondary }}>
+                    {c}
+                  </span>
+                ))}
               </div>
             </div>
           </R>
@@ -459,60 +787,102 @@ const MultiFormat = () => (
 
 /* ── A3 SHOWCASE ── */
 const A3Showcase = () => (
-  <section style={{ background: T.black, padding: "140px 24px", textAlign: "center", position: "relative", overflow: "hidden" }}>
-    <GridTexture opacity={0.07} />
-    <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", width: 800, height: 800, borderRadius: "50%", background: "radial-gradient(circle,rgba(255,255,255,0.03) 0%,transparent 60%)", pointerEvents: "none" }} />
-    <R style={{ marginBottom: 80 }}>
+  <section style={{ background: T.darkBg, padding: "136px 24px", textAlign: "center", position: "relative", overflow: "hidden" }}>
+    <SketchDotGrid opacity={0.07} className="!text-paper" />
+    <R style={{ marginBottom: 72, position: "relative", zIndex: 2 }}>
       <Label invert>O Troféu de Entrega</Label>
-      <Rule invert style={{ marginBottom: 48 }} />
-      <h2 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 400, fontSize: "clamp(40px,6vw,80px)", color: T.white, maxWidth: 800, margin: "0 auto 24px", lineHeight: 1.05 }}>
-        O PDF A3<br /><em style={{ fontStyle: "italic", opacity: 0.35 }}>que encanta qualquer cliente.</em>
+      <Rule invert style={{ marginBottom: 40 }} />
+      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(38px,6vw,76px)", color: T.paper, maxWidth: 800, margin: "0 auto 24px", lineHeight: 1.05, letterSpacing: "-0.025em" }}>
+        O PDF A3<br /><em style={{ fontStyle: "italic", color: "rgba(245,240,230,0.55)", fontWeight: 400 }}>que encanta qualquer cliente.</em>
       </h2>
-      <p style={{ fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 15, color: "rgba(255,255,255,0.38)", maxWidth: 460, margin: "0 auto 60px", lineHeight: 1.85 }}>Não é uma lista. É um documento de agência elite em A3 — o padrão de consultorias que cobram cinco dígitos por um planejamento.</p>
+      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: "rgba(245,240,230,0.58)", maxWidth: 480, margin: "0 auto 56px", lineHeight: 1.8 }}>
+        Não é uma lista. É um documento de agência elite em A3 — o padrão de consultorias que cobram cinco dígitos por um planejamento.
+      </p>
     </R>
-    <R delay={0.15} style={{ maxWidth: 720, margin: "0 auto 80px" }}>
-      <div style={{ background: T.white, aspectRatio: "1.41 / 1", padding: "48px 56px", position: "relative", overflow: "hidden", boxShadow: "0 60px 160px rgba(0,0,0,0.55)", border: "1px solid rgba(255,255,255,0.05)" }}>
-        <GridTexture opacity={0.025} />
-        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: T.black }} />
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 32, position: "relative" }}>
-          <div>
-            <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 8, letterSpacing: 4, textTransform: "uppercase", color: T.faint, marginBottom: 8 }}>Runa · Documento Estratégico</div>
-            <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 28, fontWeight: 700, color: T.black }}>Planejamento Q3 2025</h3>
+    <R delay={0.14} style={{ maxWidth: 740, margin: "0 auto 72px", position: "relative", zIndex: 2 }}>
+      <div style={{
+        background: T.elevated,
+        aspectRatio: "1.41 / 1",
+        padding: "44px 52px",
+        position: "relative",
+        overflow: "hidden",
+        borderRadius: 20,
+        boxShadow: "6px 6px 0 #0A0908",
+        border: `2px solid ${T.paper}`,
+      }}>
+        <SketchDotGrid opacity={0.05} className="!text-ink-primary" />
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 4, background: T.ink }} />
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 30, position: "relative" }}>
+          <div style={{ textAlign: "left" }}>
+            <div style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.24em", textTransform: "uppercase", color: T.muted, marginBottom: 8 }}>
+              Runa · Documento Estratégico
+            </div>
+            <h3 style={{ fontFamily: FONT.display, fontSize: 28, fontWeight: 700, color: T.ink }}>Planejamento Estratégico</h3>
           </div>
-          <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 8, letterSpacing: 2, color: T.faint, textAlign: "right" }}>
-            <div>Versão 1.0</div><div>Formato A3</div><div style={{ color: T.black, marginTop: 4, fontWeight: 700 }}>Runa Studio</div>
+          <div style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.14em", color: T.muted, textAlign: "right", lineHeight: 1.7 }}>
+            <div>Versão 2.0</div>
+            <div>Formato A3</div>
+            <div style={{ color: T.ink, marginTop: 2, fontWeight: 700 }}>Runa Studio</div>
           </div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, marginBottom: 10, position: "relative" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 12, position: "relative" }}>
           {[...Array(6)].map((_, i) => (
-            <div key={i} style={{ height: i < 3 ? 56 : 36, background: i === 0 ? "rgba(0,0,0,0.07)" : "rgba(0,0,0,0.03)", border: "1px solid rgba(0,0,0,0.06)" }}>
-              <div style={{ height: 2, background: i === 0 ? T.black : "transparent" }} />
+            <div key={i} style={{
+              height: i < 3 ? 56 : 38,
+              background: i === 0 ? T.subtle : T.paper,
+              border: `1.5px solid ${i === 0 ? T.ink : T.border}`,
+              borderRadius: 8,
+              overflow: "hidden",
+            }}>
+              <div style={{ height: 3, background: i === 0 ? T.ink : "transparent" }} />
             </div>
           ))}
         </div>
-        <div style={{ display: "flex", gap: 6 }}>
-          {[70, 30].map((w, i) => <div key={i} style={{ flex: w, height: 70, background: "rgba(0,0,0,0.03)", border: "1px solid rgba(0,0,0,0.05)" }} />)}
+        <div style={{ display: "flex", gap: 10, position: "relative" }}>
+          {[70, 30].map((w, i) => (
+            <div key={i} style={{ flex: w, height: 68, background: T.paper, border: `1.5px solid ${T.border}`, borderRadius: 8 }} />
+          ))}
         </div>
-        <div style={{ position: "absolute", bottom: 24, right: 48, display: "flex", gap: 20, alignItems: "center" }}>
+        <div style={{ position: "absolute", bottom: 24, right: 48, display: "flex", gap: 22, alignItems: "center" }}>
           {["Designer", "Social Media", "Agência"].map(r => (
             <div key={r} style={{ textAlign: "center" }}>
-              <div style={{ width: 40, height: 1, background: "rgba(0,0,0,0.12)", marginBottom: 4 }} />
-              <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 7, letterSpacing: 1.5, textTransform: "uppercase", color: T.faint }}>{r}</span>
+              <div style={{ width: 44, height: 1.5, background: T.border, marginBottom: 5 }} />
+              <span style={{ fontFamily: FONT.mono, fontSize: 8, letterSpacing: "0.14em", textTransform: "uppercase", color: T.muted }}>{r}</span>
             </div>
           ))}
         </div>
       </div>
     </R>
-    <div style={{ display: "flex", gap: 2, justifyContent: "center", flexWrap: "wrap", maxWidth: 900, margin: "0 auto" }}>
+    <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap", maxWidth: 980, margin: "0 auto", position: "relative", zIndex: 2 }}>
       {[{ icon: Award, text: "Layout de agência de alto padrão" }, { icon: Share2, text: "Assinatura tripla: Designer, SM, Agência" }, { icon: Download, text: "Exportação em alta resolução" }, { icon: Shield, text: "Marca d'água personalizada" }].map((b, i) => {
         const Icon = b.icon;
         return (
           <R key={i} delay={i * 0.07}>
-            <div style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)", padding: "24px 28px", display: "flex", alignItems: "center", gap: 14, minWidth: 228, transition: "background 0.3s" }}
-              onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.08)"}
-              onMouseLeave={e => e.currentTarget.style.background = "rgba(255,255,255,0.04)"}>
-              <Icon size={15} color="rgba(255,255,255,0.4)" />
-              <span style={{ fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 12, color: "rgba(255,255,255,0.4)" }}>{b.text}</span>
+            <div
+              style={{
+                background: T.darkSurface,
+                border: `1.5px solid ${T.darkBorder}`,
+                borderRadius: 14,
+                padding: "20px 24px",
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                minWidth: 220,
+                transition: `all 200ms ${EASE}`,
+              }}
+              onMouseEnter={e => {
+                e.currentTarget.style.background = T.darkHover;
+                e.currentTarget.style.borderColor = T.paper;
+                e.currentTarget.style.transform = "translateY(-2px)";
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.background = T.darkSurface;
+                e.currentTarget.style.borderColor = T.darkBorder;
+                e.currentTarget.style.transform = "none";
+              }}
+            >
+              <Icon size={16} color={T.paper} style={{ opacity: 0.72 }} />
+              <span style={{ fontFamily: FONT.sans, fontWeight: 500, fontSize: 13, color: "rgba(245,240,230,0.78)" }}>{b.text}</span>
             </div>
           </R>
         );
@@ -529,36 +899,64 @@ const testimonials = [
 ];
 
 const Social = () => (
-  <section style={{ background: T.offwhite, padding: "120px 24px" }}>
-    <R style={{ textAlign: "center", marginBottom: 72 }}>
+  <section style={{ background: T.subtle, padding: "120px 24px", borderTop: `1.5px solid ${T.border}`, borderBottom: `1.5px solid ${T.border}` }}>
+    <R style={{ textAlign: "center", marginBottom: 64 }}>
       <Label>Prova Social</Label>
-      <Rule style={{ marginBottom: 40 }} />
-      <h2 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 400, fontSize: "clamp(30px,4vw,50px)", color: T.black, maxWidth: 540, margin: "0 auto" }}>Estrategistas que cobram pelo que entregam.</h2>
+      <Rule style={{ marginBottom: 36 }} />
+      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(30px,4.5vw,52px)", color: T.ink, maxWidth: 560, margin: "0 auto", letterSpacing: "-0.02em" }}>
+        Estrategistas que cobram pelo que entregam.
+      </h2>
     </R>
-    <R style={{ marginBottom: 72 }}>
-      <div style={{ display: "flex", gap: 48, justifyContent: "center", alignItems: "center", flexWrap: "wrap", opacity: 0.12 }}>
-        {["AGÊNCIA A", "STUDIO B", "MARCA C", "GRUPO D", "STUDIO E"].map(l => (
-          <span key={l} style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 10, letterSpacing: 4, color: T.black, textTransform: "uppercase" }}>{l}</span>
+    <R style={{ marginBottom: 64 }}>
+      <div style={{ display: "flex", gap: 32, justifyContent: "center", alignItems: "center", flexWrap: "wrap", opacity: 0.55 }}>
+        {["ESTRATÉGIA", "DIREÇÃO DE ARTE", "SOCIAL MEDIA", "AGÊNCIAS BOUTIQUE", "CONSULTORIA EDITORIAL"].map(l => (
+          <span key={l} style={{ fontFamily: FONT.mono, fontWeight: 500, fontSize: 10, letterSpacing: "0.24em", color: T.secondary, textTransform: "uppercase" }}>
+            {l}
+          </span>
         ))}
       </div>
     </R>
-    <div style={{ display: "flex", gap: 2, justifyContent: "center", flexWrap: "wrap", maxWidth: 1020, margin: "0 auto" }}>
+    <div style={{ display: "flex", gap: 20, justifyContent: "center", flexWrap: "wrap", maxWidth: 1060, margin: "0 auto" }}>
       {testimonials.map((t, i) => (
-        <R key={i} delay={i * 0.1} style={{ flex: "1 1 280px", maxWidth: 330, display: "flex", flexDirection: "column" }}>
-          <div style={{ background: T.white, border: `1px solid ${T.border}`, borderTop: `2px solid ${T.black}`, padding: "40px 34px", textAlign: "left", transition: "transform 0.3s, box-shadow 0.3s", flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}
-            onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-6px)"; e.currentTarget.style.boxShadow = "0 20px 60px rgba(0,0,0,0.07)"; }}
-            onMouseLeave={e => { e.currentTarget.style.transform = "none"; e.currentTarget.style.boxShadow = "none"; }}>
+        <R key={i} delay={i * 0.1} style={{ flex: "1 1 280px", maxWidth: 336, display: "flex", flexDirection: "column" }}>
+          <div
+            style={{
+              background: T.elevated,
+              border: `1.5px solid ${T.border}`,
+              borderRadius: 14,
+              boxShadow: "0 2px 0 #DDD5C7",
+              padding: "36px 32px",
+              textAlign: "left",
+              transition: `transform 200ms ${EASE}, box-shadow 200ms ${EASE}, border-color 200ms ${EASE}`,
+              flex: 1,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+            }}
+            onMouseEnter={e => {
+              e.currentTarget.style.transform = "translateY(-2px)";
+              e.currentTarget.style.boxShadow = "4px 4px 0 #1A1817";
+              e.currentTarget.style.borderColor = T.borderStrong;
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.transform = "none";
+              e.currentTarget.style.boxShadow = "0 2px 0 #DDD5C7";
+              e.currentTarget.style.borderColor = T.border;
+            }}
+          >
             <div>
-              <Quote size={15} color={T.black} style={{ marginBottom: 18, opacity: 0.15 }} />
-              <p style={{ fontFamily: "'Playfair Display', serif", fontStyle: "italic", fontSize: 16, fontWeight: 400, color: "#333", lineHeight: 1.75, marginBottom: 22 }}>"{t.quote}"</p>
+              <Quote size={18} color={T.ink} style={{ marginBottom: 16, opacity: 0.2 }} />
+              <p style={{ fontFamily: FONT.display, fontStyle: "italic", fontSize: 17, fontWeight: 400, color: T.ink, lineHeight: 1.72, marginBottom: 24 }}>
+                "{t.quote}"
+              </p>
             </div>
-            <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: "auto" }}>
-              <div style={{ width: 28, height: 28, border: `1px solid ${T.border}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Star size={10} color={T.black} fill={T.black} />
+            <div style={{ display: "flex", gap: 12, alignItems: "center", marginTop: "auto", paddingTop: 16, borderTop: `1px solid ${T.border}` }}>
+              <div style={{ width: 32, height: 32, border: `1.5px solid ${T.borderStrong}`, borderRadius: 8, background: T.paper, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <Star size={12} color={T.ink} fill={T.ink} />
               </div>
               <div>
-                <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 10, fontWeight: 600, color: T.black }}>{t.name}</div>
-                <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, color: T.muted, marginTop: 2 }}>{t.role}</div>
+                <div style={{ fontFamily: FONT.sans, fontSize: 12, fontWeight: 700, color: T.ink }}>{t.name}</div>
+                <div style={{ fontFamily: FONT.mono, fontSize: 10, color: T.muted, marginTop: 2 }}>{t.role}</div>
               </div>
             </div>
           </div>
@@ -570,11 +968,11 @@ const Social = () => (
 
 /* ── FAQ ── */
 const faqs = [
-  { q: "Preciso saber usar IA para aproveitar a ferramenta?", a: "Não. O formulário guiado foi projetado para estrategistas que dominam marketing, não tecnologia. Você responde 5 perguntas estratégicas; a Runa executa a engenharia de prompt de forma completamente invisível." },
-  { q: "Meus dados e os dos meus clientes são seguros?", a: "Sim. Os briefings são processados em tempo real e não armazenamos dados estratégicos. Toda informação é criptografada em trânsito. Sua propriedade intelectual permanece 100% sua." },
-  { q: "O PDF A3 pode ser personalizado com minha marca?", a: "Sim. Você pode adicionar logotipo, marca d'água e a assinatura tripla (Designer, Social Media, Agência) antes de exportar. Cada documento sai com a identidade da sua agência." },
+  { q: "Preciso saber usar IA para aproveitar a ferramenta?", a: "Não. O formulário foi projetado para estrategistas que dominam marketing, não tecnologia. Você preenche o briefing estratégico guiado e a Runa executa a engenharia de prompt de forma completamente invisível." },
+  { q: "Meus dados e os dos meus clientes são seguros?", a: "Sim. Toda comunicação é criptografada em trânsito (HTTPS/TLS). Seus projetos ficam armazenados com isolamento na sua conta no banco de dados da Runa para você editar e exportar quando quiser, e os briefings são processados pela API do Google Gemini apenas para estruturar o seu documento. Você tem controle total para editar ou excluir seus projetos a qualquer momento." },
+  { q: "O PDF A3 pode ser personalizado com minha marca?", a: "Sim. Nos planos Elite e Master Black você pode adicionar logotipo, marca d'água e a assinatura tripla (Designer, Social Media, Agência) antes de exportar. No Master Black você também ativa o modo White-Label." },
   { q: "Qual a diferença para geradores de posts genéricos?", a: "Geradores criam conteúdo avulso. A Runa gera uma estratégia integrada — pilares, formatos, cronograma, scripts e layout visual — com um documento de agência para apresentar ao cliente." },
-  { q: "Funciona para qualquer nicho de mercado?", a: "Sim. O formulário estratégico foi validado em mais de 40 nichos. Quanto mais específico você for nas respostas dos 5 pilares, mais precisa e personalizada será a arquitetura gerada." },
+  { q: "Funciona para qualquer nicho de mercado?", a: "Sim. O briefing estratégico guiado funciona em dezenas de nichos. Quanto mais específico você for nas respostas dos pilares estratégicos, mais precisa e personalizada será a arquitetura gerada." },
   { q: "Posso trocar o preset depois de gerar a arquitetura?", a: "Sim. O Estúdio de Edição em Tempo Real permite trocar o preset a qualquer momento — fonte, cor e layout se atualizam instantaneamente sem perder o conteúdo gerado." },
 ];
 
@@ -582,13 +980,13 @@ const FAQItem = ({ faq, i }) => {
   const [open, setOpen] = useState(false);
   return (
     <R delay={i * 0.04}>
-      <div style={{ borderBottom: `1px solid ${T.border}` }}>
-        <button onClick={() => setOpen(!open)} style={{ width: "100%", background: "none", border: "none", cursor: "pointer", padding: "26px 0", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 24 }}>
-          <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 400, color: T.black, textAlign: "left", lineHeight: 1.3 }}>{faq.q}</span>
-          <ChevronDown size={14} color={T.black} style={{ flexShrink: 0, opacity: 0.35, transition: "transform 0.3s", transform: open ? "rotate(180deg)" : "none" }} />
+      <div style={{ borderBottom: `1.5px solid ${T.border}` }}>
+        <button onClick={() => setOpen(!open)} style={{ width: "100%", background: "none", border: "none", cursor: "pointer", padding: "24px 0", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 24 }}>
+          <span style={{ fontFamily: FONT.display, fontSize: 19, fontWeight: 500, color: T.ink, textAlign: "left", lineHeight: 1.35 }}>{faq.q}</span>
+          <ChevronDown size={16} color={T.ink} style={{ flexShrink: 0, opacity: 0.55, transition: `transform 260ms ${EASE}`, transform: open ? "rotate(180deg)" : "none" }} />
         </button>
-        <div style={{ overflow: "hidden", maxHeight: open ? 200 : 0, transition: "max-height 0.42s ease" }}>
-          <p style={{ fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 14, color: T.muted, lineHeight: 1.85, paddingBottom: 26 }}>{faq.a}</p>
+        <div style={{ overflow: "hidden", maxHeight: open ? 260 : 0, transition: `max-height 360ms ${EASE}` }}>
+          <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 14, color: T.secondary, lineHeight: 1.82, paddingBottom: 24 }}>{faq.a}</p>
         </div>
       </div>
     </R>
@@ -596,12 +994,14 @@ const FAQItem = ({ faq, i }) => {
 };
 
 const FAQ = () => (
-  <section id="faq" style={{ background: T.white, padding: "120px 24px" }}>
-    <div style={{ maxWidth: 700, margin: "0 auto" }}>
-      <R style={{ textAlign: "center", marginBottom: 60 }}>
+  <section id="faq" style={{ background: T.paper, padding: "120px 24px" }}>
+    <div style={{ maxWidth: 720, margin: "0 auto" }}>
+      <R style={{ textAlign: "center", marginBottom: 56 }}>
         <Label>Dúvidas Frequentes</Label>
-        <Rule style={{ marginBottom: 40 }} />
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 400, fontSize: "clamp(30px,4vw,50px)", color: T.black }}>Perguntas que importam.</h2>
+        <Rule style={{ marginBottom: 36 }} />
+        <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(30px,4.5vw,52px)", color: T.ink, letterSpacing: "-0.02em" }}>
+          Perguntas que importam.
+        </h2>
       </R>
       {faqs.map((f, i) => <FAQItem key={i} faq={f} i={i} />)}
     </div>
@@ -610,21 +1010,22 @@ const FAQ = () => (
 
 /* ── FINAL CTA ── */
 const FinalCTA = () => (
-  <section style={{ background: T.black, padding: "160px 24px", textAlign: "center", position: "relative", overflow: "hidden" }}>
-    <GridTexture opacity={0.07} />
-    <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", width: 900, height: 900, borderRadius: "50%", background: "radial-gradient(circle,rgba(255,255,255,0.04) 0%,transparent 60%)", pointerEvents: "none" }} />
-    <R>
+  <section style={{ background: T.darkBg, padding: "148px 24px", textAlign: "center", position: "relative", overflow: "hidden" }}>
+    <SketchDotGrid opacity={0.07} className="!text-paper" />
+    <R style={{ position: "relative", zIndex: 2 }}>
       <Label invert>Acesso Antecipado</Label>
-      <Rule invert style={{ marginBottom: 52 }} />
-      <h2 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 400, fontSize: "clamp(48px,7vw,96px)", color: T.white, maxWidth: 780, margin: "0 auto 24px", lineHeight: 1.0 }}>
-        Entre para o<br /><em style={{ fontStyle: "italic", opacity: 0.35 }}>Estúdio Runa.</em>
+      <Rule invert style={{ marginBottom: 44 }} />
+      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(44px,7vw,92px)", color: T.paper, maxWidth: 780, margin: "0 auto 24px", lineHeight: 1.02, letterSpacing: "-0.03em" }}>
+        Entre para o<br /><em style={{ fontStyle: "italic", color: "rgba(245,240,230,0.55)", fontWeight: 400 }}>Estúdio Runa.</em>
       </h2>
-      <p style={{ fontFamily: "'Inter', sans-serif", fontWeight: 300, fontSize: 15, color: "rgba(255,255,255,0.38)", maxWidth: 420, margin: "0 auto 56px", lineHeight: 1.9 }}>Estrategistas premium não entregam listas. Entregam arquitetura. Sua próxima entrega pode mudar a percepção do seu trabalho para sempre.</p>
+      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: "rgba(245,240,230,0.58)", maxWidth: 440, margin: "0 auto 52px", lineHeight: 1.85 }}>
+        Estrategistas premium não entregam listas. Entregam arquitetura. Sua próxima entrega pode mudar a percepção do seu trabalho para sempre.
+      </p>
       <CTABtn large invert />
-      <div style={{ marginTop: 36, display: "flex", justifyContent: "center", gap: 36, flexWrap: "wrap" }}>
+      <div style={{ marginTop: 36, display: "flex", justifyContent: "center", gap: 32, flexWrap: "wrap" }}>
         {["Sem cartão de crédito", "Exportação A3 inclusa", "Suporte prioritário"].map((b, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "'Inter', sans-serif", fontSize: 11, color: "rgba(255,255,255,0.28)" }}>
-            <Check size={11} color="rgba(255,255,255,0.35)" /> {b}
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: FONT.mono, fontSize: 11, color: "rgba(245,240,230,0.55)" }}>
+            <Check size={13} color={T.paper} style={{ opacity: 0.7 }} /> {b}
           </div>
         ))}
       </div>
@@ -634,22 +1035,38 @@ const FinalCTA = () => (
 
 /* ── FOOTER ── */
 const Footer = () => (
-  <footer style={{ background: "#050505", padding: "52px 56px", borderTop: "1px solid rgba(255,255,255,0.04)" }}>
+  <footer style={{ background: T.darkBg, padding: "48px 24px", borderTop: `1.5px solid ${T.darkBorder}` }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 24, maxWidth: 1200, margin: "0 auto" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <div style={{ width: 22, height: 22, border: "1px solid rgba(255,255,255,0.18)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ width: 9, height: 9, background: T.white }} />
-        </div>
-        <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 16, fontWeight: 700, letterSpacing: 4, color: T.white }}>RUNA</span>
+      <RunaLogo variant="horizontal" size={28} className="text-paper !text-paper" />
+      <div style={{ display: "flex", gap: 28, flexWrap: "wrap" }}>
+        <Link
+          to="/privacidade"
+          style={{ fontFamily: FONT.sans, fontSize: 11, fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", textDecoration: "none", color: "rgba(245,240,230,0.58)", transition: `color 180ms ${EASE}` }}
+          onMouseEnter={e => e.currentTarget.style.color = T.paper}
+          onMouseLeave={e => e.currentTarget.style.color = "rgba(245,240,230,0.58)"}
+        >
+          Privacidade
+        </Link>
+        <Link
+          to="/termos"
+          style={{ fontFamily: FONT.sans, fontSize: 11, fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", textDecoration: "none", color: "rgba(245,240,230,0.58)", transition: `color 180ms ${EASE}` }}
+          onMouseEnter={e => e.currentTarget.style.color = T.paper}
+          onMouseLeave={e => e.currentTarget.style.color = "rgba(245,240,230,0.58)"}
+        >
+          Termos de Uso
+        </Link>
+        <a
+          href="mailto:contato@useruna.com"
+          style={{ fontFamily: FONT.sans, fontSize: 11, fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", textDecoration: "none", color: "rgba(245,240,230,0.58)", transition: `color 180ms ${EASE}` }}
+          onMouseEnter={e => e.currentTarget.style.color = T.paper}
+          onMouseLeave={e => e.currentTarget.style.color = "rgba(245,240,230,0.58)"}
+        >
+          Contato
+        </a>
       </div>
-      <div style={{ display: "flex", gap: 32 }}>
-        {["Privacidade", "Termos de Uso", "Contato", "Imprensa"].map(l => (
-          <a key={l} href="#" style={{ fontFamily: "'Inter', sans-serif", fontSize: 9, letterSpacing: 2, textTransform: "uppercase", textDecoration: "none", color: "rgba(255,255,255,0.22)", transition: "color 0.2s" }}
-            onMouseEnter={e => e.target.style.color = T.white}
-            onMouseLeave={e => e.target.style.color = "rgba(255,255,255,0.22)"}>{l}</a>
-        ))}
-      </div>
-      <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 9, letterSpacing: 2, textTransform: "uppercase", color: "rgba(255,255,255,0.25)" }}>© RUNA. TODOS OS DIREITOS RESERVADOS.</span>
+      <span style={{ fontFamily: FONT.mono, fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: "rgba(245,240,230,0.38)" }}>
+        © 2026 RUNA. TODOS OS DIREITOS RESERVADOS.
+      </span>
     </div>
   </footer>
 );
@@ -657,9 +1074,6 @@ const Footer = () => (
 /* ════════════════════════════
    PRICING
 ════════════════════════════ */
-import { PLANS as plans } from "../plans";
-
-
 const PricingCard = ({ plan, index, cycle }) => {
   const [hov, setHov] = useState(false);
   const f = plan.featured;
@@ -668,87 +1082,86 @@ const PricingCard = ({ plan, index, cycle }) => {
   const period = isAnual ? plan.periodAnual : plan.periodMensal;
 
   return (
-    <R delay={index * 0.12} style={{ flex: "1 1 280px", maxWidth: 360, display: "flex" }}>
+    <R delay={index * 0.1} style={{ flex: "1 1 290px", maxWidth: 360, display: "flex" }}>
       <div
         onMouseEnter={() => setHov(true)}
         onMouseLeave={() => setHov(false)}
         style={{
           width: "100%",
-          background: f ? T.black : T.white,
-          border: f ? "1.5px solid rgba(255,255,255,0.12)" : `1px solid ${T.border}`,
-          borderTop: f ? "2px solid rgba(255,255,255,0.7)" : `2px solid ${T.black}`,
-          padding: "52px 40px 44px",
-          display: "flex", flexDirection: "column",
-          position: "relative", overflow: "hidden",
-          transform: f ? "scale(1.03)" : hov ? "translateY(-6px)" : "none",
+          background: f ? T.darkBg : T.elevated,
+          border: f ? `2px solid ${T.borderStrong}` : `1.5px solid ${hov ? T.borderStrong : T.border}`,
+          borderRadius: 14,
+          padding: "46px 34px 38px",
+          display: "flex",
+          flexDirection: "column",
+          position: "relative",
+          overflow: "hidden",
+          transform: hov ? "translateY(-2px)" : "none",
           boxShadow: f
-            ? "0 32px 80px rgba(0,0,0,0.3)"
-            : hov ? "0 20px 60px rgba(0,0,0,0.08)" : "none",
-          transition: "all 0.35s cubic-bezier(.16,1,.3,1)",
+            ? (hov ? "6px 6px 0 #1A1817" : "4px 4px 0 #1A1817")
+            : (hov ? "4px 4px 0 #1A1817" : "0 2px 0 #DDD5C7"),
+          transition: `transform 200ms ${EASE}, box-shadow 200ms ${EASE}, border-color 200ms ${EASE}`,
           zIndex: f ? 2 : 1,
         }}
       >
-        {/* subtle grid overlay for featured */}
-        {f && (
-          <div style={{ position: "absolute", inset: 0, pointerEvents: "none",
-            backgroundImage: "linear-gradient(rgba(255,255,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.025) 1px,transparent 1px)",
-            backgroundSize: "32px 32px" }} />
-        )}
+        {f && <SketchDotGrid opacity={0.07} className="!text-paper" />}
 
         {/* tag */}
         {plan.tag && (
           <div style={{
             position: "absolute", top: 20, right: 20,
-            fontFamily: "'Syne', sans-serif", fontWeight: 800,
-            fontSize: 8, letterSpacing: 3, textTransform: "uppercase",
-            color: f ? T.black : T.white,
-            background: f ? T.white : T.black,
-            padding: "5px 12px",
+            fontFamily: FONT.mono, fontWeight: 600,
+            fontSize: 9, letterSpacing: "0.18em", textTransform: "uppercase",
+            color: f ? T.ink : T.paper,
+            background: f ? T.paper : T.ink,
+            borderRadius: 6,
+            padding: "5px 10px",
+            zIndex: 2,
           }}>{plan.tag}</div>
         )}
 
         {/* header */}
-        <div style={{ marginBottom: 32 }}>
+        <div style={{ marginBottom: 28, position: "relative", zIndex: 2 }}>
           <div style={{
-            fontFamily: "'Syne', sans-serif", fontWeight: 700,
-            fontSize: 9, letterSpacing: 3, textTransform: "uppercase",
-            color: f ? "rgba(255,255,255,0.4)" : T.muted, marginBottom: 8,
+            fontFamily: FONT.mono, fontWeight: 500,
+            fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase",
+            color: f ? "rgba(245,240,230,0.52)" : T.muted, marginBottom: 8,
           }}>{plan.sub}</div>
           <h3 style={{
-            fontFamily: "'Playfair Display', serif", fontWeight: 700,
-            fontSize: 28, color: f ? T.white : T.black, marginBottom: 6,
+            fontFamily: FONT.display, fontWeight: 700,
+            fontSize: 28, color: f ? T.paper : T.ink, marginBottom: 8,
           }}>{plan.name}</h3>
           <p style={{
-            fontFamily: "'Inter', sans-serif", fontWeight: 300,
-            fontSize: 12, color: f ? "rgba(255,255,255,0.4)" : T.muted,
+            fontFamily: FONT.sans, fontWeight: 400,
+            fontSize: 13, color: f ? "rgba(245,240,230,0.62)" : T.secondary,
             lineHeight: 1.6,
           }}>{plan.audience}</p>
         </div>
 
         {/* price */}
-        <div style={{ marginBottom: 36, display: "flex", flexDirection: "column", gap: 2 }}>
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 4 }}>
+        <div style={{ marginBottom: 30, display: "flex", flexDirection: "column", gap: 4, position: "relative", zIndex: 2 }}>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 5 }}>
             <span style={{
-              fontFamily: "'Playfair Display', serif", fontStyle: "italic",
-              fontSize: 13, fontWeight: 400,
-              color: f ? "rgba(255,255,255,0.5)" : T.muted,
+              fontFamily: FONT.display, fontStyle: "italic",
+              fontSize: 14, fontWeight: 400,
+              color: f ? "rgba(245,240,230,0.6)" : T.secondary,
               marginBottom: 10,
             }}>R$</span>
             <span style={{
-              fontFamily: "'Playfair Display', serif", fontWeight: 700,
-              fontSize: 56, lineHeight: 1, letterSpacing: -2,
-              color: f ? T.white : T.black,
+              fontFamily: FONT.display, fontWeight: 700,
+              fontSize: 54, lineHeight: 1, letterSpacing: "-0.03em",
+              color: f ? T.paper : T.ink,
             }}>{price}</span>
             <span style={{
-              fontFamily: "'Syne', sans-serif", fontSize: 10,
-              color: f ? "rgba(255,255,255,0.35)" : T.muted,
-              marginBottom: 10, letterSpacing: 1,
+              fontFamily: FONT.mono, fontSize: 11,
+              color: f ? "rgba(245,240,230,0.5)" : T.muted,
+              marginBottom: 10, letterSpacing: "0.08em",
             }}>{period}</span>
           </div>
           {isAnual && plan.equivalentMensalAnual && (
             <span style={{
-              fontFamily: "'Inter', sans-serif", fontSize: 11, fontWeight: 400,
-              color: f ? "#28ca41" : "#0d7c22", opacity: 0.9, marginTop: -4
+              fontFamily: FONT.mono, fontSize: 11, fontWeight: 500,
+              color: f ? T.successLight : T.success, marginTop: 2,
             }}>
               {plan.equivalentMensalAnual}
             </span>
@@ -756,28 +1169,30 @@ const PricingCard = ({ plan, index, cycle }) => {
         </div>
 
         {/* divider */}
-        <div style={{ height: 1, background: f ? "rgba(255,255,255,0.08)" : T.border, marginBottom: 32 }} />
+        <div style={{ height: 1.5, background: f ? T.darkBorder : T.border, marginBottom: 28, position: "relative", zIndex: 2 }} />
 
         {/* features */}
-        <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 14, flex: 1, marginBottom: 40 }}>
+        <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: 13, flex: 1, marginBottom: 36, padding: 0, position: "relative", zIndex: 2 }}>
           {plan.items.map((item, i) => (
-            <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+            <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: 11 }}>
+              <Check
+                size={14}
+                color={f ? T.paper : T.ink}
+                style={{ flexShrink: 0, marginTop: 3, opacity: f ? 0.8 : 0.9 }}
+              />
               <span style={{
-                flexShrink: 0, marginTop: 2,
-                color: f ? "rgba(255,255,255,0.6)" : T.black,
-                fontSize: 11,
-              }}>✓</span>
-              <span style={{
-                fontFamily: "'Inter', sans-serif", fontWeight: 300,
-                fontSize: 13, lineHeight: 1.55,
-                color: f ? "rgba(255,255,255,0.55)" : T.muted,
+                fontFamily: FONT.sans, fontWeight: 400,
+                fontSize: 13, lineHeight: 1.58,
+                color: f ? "rgba(245,240,230,0.74)" : T.secondary,
               }}>{item}</span>
             </li>
           ))}
         </ul>
 
         {/* CTA */}
-        <PricingCTA plan={plan} cycle={cycle} />
+        <div style={{ position: "relative", zIndex: 2 }}>
+          <PricingCTA plan={plan} cycle={cycle} />
+        </div>
       </div>
     </R>
   );
@@ -791,7 +1206,7 @@ const PricingCTA = ({ plan, cycle }) => {
   const handleSelectPlan = () => {
     sessionStorage.setItem('selected_plan_id', plan.id);
     sessionStorage.setItem('selected_billing_cycle', cycle);
-    navigate('/checkout');
+    navigate(`/checkout?plan=${plan.id}&cycle=${cycle}`);
   };
 
   return (
@@ -800,20 +1215,31 @@ const PricingCTA = ({ plan, cycle }) => {
       onMouseEnter={() => sH(true)}
       onMouseLeave={() => sH(false)}
       style={{
-        fontFamily: "'Syne', sans-serif", fontWeight: 700,
-        fontSize: 10, letterSpacing: h ? "3px" : "2.5px", textTransform: "uppercase",
-        width: "100%", padding: "16px 24px",
-        background: f ? (h ? "#e8e8e8" : T.white) : (h ? T.black : "transparent"),
-        color: f ? T.black : (h ? T.white : T.black),
-        border: f ? "none" : `1px solid ${T.borderStrong}`,
+        fontFamily: FONT.sans,
+        fontWeight: 700,
+        fontSize: 11,
+        letterSpacing: "0.16em",
+        textTransform: "uppercase",
+        width: "100%",
+        padding: "15px 22px",
+        borderRadius: 10,
+        background: f ? (h ? T.elevated : T.paper) : (h ? T.ink : T.elevated),
+        color: f ? T.ink : (h ? T.paper : T.ink),
+        border: `1.5px solid ${f ? T.paper : T.ink}`,
         cursor: "pointer",
-        display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
-        transition: "all 0.3s cubic-bezier(.16,1,.3,1)",
-        boxShadow: h && f ? "0 8px 32px rgba(255,255,255,0.15)" : "none",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 10,
+        transition: `all 180ms ${EASE}`,
+        transform: h ? "translate(-1px, -1px)" : "none",
+        boxShadow: f
+          ? (h ? "4px 4px 0 #0A0908" : "3px 3px 0 rgba(10,9,8,0.55)")
+          : (h ? "4px 4px 0 #1A1817" : "none"),
       }}
     >
       {plan.cta}
-      <ArrowRight size={12} style={{ transition: "transform 0.3s", transform: h ? "translateX(4px)" : "none" }} />
+      <ArrowRight size={13} style={{ transition: `transform 200ms ${EASE}`, transform: h ? "translateX(4px)" : "none" }} />
     </button>
   );
 };
@@ -822,39 +1248,43 @@ const Pricing = () => {
   const [cycle, setCycle] = useState('mensal');
 
   return (
-    <section id="planos" style={{ background: T.offwhite, padding: "130px 24px", position: "relative", overflow: "hidden" }}>
-      <div style={{ position: "absolute", inset: 0, pointerEvents: "none",
-        backgroundImage: "linear-gradient(rgba(0,0,0,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,0.025) 1px,transparent 1px)",
-        backgroundSize: "40px 40px" }} />
+    <section id="planos" style={{ background: T.paper, padding: "128px 24px", position: "relative", overflow: "hidden", borderTop: `1.5px solid ${T.border}` }}>
+      <SketchDotGrid opacity={0.07} className="!text-ink-primary" />
 
-      <R style={{ textAlign: "center", marginBottom: 50 }}>
+      <R style={{ textAlign: "center", marginBottom: 52, position: "relative", zIndex: 2 }}>
         <Label>Planos & Preços</Label>
-        <Rule style={{ marginBottom: 40 }} />
+        <Rule style={{ marginBottom: 36 }} />
         <h2 style={{
-          fontFamily: "'Playfair Display', serif", fontWeight: 400,
-          fontSize: "clamp(34px,5vw,62px)", color: T.black,
-          maxWidth: 680, margin: "0 auto 20px", lineHeight: 1.1,
+          fontFamily: FONT.display, fontWeight: 500,
+          fontSize: "clamp(34px,5vw,60px)", color: T.ink,
+          maxWidth: 680, margin: "0 auto 20px", lineHeight: 1.08, letterSpacing: "-0.02em",
         }}>
           Escolha o nível<br />
-          <em style={{ fontStyle: "italic", opacity: 0.35 }}>da sua arquitetura.</em>
+          <em style={{ fontStyle: "italic", color: T.secondary, fontWeight: 400 }}>da sua arquitetura.</em>
         </h2>
         <p style={{
-          fontFamily: "'Inter', sans-serif", fontWeight: 300,
-          fontSize: 15, color: T.muted, maxWidth: 460,
-          margin: "0 auto", lineHeight: 1.85,
+          fontFamily: FONT.sans, fontWeight: 400,
+          fontSize: 15, color: T.secondary, maxWidth: 480,
+          margin: "0 auto", lineHeight: 1.8,
         }}>
           De criadores solo a agências de alta performance — cada plano foi calibrado para elevar sua entrega ao próximo nível.
         </p>
 
         {/* Switch Faturamento Mensal / Anual */}
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: T.white, border: `1px solid ${T.border}`, padding: "6px 8px", borderRadius: 40, marginTop: 32, boxShadow: "0 4px 20px rgba(0,0,0,0.03)" }}>
+        <div style={{
+          display: "inline-flex", alignItems: "center", gap: 6,
+          background: T.elevated, border: `1.5px solid ${T.borderStrong}`,
+          padding: "5px 6px", borderRadius: 9999, marginTop: 32,
+          boxShadow: "3px 3px 0 rgba(26,24,23,0.16)",
+        }}>
           <button
             onClick={() => setCycle('mensal')}
             style={{
-              fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase",
-              padding: "10px 20px", borderRadius: 30, border: "none", cursor: "pointer", transition: "all 0.25s",
-              background: cycle === 'mensal' ? T.black : "transparent",
-              color: cycle === 'mensal' ? T.white : T.muted,
+              fontFamily: FONT.sans, fontWeight: 700, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase",
+              padding: "10px 22px", borderRadius: 9999, border: "none", cursor: "pointer",
+              transition: `all 200ms ${EASE}`,
+              background: cycle === 'mensal' ? T.ink : "transparent",
+              color: cycle === 'mensal' ? T.paper : T.secondary,
             }}
           >
             Plano Mensal
@@ -862,34 +1292,33 @@ const Pricing = () => {
           <button
             onClick={() => setCycle('anual')}
             style={{
-              fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase",
-              padding: "10px 20px", borderRadius: 30, border: "none", cursor: "pointer", transition: "all 0.25s",
+              fontFamily: FONT.sans, fontWeight: 700, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase",
+              padding: "10px 22px", borderRadius: 9999, border: "none", cursor: "pointer",
+              transition: `all 200ms ${EASE}`,
               display: "flex", alignItems: "center", gap: 8,
-              background: cycle === 'anual' ? T.black : "transparent",
-              color: cycle === 'anual' ? T.white : T.muted,
+              background: cycle === 'anual' ? T.ink : "transparent",
+              color: cycle === 'anual' ? T.paper : T.secondary,
             }}
           >
             <span>Plano Anual</span>
-            {/* <span style={{ background: cycle === 'anual' ? "#28ca41" : T.black, color: T.white, fontSize: 8, padding: "3px 8px", borderRadius: 10, fontWeight: 800 }}>
-              ECONOMIZE ATÉ 30%
-            </span> */}
           </button>
         </div>
       </R>
 
       <div style={{
-        display: "flex", gap: 2, justifyContent: "center",
+        display: "flex", gap: 22, justifyContent: "center",
         alignItems: "stretch", flexWrap: "wrap",
-        maxWidth: 1080, margin: "0 auto 60px",
+        maxWidth: 1120, margin: "0 auto 56px",
+        position: "relative", zIndex: 2,
       }}>
         {plans.map((plan, i) => <PricingCard key={plan.id} plan={plan} index={i} cycle={cycle} />)}
       </div>
 
       {/* bottom note */}
-      <R style={{ textAlign: "center" }}>
+      <R style={{ textAlign: "center", position: "relative", zIndex: 2 }}>
         <p style={{
-          fontFamily: "'Inter', sans-serif", fontWeight: 300,
-          fontSize: 12, color: T.faint, letterSpacing: 0.5,
+          fontFamily: FONT.mono, fontWeight: 400,
+          fontSize: 11, color: T.muted, letterSpacing: "0.04em",
         }}>
           Todos os planos incluem 7 dias de garantia incondicional. Sem fidelidade. Cancele quando quiser.
         </p>
@@ -900,10 +1329,36 @@ const Pricing = () => {
 
 /* ── ROOT ── */
 export default function ArquiteturaEditorialV16() {
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.hash) {
+      const targetId = location.hash.replace("#", "");
+      setTimeout(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
+    }
+  }, [location.hash]);
+
   return (
-    <div style={{ background: T.white, overflowX: "hidden" }}>
-      <FontInjector />
-      <style>{`* { box-sizing: border-box; margin: 0; padding: 0; } html { scroll-behavior: smooth; } body { -webkit-font-smoothing: antialiased; }`}</style>
+    <div style={{ background: T.paper, color: T.ink, overflowX: "hidden", position: "relative" }}>
+      <PaperTexture />
+      <style>{`
+        html { scroll-behavior: smooth; }
+        body { -webkit-font-smoothing: antialiased; }
+        .runa-nav-links { display: flex; }
+        .runa-nav-cta { display: block; }
+        .runa-nav-mobile-btn { display: none; }
+        @media (min-width: 769px) {
+          .runa-nav { padding: 0 56px !important; }
+          .runa-mobile-drawer { display: none !important; }
+        }
+        @media (max-width: 768px) {
+          .runa-nav-links { display: none !important; }
+          .runa-nav-cta { display: none !important; }
+          .runa-nav-mobile-btn { display: flex !important; }
+        }
+      `}</style>
       <Navbar />
       <Hero />
       <Formula />

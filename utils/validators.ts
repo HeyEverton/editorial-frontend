@@ -63,3 +63,20 @@ export function formatPhone(value: string): string {
         .replace(/(\d{2})(\d)/, '($1) $2')
         .replace(/(\d{5})(\d)/, '$1-$2');
 }
+
+/**
+ * Formata um CEP no padrão 00000-000.
+ */
+export function formatCEP(value: string): string {
+    const digits = value.replace(/\D/g, '').slice(0, 8);
+    return digits.replace(/(\d{5})(\d)/, '$1-$2');
+}
+
+/**
+ * Valida se o CEP possui exatamente 8 dígitos numéricos.
+ */
+export function validateCEP(cepRaw: string): boolean {
+    if (!cepRaw) return false;
+    const digits = cepRaw.replace(/\D/g, '');
+    return digits.length === 8;
+}

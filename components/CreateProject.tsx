@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { EditorialDocument, LayoutSettings, SessionPlan, SavedProject } from '../types';
+import { useSearchParams, Link } from 'react-router-dom';
+import { EditorialDocument, LayoutSettings, SessionPlan } from '../types';
 import { structureContent, AIWorkflowMode } from '../services/geminiService';
 import { 
   getProjects, 
@@ -10,10 +10,13 @@ import {
   Project as BackendProject,
   getProjectById
 } from '../services/projectService';
+import { getCurrentUser, User } from '../services/authService';
 import DocumentPreview from './DocumentPreview';
 import RotatingText from './RotatingText';
 import { ConfirmDialog } from './ConfirmDialog';
-import { PanelLeftClose, PanelLeftOpen, GripVertical } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Lock, Upload, Trash2 } from 'lucide-react';
+
+const BASIC_PRESETS = new Set(['standard', 'minimal_sand', 'minimal_gray']);
 
 const html2pdf = (window as any).html2pdf;
 
@@ -188,8 +191,40 @@ const CreateProject: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [editingSessionIdx, setEditingSessionIdx] = useState<number | null>(null);
   const [history, setHistory] = useState<BackendProject[]>([]);
-  const [currentProjectId, setCurrentProjectId] = useState<number | null>(null);
+  const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [pdfFormat, setPdfFormat] = useState<'a4' | 'a3'>('a4');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  // Capacidades do plano atual
+  const isAdmin = Boolean(
+    currentUser?.isSystemAdmin || (currentUser?.role || '').toLowerCase().includes('admin')
+  );
+  const planSlug = (currentUser?.plan?.slug || '').toLowerCase();
+  const hasActivePlan = Boolean(
+    isAdmin ||
+      currentUser?.subscriptionStatus === 'ACTIVE' ||
+      currentUser?.plan?.isActive
+  );
+  const hasA3Export = Boolean(
+    isAdmin ||
+      (hasActivePlan &&
+        (currentUser?.plan?.hasA3Export ||
+          planSlug.includes('elite') ||
+          planSlug.includes('master')))
+  );
+  const hasWhiteLabel = Boolean(
+    isAdmin ||
+      (hasActivePlan &&
+        (currentUser?.plan?.hasWhiteLabel || planSlug.includes('master')))
+  );
+  const canUseBranding = Boolean(
+    isAdmin ||
+      (hasActivePlan &&
+        (currentUser?.plan?.hasA3Export ||
+          planSlug.includes('elite') ||
+          planSlug.includes('master')))
+  );
 
   // Estados de Redimensionamento e Ocultação do Painel do Formulário/Studio
   const [panelWidth, setPanelWidth] = useState<number>(480);
@@ -258,6 +293,29 @@ const CreateProject: React.FC = () => {
   const [searchParams] = useSearchParams();
 
   useEffect(() => {
+    getCurrentUser()
+      .then((user) => {
+        setCurrentUser(user);
+        if (user) {
+          const admin = Boolean(
+            user.isSystemAdmin || (user.role || '').toLowerCase().includes('admin')
+          );
+          const slug = (user.plan?.slug || '').toLowerCase();
+          const active = Boolean(
+            admin || user.subscriptionStatus === 'ACTIVE' || user.plan?.isActive
+          );
+          const canA3 = Boolean(
+            admin || (active && (user.plan?.hasA3Export || slug.includes('elite') || slug.includes('master')))
+          );
+          if (canA3) {
+            setPdfFormat('a3');
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     const fetchHistoryAndQueryProject = async () => {
       try {
         const projects = await getProjects();
@@ -265,11 +323,11 @@ const CreateProject: React.FC = () => {
 
         const projectIdParam = searchParams.get('id');
         if (projectIdParam) {
-          const found = projects.find(p => p.id === Number(projectIdParam));
+          const found = projects.find(p => String(p.id) === projectIdParam);
           if (found) {
             loadFromHistory(found);
           } else {
-            const fetched = await getProjectById(Number(projectIdParam));
+            const fetched = await getProjectById(projectIdParam);
             if (fetched) {
               loadFromHistory(fetched);
             }
@@ -287,15 +345,20 @@ const CreateProject: React.FC = () => {
     setTimeout(() => setToast(null), 3000);
   };
 
-  const saveToBackend = async (newDoc: EditorialDocument, settings: LayoutSettings) => {
+  const saveToBackend = useCallback(async (
+    newDoc: EditorialDocument,
+    settings: LayoutSettings,
+    projectIdOverride?: string | null
+  ) => {
+    const targetId = projectIdOverride !== undefined ? projectIdOverride : currentProjectId;
     try {
       let savedProject: BackendProject;
-      if (currentProjectId) {
-        savedProject = await updateProject(currentProjectId, newDoc.title, newDoc, settings);
+      if (targetId) {
+        savedProject = await updateProject(targetId, newDoc.title, newDoc, settings);
         showToast('Projeto atualizado com sucesso');
       } else {
         savedProject = await createProject(newDoc.title, newDoc, settings);
-        setCurrentProjectId(savedProject.id);
+        setCurrentProjectId(String(savedProject.id));
         showToast('Projeto salvo com sucesso');
       }
       
@@ -305,11 +368,11 @@ const CreateProject: React.FC = () => {
     } catch (e: any) {
       setError(`Erro ao salvar no backend: ${e.message}`);
     }
-  };
+  }, [currentProjectId]);
 
   const [deleteConfirmState, setDeleteConfirmState] = useState<{
     isOpen: boolean;
-    projectId: number | null;
+    projectId: string | null;
     projectName: string;
   }>({ isOpen: false, projectId: null, projectName: '' });
 
@@ -317,7 +380,7 @@ const CreateProject: React.FC = () => {
     e.stopPropagation();
     setDeleteConfirmState({
       isOpen: true,
-      projectId: project.id,
+      projectId: String(project.id),
       projectName: project.name,
     });
   };
@@ -327,7 +390,7 @@ const CreateProject: React.FC = () => {
     const id = deleteConfirmState.projectId;
     try {
       await deleteProject(id);
-      setHistory(prev => prev.filter(p => p.id !== id));
+      setHistory(prev => prev.filter(p => String(p.id) !== id));
       if (currentProjectId === id) {
         resetAll();
       }
@@ -340,7 +403,7 @@ const CreateProject: React.FC = () => {
   const loadFromHistory = (project: BackendProject) => {
     setDoc(project.content.doc);
     setLayoutSettings(project.content.settings);
-    setCurrentProjectId(project.id);
+    setCurrentProjectId(String(project.id));
     setStep('studio');
   };
 
@@ -352,24 +415,53 @@ const CreateProject: React.FC = () => {
     try {
       const structuredDoc = await structureContent(textToProcess, reference, mode);
       setDoc(structuredDoc);
-      await saveToBackend(structuredDoc, layoutSettings);
+      await saveToBackend(structuredDoc, layoutSettings, currentProjectId);
       setStep('studio');
     } catch (err: any) {
       setError(`Erro no processamento: ${err.message}`);
     } finally {
       setLoading(false);
     }
-  }, [input, reference, layoutSettings, history]);
+  }, [input, reference, layoutSettings, currentProjectId, saveToBackend]);
 
   const updateLayout = (key: keyof LayoutSettings, value: any) => {
     setLayoutSettings(prev => ({ ...prev, [key]: value }));
   };
 
   const applyPreset = (presetKey: string) => {
+    if (!canUseBranding && !BASIC_PRESETS.has(presetKey)) {
+      showToast('Preset exclusivo dos planos Elite e Master Black.', 'error');
+      return;
+    }
     const preset = (LAYOUT_PRESETS as any)[presetKey];
     if (preset) {
       setLayoutSettings(prev => ({ ...prev, ...preset, preset: presetKey }));
     }
+  };
+
+  const handleWatermarkUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!canUseBranding) {
+      showToast('Marca d\'água disponível nos planos Elite e Master Black.', 'error');
+      return;
+    }
+    if (file.size > 1.5 * 1024 * 1024) {
+      showToast('A imagem deve ter no máximo 1.5 MB.', 'error');
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      showToast('Selecione um arquivo de imagem válido (PNG, JPG, WebP ou SVG).', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        updateLayout('watermarkImage', reader.result);
+        showToast('Marca d\'água carregada com sucesso');
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const updateDoc = (key: keyof EditorialDocument, value: any) => {
@@ -411,14 +503,17 @@ const CreateProject: React.FC = () => {
   const exportAsPDF = async () => {
     const element = document.getElementById('editorial-doc');
     if (!element || !doc) return;
+    const activeFormat: 'a4' | 'a3' = pdfFormat === 'a3' && hasA3Export ? 'a3' : 'a4';
+    const modeClass = activeFormat === 'a3' ? 'pdf-mode-a3' : 'pdf-mode-a4';
+
     setExporting(true);
     try {
-      element.classList.add('pdf-export-mode', 'pdf-mode-a2');
-      await new Promise(resolve => setTimeout(resolve, 800));
+      element.classList.add('pdf-export-mode', modeClass);
+      await new Promise(resolve => setTimeout(resolve, 600));
 
       const opt = {
         margin: [10, 10, 10, 10], // Margem de segurança em milímetros
-        filename: `${doc.title.toLowerCase().replace(/\s/g, '-')}-a2-runa.pdf`,
+        filename: `${doc.title.toLowerCase().replace(/\s+/g, '-')}-${activeFormat}-runa.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: {
           scale: 2,
@@ -427,18 +522,19 @@ const CreateProject: React.FC = () => {
           scrollY: 0,
           x: 0,
           y: 0,
-          windowWidth: 1400, 
+          windowWidth: activeFormat === 'a3' ? 1200 : 900,
           letterRendering: true
         },
-        jsPDF: { unit: 'mm', format: 'a2', orientation: 'portrait' },
+        jsPDF: { unit: 'mm', format: activeFormat, orientation: 'portrait' },
         pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
       };
 
       await html2pdf().set(opt).from(element).save();
+      showToast(`PDF ${activeFormat.toUpperCase()} exportado com sucesso`);
     } catch (err) {
       setError('Erro ao exportar PDF.');
     } finally {
-      element.classList.remove('pdf-export-mode', 'pdf-mode-a2');
+      element.classList.remove('pdf-export-mode', 'pdf-mode-a3', 'pdf-mode-a4');
       setExporting(false);
     }
   };
@@ -529,7 +625,7 @@ const CreateProject: React.FC = () => {
       <select 
         value={layoutSettings[key] as string} 
         onChange={(e) => updateLayout(key, e.target.value)}
-        className="w-full p-4 text-[10px] font-bold uppercase tracking-widest border border-gray-100 bg-gray-50 outline-none"
+        className="w-full p-4 text-[10px] font-bold uppercase tracking-widest border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 text-black dark:text-white outline-none"
       >
         <option value="playfair">Playfair Display (Serif)</option>
         <option value="syne">Syne (Modern)</option>
@@ -544,7 +640,7 @@ const CreateProject: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full bg-[#fcfcfc] dark:bg-elite-black transition-colors duration-500 overflow-hidden relative">
-      <main className="flex flex-1 overflow-hidden h-full relative">
+      <main className="flex flex-col md:flex-row flex-1 overflow-hidden h-full relative">
         {loading && (
           <div className="absolute inset-0 z-40 backdrop-blur-md bg-white/70 dark:bg-elite-black/80 flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-300">
             <div className="flex flex-col items-center justify-center space-y-6 max-w-lg">
@@ -561,7 +657,7 @@ const CreateProject: React.FC = () => {
                   'REFINANDO DIREÇÃO CRIATIVA',
                   'FINALIZANDO MANUSCRITO'
                 ]}
-                mainClassName="px-3 py-1.5 sm:px-4 sm:py-2 bg-black dark:bg-white text-white dark:text-black font-mono text-xs sm:text-sm uppercase tracking-[0.25em] font-bold shadow-2xl rounded justify-center"
+                mainClassName="px-4 py-2 sm:px-5 sm:py-2.5 bg-black dark:bg-white text-white dark:text-black font-mono text-xs sm:text-sm uppercase tracking-[0.25em] font-bold shadow-2xl justify-center"
                 staggerFrom="last"
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
@@ -581,11 +677,13 @@ const CreateProject: React.FC = () => {
             </div>
           </div>
         )}
-        {/* Painel Lateral de Edição (Redimensionável e Ocultável) */}
+        {/* Painel Lateral de Edição (Responsivo no mobile, redimensionável e ocultável no desktop) */}
         <aside 
-          style={{ width: isPanelCollapsed ? '0px' : `${panelWidth}px` }}
-          className={`no-print border-r border-gray-100 dark:border-white/5 bg-white dark:bg-elite-dark flex flex-col overflow-y-auto shrink-0 relative transition-all duration-300 ease-out ${
-            isPanelCollapsed ? 'w-0 opacity-0 overflow-hidden border-none pointer-events-none' : 'opacity-100'
+          style={{ ['--studio-panel-width' as any]: `${panelWidth}px` }}
+          className={`no-print border-b md:border-b-0 md:border-r border-gray-100 dark:border-white/5 bg-white dark:bg-elite-dark flex flex-col overflow-y-auto shrink-0 relative transition-all duration-300 ease-out ${
+            isPanelCollapsed
+              ? 'h-0 md:h-auto w-0 opacity-0 overflow-hidden border-none pointer-events-none'
+              : 'w-full max-h-[55vh] md:max-h-none md:w-[var(--studio-panel-width)] opacity-100'
           }`}
         >
           {step === 'inicio' && (
@@ -628,8 +726,8 @@ const CreateProject: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-5 pb-20">
                 {[
-                    { id: 'entrada-guiada', label: 'FLUXO GUIADO', title: 'FORMULÁRIO ESTRATÉGICO', desc: 'Responda 5 perguntas e deixe a engenharia de prompt invisível agir.' },
-                    { id: 'entrada-livre', label: 'FLUXO CRIATIVO', title: 'GERAR COM TEXTO LIVRE', desc: 'Explique sua ideia em um text solto e a IA arquiteta o plano.' },
+                    { id: 'entrada-guiada', label: 'FLUXO GUIADO', title: 'FORMULÁRIO ESTRATÉGICO', desc: 'Preencha o briefing estratégico guiado e deixe a engenharia de prompt invisível agir.' },
+                    { id: 'entrada-livre', label: 'FLUXO CRIATIVO', title: 'GERAR COM TEXTO LIVRE', desc: 'Explique sua ideia em um texto solto e a IA arquiteta o plano.' },
                 ].map(flow => (
                     <button key={flow.id} onClick={() => setStep(flow.id as WorkflowStep)} className="group p-10 border border-gray-100 dark:border-white/5 text-left hover:border-black dark:hover:border-white/20 transition-all hover:shadow-2xl bg-gray-50/50 dark:bg-white/5">
                         <span className="text-[9px] font-bold uppercase tracking-[0.4em] text-gray-300 dark:text-white/30 group-hover:text-black dark:group-hover:text-white mb-6 block">{flow.label}</span>
@@ -772,7 +870,9 @@ const CreateProject: React.FC = () => {
                                                   >
                                                      <option value="REELS">REELS</option>
                                                      <option value="CARROSSEL">CARROSSEL</option>
-                                                     <option value="POST ESTÁTICO">POST ESTÁTICO</option>
+                                                     <option value="POST">POST</option>
+                                                     <option value="FOTO">FOTO</option>
+                                                     <option value="MEME">MEME</option>
                                                      <option value="STORIES">STORIES</option>
                                                   </select>
                                                </div>
@@ -885,20 +985,257 @@ const CreateProject: React.FC = () => {
                  )}
 
                  {studioTab === 'estilo' && (
-                     <div className="space-y-12 pb-20">
-                          {/* Presets e Pickers */}
-                          <div className="p-10 bg-black dark:bg-white/5 text-white space-y-6">
-                            <h3 className="text-[10px] font-bold uppercase tracking-[0.4em]">PRESETS CURADOS</h3>
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                                {Object.keys(LAYOUT_PRESETS).map(key => (
-                                    <button key={key} onClick={() => applyPreset(key)} className={`p-4 border text-[9px] font-bold uppercase tracking-widest transition-all ${layoutSettings.preset === key ? 'bg-white text-black border-white' : 'border-white/20 hover:border-white'}`}>
-                                        {key.replace('_', ' ')}
-                                    </button>
-                                ))}
+                     <div className="space-y-10 pb-20">
+                          {/* Presets Curados com Trava por Plano */}
+                          <div className="p-6 sm:p-8 bg-black dark:bg-white/5 text-white space-y-5">
+                            <div className="flex items-center justify-between gap-2">
+                              <h3 className="text-[10px] font-bold uppercase tracking-[0.4em]">PRESETS CURADOS</h3>
+                              {!canUseBranding && (
+                                <Link
+                                  to="/#planos"
+                                  className="text-[8px] font-black tracking-[0.25em] uppercase px-2.5 py-1 border border-white/30 text-white/80 hover:bg-white hover:text-black transition-all"
+                                >
+                                  UPGRADE ELITE
+                                </Link>
+                              )}
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                                {Object.keys(LAYOUT_PRESETS).map(key => {
+                                    const isLocked = !canUseBranding && !BASIC_PRESETS.has(key);
+                                    return (
+                                      <button
+                                        key={key}
+                                        type="button"
+                                        onClick={() => applyPreset(key)}
+                                        className={`p-3.5 border text-[9px] font-bold uppercase tracking-widest transition-all relative flex items-center justify-between gap-2 text-left ${
+                                          layoutSettings.preset === key
+                                            ? 'bg-white text-black border-white'
+                                            : isLocked
+                                            ? 'border-white/10 text-white/40 hover:border-white/30'
+                                            : 'border-white/20 hover:border-white'
+                                        }`}
+                                      >
+                                          <span className="truncate">{key.replace('_', ' ')}</span>
+                                          {isLocked && (
+                                            <span className="inline-flex items-center gap-1 text-[7px] font-black tracking-widest px-1.5 py-0.5 bg-white/10 text-amber-300 shrink-0">
+                                              <Lock size={9} /> ELITE
+                                            </span>
+                                          )}
+                                      </button>
+                                    );
+                                })}
                             </div>
                           </div>
+
+                          {/* Formato de Exportação PDF */}
+                          <div className="space-y-3 p-6 bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10">
+                            <label className="text-[9px] font-black uppercase tracking-[0.3em] text-gray-400 dark:text-white/40 block">
+                              FORMATO DE EXPORTAÇÃO PDF
+                            </label>
+                            <div className="grid grid-cols-2 gap-3">
+                              <button
+                                type="button"
+                                onClick={() => setPdfFormat('a4')}
+                                className={`p-3.5 border text-[9px] font-bold uppercase tracking-widest transition-all ${
+                                  pdfFormat === 'a4'
+                                    ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white'
+                                    : 'border-gray-200 dark:border-white/10 text-gray-600 dark:text-white/60 hover:border-black dark:hover:border-white'
+                                }`}
+                              >
+                                A4 (Padrão)
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (!hasA3Export) {
+                                    showToast('Exportação A3 Estratégico disponível a partir do plano Elite.', 'error');
+                                    return;
+                                  }
+                                  setPdfFormat('a3');
+                                }}
+                                className={`p-3.5 border text-[9px] font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 ${
+                                  pdfFormat === 'a3' && hasA3Export
+                                    ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white'
+                                    : hasA3Export
+                                    ? 'border-gray-200 dark:border-white/10 text-gray-600 dark:text-white/60 hover:border-black dark:hover:border-white'
+                                    : 'border-gray-200 dark:border-white/10 text-gray-400 dark:text-white/30 cursor-not-allowed'
+                                }`}
+                              >
+                                {!hasA3Export && <Lock size={11} />}
+                                A3 Estratégico
+                              </button>
+                            </div>
+                            {!hasA3Export && (
+                              <p className="text-[10px] text-gray-400 dark:text-white/40 leading-relaxed">
+                                O formato A3 (297mm) está disponível nos planos Elite e Master Black.
+                              </p>
+                            )}
+                          </div>
+
                           {renderColorPicker('Fundo', 'colorBackground')}
-                          {renderFontSelector('Título', 'fontTitle')}
+                          {renderFontSelector('Tipografia de Título', 'fontTitle')}
+                          {renderFontSelector('Tipografia de Corpo', 'fontBody')}
+
+                          {/* Branding: Marca d'água */}
+                          <div className="space-y-4 p-6 bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10">
+                            <div className="flex items-center justify-between">
+                              <label className="text-[9px] font-black uppercase tracking-[0.3em] text-gray-400 dark:text-white/40">
+                                BRANDING · MARCA D'ÁGUA
+                              </label>
+                              {!canUseBranding && (
+                                <span className="inline-flex items-center gap-1 text-[8px] font-black tracking-widest uppercase px-2 py-0.5 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                                  <Lock size={9} /> ELITE
+                                </span>
+                              )}
+                            </div>
+
+                            {canUseBranding ? (
+                              <div className="space-y-4">
+                                <div className="flex items-center gap-2">
+                                  <label className="flex-1 cursor-pointer flex items-center justify-center gap-2 px-4 py-3 border border-dashed border-gray-300 dark:border-white/20 text-[10px] font-bold uppercase tracking-widest text-black dark:text-white hover:border-black dark:hover:border-white transition-all bg-white dark:bg-elite-dark">
+                                    <Upload size={13} />
+                                    <span>Enviar Logo (máx. 1.5MB)</span>
+                                    <input
+                                      type="file"
+                                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                      onChange={handleWatermarkUpload}
+                                      className="hidden"
+                                    />
+                                  </label>
+                                  {layoutSettings.watermarkImage && (
+                                    <button
+                                      type="button"
+                                      onClick={() => updateLayout('watermarkImage', '')}
+                                      className="p-3 border border-red-200 dark:border-red-900/40 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                                      title="Remover marca d'água"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  )}
+                                </div>
+
+                                <div className="space-y-1">
+                                  <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">
+                                    OU URL DA IMAGEM (HTTPS)
+                                  </label>
+                                  <input
+                                    type="url"
+                                    value={layoutSettings.watermarkImage?.startsWith('data:') ? '' : (layoutSettings.watermarkImage || '')}
+                                    onChange={(e) => updateLayout('watermarkImage', e.target.value)}
+                                    placeholder="https://suaagencia.com/logo.png"
+                                    className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-dark text-black dark:text-white outline-none focus:border-black dark:focus:border-white"
+                                  />
+                                </div>
+
+                                <div className="space-y-1">
+                                  <div className="flex justify-between items-center text-[8px] font-black text-gray-400 uppercase tracking-wider">
+                                    <span>OPACIDADE DA MARCA D'ÁGUA</span>
+                                    <span>{Math.round((layoutSettings.watermarkOpacity ?? 0.12) * 100)}%</span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={0.04}
+                                    max={0.5}
+                                    step={0.02}
+                                    value={layoutSettings.watermarkOpacity ?? 0.12}
+                                    onChange={(e) => updateLayout('watermarkOpacity', parseFloat(e.target.value))}
+                                    className="w-full accent-black dark:accent-white"
+                                  />
+                                </div>
+
+                                <label className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-black dark:text-white cursor-pointer pt-1">
+                                  <span>Aplicar escala de cinza (monocromático)</span>
+                                  <input
+                                    type="checkbox"
+                                    checked={layoutSettings.watermarkGrayscale !== false}
+                                    onChange={(e) => updateLayout('watermarkGrayscale', e.target.checked)}
+                                    className="ui-checkbox"
+                                  />
+                                </label>
+                              </div>
+                            ) : (
+                              <p className="text-[11px] text-gray-500 dark:text-white/40 leading-relaxed">
+                                Faça upgrade para o plano <strong>Elite</strong> ou <strong>Master Black</strong> para aplicar sua marca d'água personalizada nos documentos.
+                              </p>
+                            )}
+                          </div>
+
+                          {/* Assinatura Tripla */}
+                          <div className="space-y-4 p-6 bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10">
+                            <div className="flex items-center justify-between">
+                              <label className="text-[9px] font-black uppercase tracking-[0.3em] text-gray-400 dark:text-white/40">
+                                ASSINATURA TRIPLA NO RODAPÉ
+                              </label>
+                              {!canUseBranding && (
+                                <span className="inline-flex items-center gap-1 text-[8px] font-black tracking-widest uppercase px-2 py-0.5 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+                                  <Lock size={9} /> ELITE
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="space-y-3">
+                              <div className="space-y-1">
+                                <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">SOCIAL MEDIA</label>
+                                <input
+                                  type="text"
+                                  disabled={!canUseBranding}
+                                  value={layoutSettings.socialMediaSignature || ''}
+                                  onChange={(e) => updateLayout('socialMediaSignature', e.target.value)}
+                                  placeholder="Ex: Ana Clara Silva"
+                                  className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-dark text-black dark:text-white outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">DESIGNER</label>
+                                <input
+                                  type="text"
+                                  disabled={!canUseBranding}
+                                  value={layoutSettings.designerSignature || ''}
+                                  onChange={(e) => updateLayout('designerSignature', e.target.value)}
+                                  placeholder="Ex: Lucas Ferreira"
+                                  className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-dark text-black dark:text-white outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="text-[8px] font-black text-gray-400 uppercase tracking-wider">AGÊNCIA</label>
+                                <input
+                                  type="text"
+                                  disabled={!canUseBranding}
+                                  value={layoutSettings.agencySignature || ''}
+                                  onChange={(e) => updateLayout('agencySignature', e.target.value)}
+                                  placeholder="Ex: Studio Nord"
+                                  className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-dark text-black dark:text-white outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* White-Label (Master Black / Admin) */}
+                          <div className="space-y-3 p-6 bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10">
+                            <div className="flex items-center justify-between">
+                              <label className="text-[9px] font-black uppercase tracking-[0.3em] text-gray-400 dark:text-white/40">
+                                MODO WHITE-LABEL · NOME DA MARCA
+                              </label>
+                              {!hasWhiteLabel && (
+                                <span className="inline-flex items-center gap-1 text-[8px] font-black tracking-widest uppercase px-2 py-0.5 bg-black text-white dark:bg-white dark:text-black">
+                                  <Lock size={9} /> MASTER BLACK
+                                </span>
+                              )}
+                            </div>
+                            <input
+                              type="text"
+                              disabled={!hasWhiteLabel}
+                              value={hasWhiteLabel ? (layoutSettings.companyName || '') : 'RUNA'}
+                              onChange={(e) => updateLayout('companyName', e.target.value)}
+                              placeholder="Nome da sua consultoria ou agência"
+                              className="w-full p-3 text-xs border border-gray-200 dark:border-white/10 bg-white dark:bg-elite-dark text-black dark:text-white font-bold uppercase tracking-widest outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                            />
+                            {!hasWhiteLabel && (
+                              <p className="text-[10px] text-gray-400 dark:text-white/40 leading-relaxed">
+                                A remoção da assinatura RUNA (White-Label) é exclusiva do plano <strong>Master Black</strong>.
+                              </p>
+                            )}
+                          </div>
                      </div>
                  )}
               </div>
@@ -1089,11 +1426,11 @@ const CreateProject: React.FC = () => {
           )}
         </aside>
 
-        {/* Barra de Redimensionamento e Ocultação entre o Formulário e a Preview */}
+        {/* Barra de Redimensionamento e Ocultação entre o Formulário e a Preview (apenas desktop) */}
         {!isPanelCollapsed && (
           <div
             onMouseDown={handleMouseDownResize}
-            className={`no-print group relative w-3.5 hover:w-5 bg-gray-100/50 dark:bg-white/[0.02] hover:bg-black/10 dark:hover:bg-white/10 border-r border-gray-200 dark:border-white/10 cursor-col-resize flex flex-col items-center justify-center transition-all z-30 select-none ${
+            className={`no-print hidden md:flex group relative w-3.5 hover:w-5 bg-gray-100/50 dark:bg-white/[0.02] hover:bg-black/10 dark:hover:bg-white/10 border-r border-gray-200 dark:border-white/10 cursor-col-resize flex-col items-center justify-center transition-all z-30 select-none ${
               isResizing ? 'bg-black/20 dark:bg-white/20 w-5' : ''
             }`}
             title="Arraste para redimensionar a largura do formulário"
@@ -1151,9 +1488,9 @@ const CreateProject: React.FC = () => {
                         <button
                             onClick={exportAsPDF}
                             disabled={exporting}
-                            className="px-8 py-2.5 bg-black dark:bg-white text-white dark:text-black text-[10px] font-bold uppercase tracking-[0.3em] hover:opacity-80 transition-all shadow-xl disabled:opacity-30"
+                            className="px-6 sm:px-8 py-2.5 bg-black dark:bg-white text-white dark:text-black text-[10px] font-bold uppercase tracking-[0.3em] hover:opacity-80 transition-all shadow-xl disabled:opacity-30"
                         >
-                            {exporting ? 'GERANDO PDF...' : 'EXPORTAR'}
+                            {exporting ? 'GERANDO PDF...' : `EXPORTAR ${(pdfFormat === 'a3' && hasA3Export) ? 'A3' : 'A4'}`}
                         </button>
                     </div>
                 )}

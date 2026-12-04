@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Copy, Edit2, Trash2 } from 'lucide-react';
+import { Search, Copy, Edit2 } from 'lucide-react';
 import { RoleModal } from './RoleModal';
 import { ConfirmDialog } from '../ConfirmDialog';
+import api from '../../services/authService';
 
 interface Role {
   id: string;
@@ -38,33 +39,18 @@ export const RolesManagement: React.FC = () => {
   const [editingUser, setEditingUser] = useState<UserItem | null>(null);
   const [selectedUserRoleId, setSelectedUserRoleId] = useState('');
 
-  const token = localStorage.getItem('auth_token');
-
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      const headers = { Authorization: `Bearer ${token}` };
-
       const [rolesRes, permsRes, usersRes] = await Promise.all([
-        fetch('http://localhost:3001/api/admin/roles', { headers }),
-        fetch('http://localhost:3001/api/admin/permissions', { headers }),
-        fetch('http://localhost:3001/api/admin/users', { headers }),
+        api.get('/admin/roles'),
+        api.get('/admin/permissions'),
+        api.get('/admin/users'),
       ]);
 
-      if (rolesRes.ok) {
-        const rolesData = await rolesRes.json();
-        setRoles(rolesData);
-      }
-
-      if (permsRes.ok) {
-        const permsData = await permsRes.json();
-        setAvailablePermissions(permsData);
-      }
-
-      if (usersRes.ok) {
-        const usersData = await usersRes.json();
-        setUsers(usersData);
-      }
+      setRoles(Array.isArray(rolesRes.data) ? rolesRes.data : []);
+      setAvailablePermissions(Array.isArray(permsRes.data) ? permsRes.data : []);
+      setUsers(Array.isArray(usersRes.data) ? usersRes.data : []);
     } catch (err) {
       console.error('Erro ao buscar dados administrativos:', err);
     } finally {
@@ -82,26 +68,15 @@ export const RolesManagement: React.FC = () => {
     description: string;
     permissions: { permissionId: string; actions: string[] }[];
   }) => {
-    const isEdit = !!roleData.id;
-    const url = isEdit
-      ? `http://localhost:3001/api/admin/roles/${roleData.id}`
-      : 'http://localhost:3001/api/admin/roles';
-    const method = isEdit ? 'PUT' : 'POST';
-
-    const res = await fetch(url, {
-      method,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(roleData),
-    });
-
-    if (res.ok) {
+    try {
+      if (roleData.id) {
+        await api.put(`/admin/roles/${roleData.id}`, roleData);
+      } else {
+        await api.post('/admin/roles', roleData);
+      }
       fetchData();
-    } else {
-      const err = await res.json();
-      alert(err.error || 'Erro ao salvar perfil.');
+    } catch (err: any) {
+      alert(err.response?.data?.error || err.response?.data?.message || 'Erro ao salvar perfil.');
     }
   };
 
@@ -116,37 +91,19 @@ export const RolesManagement: React.FC = () => {
   const confirmDeleteRole = async () => {
     if (!roleToDelete) return;
     try {
-      const res = await fetch(`http://localhost:3001/api/admin/roles/${roleToDelete.id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (res.ok) {
-        fetchData();
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Erro ao excluir perfil.');
-      }
-    } catch (err) {
+      await api.delete(`/admin/roles/${roleToDelete.id}`);
+      fetchData();
+    } catch (err: any) {
       console.error(err);
+      alert(err.response?.data?.error || err.response?.data?.message || 'Erro ao excluir perfil.');
     }
   };
 
   const handleSaveUserRole = async (userId: string, newRoleId: string) => {
     try {
-      const res = await fetch(`http://localhost:3001/api/admin/users/${userId}/role-plan`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ roleId: newRoleId }),
-      });
-
-      if (res.ok) {
-        setEditingUser(null);
-        fetchData();
-      }
+      await api.put(`/admin/users/${userId}/role-plan`, { roleId: newRoleId });
+      setEditingUser(null);
+      fetchData();
     } catch (err) {
       console.error(err);
     }

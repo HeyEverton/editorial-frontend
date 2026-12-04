@@ -8,6 +8,7 @@ export interface SubscribePayload {
     email: string;
     cpf: string;
     phone?: string;
+    installments?: number;
     creditCard?: {
         holderName: string;
         number: string;
@@ -31,6 +32,7 @@ export interface SubscribeResponse {
     paymentId?: string;
     billingType: string;
     status: string;
+    isPaid?: boolean;
     token?: string;
     user?: any;
     pixQrCode?: {
@@ -49,6 +51,38 @@ export interface PaymentStatusResponse {
     paymentDate?: string | null;
     pixQrCodeUrl?: string | null;
     pixCopyPaste?: string | null;
+}
+
+export interface SubscriptionInvoiceItem {
+    id: string;
+    value?: number;
+    amount?: number;
+    status: string;
+    billingType?: string;
+    dueDate?: string | null;
+    paymentDate?: string | null;
+    invoiceUrl?: string | null;
+    createdAt?: string;
+}
+
+export interface SubscriptionStatusResponse {
+    subscriptionStatus: string;
+    subscriptionDueDate?: string | null;
+    billingCycle?: string | null;
+    asaasSubscriptionId?: string | null;
+    hasActiveSubscription?: boolean;
+    plan?: {
+        id: string;
+        name: string;
+        slug: string;
+        maxGenerationsPerMonth?: number;
+        maxProjects?: number;
+        hasA3Export?: boolean;
+        hasWhiteLabel?: boolean;
+    } | null;
+    payments?: SubscriptionInvoiceItem[];
+    recentPayments?: SubscriptionInvoiceItem[];
+    invoices?: SubscriptionInvoiceItem[];
 }
 
 /**
@@ -72,5 +106,29 @@ export async function getPaymentStatus(paymentId: string): Promise<PaymentStatus
         return response.data;
     } catch (error: any) {
         throw error.response?.data || { error: 'Erro ao consultar status do pagamento' };
+    }
+}
+
+/**
+ * Obtém o status detalhado da assinatura do usuário autenticado e histórico de faturas.
+ */
+export async function getSubscriptionStatus(): Promise<SubscriptionStatusResponse> {
+    try {
+        const response = await api.get<SubscriptionStatusResponse>('/payments/subscription');
+        return response.data;
+    } catch (error: any) {
+        throw error.response?.data || { error: 'Erro ao consultar status da assinatura' };
+    }
+}
+
+/**
+ * Cancela a assinatura ativa do usuário autenticado.
+ */
+export async function cancelSubscription(): Promise<{ message: string; subscriptionStatus?: string }> {
+    try {
+        const response = await api.post<{ message: string; subscriptionStatus?: string }>('/payments/cancel-subscription');
+        return response.data;
+    } catch (error: any) {
+        throw error.response?.data || { error: 'Erro ao cancelar assinatura' };
     }
 }

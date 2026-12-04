@@ -2,8 +2,8 @@ import api from './authService';
 import { EditorialDocument, LayoutSettings } from '../types';
 
 export interface Project {
-    id: number;
-    userId: number;
+    id: string;
+    userId: string;
     name: string;
     shortDescription: string;
     content: {
@@ -28,7 +28,7 @@ export async function getProjects(): Promise<Project[]> {
     }
 }
 
-export async function getProjectById(id: number): Promise<Project> {
+export async function getProjectById(id: string): Promise<Project> {
     try {
         const response = await api.get<Project>(`/projects/${id}`);
         return response.data;
@@ -50,7 +50,7 @@ export async function createProject(name: string, doc: EditorialDocument, settin
     }
 }
 
-export async function updateProject(id: number, name: string, doc: EditorialDocument, settings: LayoutSettings): Promise<Project> {
+export async function updateProject(id: string, name: string, doc: EditorialDocument, settings: LayoutSettings): Promise<Project> {
     try {
         const response = await api.put<Project>(`/projects/${id}`, {
             name,
@@ -63,7 +63,7 @@ export async function updateProject(id: number, name: string, doc: EditorialDocu
     }
 }
 
-export async function deleteProject(id: number): Promise<{ message: string }> {
+export async function deleteProject(id: string): Promise<{ message: string }> {
     try {
         const response = await api.delete<{ message: string }>(`/projects/${id}`);
         return response.data;

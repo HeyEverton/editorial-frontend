@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Chart from 'react-apexcharts';
 import { Users, FolderCheck, Zap, DollarSign, TrendingUp, AlertTriangle, ShieldCheck, CheckCircle2, Award } from 'lucide-react';
+import api from '../../services/authService';
 
 interface AnalyticsData {
   period: string;
@@ -54,8 +55,6 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ currentU
   const [userData, setUserData] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const token = localStorage.getItem('auth_token');
-
   const isAdmin = currentUser?.isSystemAdmin || 
                   currentUser?.role === 'Admin System' || 
                   currentUser?.role === 'ADMIN' || 
@@ -66,21 +65,15 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ currentU
     try {
       setIsLoading(true);
       if (isAdmin) {
-        const res = await fetch(`http://localhost:3001/api/admin/analytics?period=${p}`, {
-          headers: { Authorization: `Bearer ${token}` },
+        const { data: result } = await api.get<AnalyticsData>('/admin/analytics', {
+          params: { period: p },
         });
-        if (res.ok) {
-          const result = await res.json();
-          setData(result);
-        }
+        setData(result);
       } else {
-        const res = await fetch(`http://localhost:3001/api/user/analytics?period=${p}`, {
-          headers: { Authorization: `Bearer ${token}` },
+        const { data: result } = await api.get('/user/analytics', {
+          params: { period: p },
         });
-        if (res.ok) {
-          const result = await res.json();
-          setUserData(result);
-        }
+        setUserData(result);
       }
     } catch (err) {
       console.error('Erro ao buscar dados de analytics:', err);
@@ -203,7 +196,12 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ currentU
       tooltip: { theme: isDark ? 'dark' : 'light' },
     };
 
-    const genPercentage = Math.min(100, Math.round(((userData?.user.generationsThisMonth || 0) / (userData?.user.maxGenerations || 1)) * 100));
+    const maxGenerations = userData?.user?.maxGenerations;
+    const isUnlimitedGenerations = typeof maxGenerations === 'number' && maxGenerations < 0;
+    const generationsUsed = userData?.user?.generationsThisMonth || 0;
+    const genPercentage = isUnlimitedGenerations
+      ? 100
+      : Math.min(100, Math.max(0, Math.round((generationsUsed / (maxGenerations || 1)) * 100)));
 
     return (
       <div className="min-h-full bg-[#fcfcfc] dark:bg-elite-black transition-colors duration-500 font-sans">
@@ -338,7 +336,9 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ currentU
                   <div className="space-y-2 py-4">
                     <div className="flex justify-between items-baseline">
                       <h2 className="serif text-3xl italic font-bold text-black dark:text-white">
-                        {userData?.user?.generationsThisMonth || 0} / {userData?.user?.maxGenerations || 50}
+                        {isUnlimitedGenerations
+                          ? `${generationsUsed} / Ilimitado`
+                          : `${generationsUsed} / ${maxGenerations || 10}`}
                       </h2>
                     </div>
                     {/* Barra de Progresso */}
@@ -350,7 +350,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ currentU
                     </div>
                   </div>
                   <div className="text-[8px] font-bold text-gray-400 dark:text-white/40 tracking-[0.2em] uppercase">
-                    Plano {userData?.user?.planName || 'Essencial'} ({genPercentage}% usado)
+                    Plano {userData?.user?.planName || 'Degustação'}{' '}
+                    {isUnlimitedGenerations ? '(Ilimitado)' : `(${genPercentage}% usado)`}
                   </div>
                 </div>
               </div>
@@ -551,7 +552,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ currentU
               <div className="p-6 sm:p-8 bg-white dark:bg-elite-gray border border-gray-100 dark:border-white/10 flex flex-col justify-between ui-card-hover shadow-xl">
                 <div className="flex justify-between items-start">
                   <span className="text-[8px] font-black text-gray-400 dark:text-white/30 tracking-[0.4em] uppercase">
-                    RECEITA MENSUAL ESTIMADA
+                    RECEITA MENSAL ESTIMADA
                   </span>
                   <div className="p-2 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700/30">
                     <DollarSign size={16} className="text-emerald-600 dark:text-emerald-400" />
@@ -559,11 +560,11 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ currentU
                 </div>
                 <div className="space-y-1 py-4">
                   <h2 className="serif text-3xl lg:text-4xl italic font-bold text-black dark:text-white">
-                    R$ {data?.kpis.estimatedMRR.toLocaleString('pt-BR')},00
+                    R$ {(data?.kpis.estimatedMRR ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </h2>
                 </div>
                 <div className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400 tracking-[0.2em] uppercase">
-                  +100% Recorrente
+                  {data?.badges.activePlansCount || 0} assinaturas ativas
                 </div>
               </div>
             </div>
@@ -571,12 +572,12 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ currentU
             {/* ── MINI INDICADORES SECUNDÁRIOS ── */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
               {[
-                { label: 'Projetos Ativos', val: data?.kpis.totalProjects, icon: FolderCheck },
-                { label: 'Média Diária IA', val: `${data?.badges.aiGenerationsToday}/dia`, icon: Zap },
-                { label: 'Avaliação Média', val: '4.9 / 5.0', icon: Award },
-                { label: 'Finalizadas (PDF)', val: data?.kpis.totalProjects, icon: CheckCircle2 },
-                { label: 'Pool de Tokens', val: data?.kpis.totalTokensLeft, icon: ShieldCheck },
-                { label: 'Alertas Operacionais', val: data?.badges.alertCount, icon: AlertTriangle, isAlert: true },
+                { label: 'Projetos Ativos', val: data?.kpis.totalProjects ?? 0, icon: FolderCheck },
+                { label: 'Gerações Hoje', val: `${data?.badges.aiGenerationsToday ?? 0}/dia`, icon: Zap },
+                { label: 'Assinantes Ativos', val: data?.badges.activePlansCount ?? 0, icon: Award },
+                { label: 'Novos Hoje', val: data?.badges.newUsersToday ?? 0, icon: CheckCircle2 },
+                { label: 'Pool de Tokens', val: data?.kpis.totalTokensLeft ?? 0, icon: ShieldCheck },
+                { label: 'Alertas Operacionais', val: data?.badges.alertCount ?? 0, icon: AlertTriangle, isAlert: true },
               ].map((m, i) => (
                 <div
                   key={i}
@@ -749,10 +750,10 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ currentU
 
                   <div className="p-4 border border-emerald-200 dark:border-emerald-700/30 bg-emerald-50/20 dark:bg-emerald-900/10 space-y-1">
                     <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 block">
-                      Saúde do Servidor de I.A
+                      Resumo Operacional do Período
                     </span>
                     <p className="text-[10px] text-gray-500 dark:text-gray-400 leading-relaxed">
-                      Conexão Gemini API operando com 100% de estabilidade e latência média &lt; 1.2s.
+                      {data?.badges.activePlansCount || 0} assinantes ativos e {data?.kpis.totalGenerations || 0} gerações de I.A contabilizadas neste ciclo.
                     </p>
                   </div>
                 </div>

@@ -14,6 +14,7 @@ import { AbilityProvider } from './context/AbilityContext';
 // @ts-ignore
 import ArquiteturaEditorialV16 from './components/ArquiteturaEditorialV16';
 import Checkout from './components/Checkout';
+import LegalPage from './components/LegalPage';
 import { logout, isAuthenticated, verifyToken, User } from './services/authService';
 
 import { ThemeMode } from './components/ThemeToggle';
@@ -207,6 +208,8 @@ const App: React.FC = () => {
       <Routes>
         <Route path="/" element={<ArquiteturaEditorialV16 />} />
         <Route path="/checkout" element={<Checkout />} />
+        <Route path="/termos" element={<LegalPage type="termos" />} />
+        <Route path="/privacidade" element={<LegalPage type="privacidade" />} />
         <Route 
           path="/elite/auth/login" 
           element={

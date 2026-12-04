@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import {
   Lock,
   CreditCard,
@@ -19,55 +19,41 @@ import {
   Loader2,
   ShieldCheck,
   KeyRound,
+  MapPin,
+  Clock,
 } from "lucide-react";
 import { getPlanById, BillingCycle } from "../plans";
+import RunaLogo from "./RunaLogo";
+import IdeaSparkLoader from "./IdeaSparkLoader";
+import { PaperTexture, SketchDotGrid } from "./AtelierTextures";
 import { getCurrentUser, User, setToken, resetPassword } from "../services/authService";
 import { subscribePlan, getPaymentStatus } from "../services/paymentService";
-import { validateCPF, validateEmail, formatCPF, formatPhone } from "../utils/validators";
-
-const GridTexture = ({ opacity = 0.04, size = 40 }) => (
-  <svg
-    style={{
-      position: "absolute",
-      inset: 0,
-      width: "100%",
-      height: "100%",
-      pointerEvents: "none",
-    }}
-  >
-    <defs>
-      <pattern
-        id={`g${size}${opacity}`}
-        width={size}
-        height={size}
-        patternUnits="userSpaceOnUse"
-      >
-        <path
-          d={`M ${size} 0 L 0 0 0 ${size}`}
-          fill="none"
-          stroke={`rgba(0,0,0,${opacity})`}
-          strokeWidth="0.5"
-        />
-      </pattern>
-    </defs>
-    <rect width="100%" height="100%" fill={`url(#g${size}${opacity})`} />
-  </svg>
-);
+import { validateCPF, validateEmail, formatCPF, formatPhone, formatCEP, validateCEP } from "../utils/validators";
 
 type Step = 1 | 2 | 3;
 
 const Checkout: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  // Ler a escolha do plano e ciclo do sessionStorage
+  // Ler a escolha do plano e ciclo via query params (?plan=...&cycle=...) ou sessionStorage
   const [plan] = useState(() => {
+    const paramPlan = searchParams.get("plan");
     const storedId = sessionStorage.getItem("selected_plan_id");
-    return getPlanById(storedId);
+    const resolvedId = paramPlan || storedId;
+    if (resolvedId) {
+      sessionStorage.setItem("selected_plan_id", resolvedId);
+    }
+    return getPlanById(resolvedId);
   });
 
   const [cycle] = useState<BillingCycle>(() => {
+    const paramCycle = searchParams.get("cycle");
     const storedCycle = sessionStorage.getItem("selected_billing_cycle");
-    return storedCycle === "anual" ? "anual" : "mensal";
+    const resolvedCycle: BillingCycle =
+      (paramCycle || storedCycle) === "anual" ? "anual" : "mensal";
+    sessionStorage.setItem("selected_billing_cycle", resolvedCycle);
+    return resolvedCycle;
   });
 
   const isAnual = cycle === "anual";
@@ -79,6 +65,7 @@ const Checkout: React.FC = () => {
   const [tab, setTab] = useState<"pix" | "credit">("pix");
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [pendingCardNotice, setPendingCardNotice] = useState<string | null>(null);
 
   // Dados de Identificação (Etapa 1)
   const [formData, setFormData] = useState({
@@ -87,16 +74,21 @@ const Checkout: React.FC = () => {
     cpf: "",
     phone: "",
   });
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   // Erros de validação
   const [formErrors, setFormErrors] = useState<{
     name?: string;
     email?: string;
     cpf?: string;
+    phone?: string;
+    terms?: string;
     cardNumber?: string;
     cardName?: string;
     expiry?: string;
     cvv?: string;
+    postalCode?: string;
+    addressNumber?: string;
   }>({});
 
   // Dados do Cartão de Crédito (Etapa 2 - Aba Cartão)
@@ -104,6 +96,8 @@ const Checkout: React.FC = () => {
   const [cardName, setCardName] = useState("");
   const [expiry, setExpiry] = useState("");
   const [cvv, setCvv] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [addressNumber, setAddressNumber] = useState("");
   const [installments, setInstallments] = useState("1");
 
   // Cadastro de Senha na Etapa 3 (Sucesso)
@@ -111,7 +105,7 @@ const Checkout: React.FC = () => {
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordSuccess, setPasswordSuccess] = useState(false);
 
-  // Retorno da Cobrança Pix do Asaas
+  // Retorno da Cobrança do Asaas
   const [paymentData, setPaymentData] = useState<{
     paymentId?: string;
     subscriptionId?: string;
@@ -124,7 +118,7 @@ const Checkout: React.FC = () => {
   const [copiedCode, setCopiedCode] = useState(false);
   const [pollingActive, setPollingActive] = useState(false);
 
-  // Carregar usuário autenticado para pré-preenchimento
+  // Carregar usuário autenticado para pré-preenchimento (sem limpar sessionStorage no unmount)
   useEffect(() => {
     if (!plan) {
       navigate("/", { replace: true });
@@ -142,27 +136,23 @@ const Checkout: React.FC = () => {
         }));
       }
     });
-
-    return () => {
-      sessionStorage.removeItem("selected_plan_id");
-      sessionStorage.removeItem("selected_billing_cycle");
-    };
   }, [plan, navigate]);
 
-  // Polling automático para Pix (rota GET /api/payments/:id/status)
+  // Polling automático para confirmação de pagamento (Pix ou Cartão pendente)
   useEffect(() => {
     let intervalId: any = null;
 
-    if (pollingActive && paymentData?.paymentId && step === 2 && tab === "pix") {
+    if (pollingActive && paymentData?.paymentId && step === 2) {
       intervalId = setInterval(async () => {
         try {
           const res = await getPaymentStatus(paymentData.paymentId!);
           if (res.isPaid || res.status === "RECEIVED" || res.status === "CONFIRMED") {
             setPollingActive(false);
+            setPendingCardNotice(null);
             setStep(3);
           }
         } catch (error) {
-          console.error("Erro no polling de status Pix:", error);
+          console.error("Erro no polling de status de pagamento:", error);
         }
       }, 4000);
     }
@@ -170,7 +160,7 @@ const Checkout: React.FC = () => {
     return () => {
       if (intervalId) clearInterval(intervalId);
     };
-  }, [pollingActive, paymentData?.paymentId, step, tab]);
+  }, [pollingActive, paymentData?.paymentId, step]);
 
   if (!plan) {
     return null;
@@ -219,7 +209,7 @@ const Checkout: React.FC = () => {
   };
 
   const validateStep1 = () => {
-    const errors: { name?: string; email?: string; cpf?: string } = {};
+    const errors: { name?: string; email?: string; cpf?: string; terms?: string } = {};
 
     if (!formData.name.trim()) {
       errors.name = "Nome completo é obrigatório";
@@ -237,6 +227,10 @@ const Checkout: React.FC = () => {
       errors.cpf = "CPF inválido. Verifique os números informados";
     }
 
+    if (!acceptedTerms) {
+      errors.terms = "Você precisa concordar com os Termos de Uso e a Política de Privacidade para prosseguir.";
+    }
+
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -244,22 +238,21 @@ const Checkout: React.FC = () => {
   const handleProceedToStep2 = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    setPendingCardNotice(null);
 
     if (!validateStep1()) {
       return;
     }
 
     setStep(2);
-
-    if (tab === "pix" && !paymentData) {
-      generatePixCharge();
-    }
+    // NÃO dispara Pix automaticamente: o usuário pode escolher livremente entre Pix e Cartão
   };
 
-  // Gerar cobrança Pix e fazer auto-login se retornar token JWT
+  // Gerar cobrança Pix (acionado explicitamente pelo usuário na aba Pix)
   const generatePixCharge = async () => {
     setLoading(true);
     setErrorMessage(null);
+    setPendingCardNotice(null);
 
     try {
       const response = await subscribePlan({
@@ -283,7 +276,10 @@ const Checkout: React.FC = () => {
         pixQrCode: response.pixQrCode,
       });
 
-      if (response.paymentId) {
+      if (response.isPaid || response.status === "RECEIVED" || response.status === "CONFIRMED") {
+        setPollingActive(false);
+        setStep(3);
+      } else if (response.paymentId) {
         setPollingActive(true);
       }
     } catch (err: any) {
@@ -299,17 +295,24 @@ const Checkout: React.FC = () => {
   const handleTabChange = (newTab: "pix" | "credit") => {
     setTab(newTab);
     setErrorMessage(null);
-    if (newTab === "pix" && !paymentData && !loading) {
-      generatePixCharge();
-    }
+    setPendingCardNotice(null);
   };
 
   // Processar Cartão de Crédito e realizar auto-login
   const handleCreditCardPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    setPendingCardNotice(null);
 
-    const errors: { cardNumber?: string; cardName?: string; expiry?: string; cvv?: string } = {};
+    const errors: {
+      cardNumber?: string;
+      cardName?: string;
+      expiry?: string;
+      cvv?: string;
+      postalCode?: string;
+      addressNumber?: string;
+      phone?: string;
+    } = {};
 
     const cleanCardNumber = cardNumber.replace(/\D/g, "");
     if (cleanCardNumber.length < 13) {
@@ -327,6 +330,19 @@ const Checkout: React.FC = () => {
     const cleanCvv = cvv.replace(/\D/g, "");
     if (cleanCvv.length < 3) {
       errors.cvv = "CVV inválido";
+    }
+
+    if (!validateCEP(postalCode)) {
+      errors.postalCode = "Informe um CEP válido (8 dígitos)";
+    }
+
+    if (!addressNumber.trim()) {
+      errors.addressNumber = "Número do endereço é obrigatório";
+    }
+
+    const cleanPhone = formData.phone.replace(/\D/g, "");
+    if (cleanPhone.length < 10) {
+      errors.phone = "Telefone com DDD é obrigatório para antifraude do cartão";
     }
 
     if (Object.keys(errors).length > 0) {
@@ -349,7 +365,8 @@ const Checkout: React.FC = () => {
         name: formData.name,
         email: formData.email,
         cpf: formData.cpf.replace(/\D/g, ""),
-        phone: formData.phone.replace(/\D/g, ""),
+        phone: cleanPhone,
+        ...(isAnual ? { installments: Number(installments) } : {}),
         creditCard: {
           holderName: cardName.toUpperCase(),
           number: cleanCardNumber,
@@ -361,13 +378,13 @@ const Checkout: React.FC = () => {
           name: cardName.toUpperCase(),
           email: formData.email,
           cpfCnpj: formData.cpf.replace(/\D/g, ""),
-          postalCode: "01001-000",
-          addressNumber: "100",
-          phone: formData.phone.replace(/\D/g, "") || "11999999999",
+          postalCode: postalCode.replace(/\D/g, ""),
+          addressNumber: addressNumber.trim(),
+          phone: cleanPhone,
         },
       });
 
-      // Salva o token JWT para garantir entrada direta na plataforma
+      // Salva o token JWT para garantir sessão autenticada
       if (response.token) {
         setToken(response.token);
       }
@@ -377,7 +394,22 @@ const Checkout: React.FC = () => {
         subscriptionId: response.subscriptionId,
       });
 
-      setStep(3);
+      const confirmed =
+        response.isPaid === true ||
+        response.status === "CONFIRMED" ||
+        response.status === "RECEIVED";
+
+      if (confirmed) {
+        setPollingActive(false);
+        setStep(3);
+      } else {
+        setPendingCardNotice(
+          "Sua transação foi enviada à operadora do cartão e está em análise/aguardando confirmação. Assim que for aprovada, esta tela avançará automaticamente."
+        );
+        if (response.paymentId) {
+          setPollingActive(true);
+        }
+      }
     } catch (err: any) {
       console.error("Erro no pagamento por cartão:", err);
       setErrorMessage(
@@ -400,7 +432,7 @@ const Checkout: React.FC = () => {
     setErrorMessage(null);
 
     try {
-      await resetPassword(formData.email, newPassword);
+      await resetPassword(newPassword);
       setPasswordSuccess(true);
     } catch (err: any) {
       setErrorMessage(err.message || "Erro ao salvar a nova senha.");
@@ -422,27 +454,26 @@ const Checkout: React.FC = () => {
   // -------------------------------------------------------------
   if (step === 3) {
     return (
-      <div className="min-h-screen bg-[#fafafa] flex flex-col relative overflow-hidden font-sans text-gray-900">
-        <GridTexture opacity={0.03} size={30} />
+      <div className="min-h-screen bg-paper dark:bg-charcoal-bg flex flex-col relative overflow-hidden font-sans text-ink-primary dark:text-paper">
+        <PaperTexture />
+        <SketchDotGrid opacity={0.05} />
 
-        <header className="flex justify-between items-center py-6 px-12 border-b border-gray-200/50 bg-white/50 backdrop-blur-sm z-10">
+        <header className="flex justify-between items-center py-5 px-6 sm:px-12 border-b-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-elevated/90 dark:bg-charcoal-surface/90 backdrop-blur-sm z-10">
           <div
-            className="flex items-center gap-2 cursor-pointer"
+            className="flex items-center cursor-pointer"
             onClick={() => navigate("/")}
           >
-            <span className="font-serif text-xl font-bold tracking-[0.2em] text-black">
-              RUNA
-            </span>
+            <RunaLogo variant="horizontal" size={28} />
           </div>
-          <div className="flex gap-8 text-[10px] font-bold tracking-widest text-gray-400">
+          <div className="flex gap-6 sm:gap-8 text-[11px] font-semibold tracking-[0.14em] text-ink-secondary dark:text-paper/65">
             <button
-              className="hover:text-black transition-colors uppercase"
+              className="hover:text-ink-primary dark:hover:text-paper transition-colors uppercase"
               onClick={() => navigate("/")}
             >
               Suporte
             </button>
             <button
-              className="hover:text-black transition-colors uppercase"
+              className="hover:text-ink-primary dark:hover:text-paper transition-colors uppercase"
               onClick={() => navigate("/elite")}
             >
               Painel
@@ -450,70 +481,70 @@ const Checkout: React.FC = () => {
           </div>
         </header>
 
-        <main className="flex-1 flex items-center justify-center p-8 z-10">
-          <div className="bg-white border border-gray-100 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.05)] p-10 lg:p-14 max-w-xl w-full flex flex-col items-center text-center">
-            <div className="w-16 h-16 rounded-full border border-emerald-500/30 bg-emerald-50 flex items-center justify-center mb-6">
-              <CheckCircle2 size={32} className="text-emerald-600" />
+        <main className="flex-1 flex items-center justify-center p-6 sm:p-8 z-10 page-unfold">
+          <div className="bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-ink-primary dark:border-paper rounded-[14px] shadow-ink-md dark:shadow-ink-md-dark p-8 sm:p-12 lg:p-14 max-w-xl w-full flex flex-col items-center text-center">
+            <div className="w-16 h-16 rounded-full border-[1.5px] border-semantic-success/40 bg-semantic-success-bg dark:bg-semantic-success/20 flex items-center justify-center mb-6">
+              <CheckCircle2 size={32} className="text-semantic-success dark:text-[#78CCA0]" />
             </div>
 
-            <h1 className="font-serif text-3xl lg:text-4xl mb-2 text-black">
+            <h1 className="font-display italic text-3xl lg:text-4xl mb-2 text-ink-primary dark:text-paper">
               Pagamento Confirmado!
             </h1>
-            <p className="text-gray-500 text-sm leading-relaxed max-w-sm mb-6">
-              Sua assinatura do plano <strong>{plan.name}</strong> ({isAnual ? "Anual" : "Mensal"}) está <strong>ATIVA</strong>.
-              Você já está autenticado
+            <p className="text-ink-secondary dark:text-paper/70 text-sm leading-relaxed max-w-sm mb-6">
+              Sua assinatura do plano <strong className="text-ink-primary dark:text-paper">{plan.name}</strong> ({isAnual ? "Anual" : "Mensal"}) está{" "}
+              <strong className="text-semantic-success dark:text-[#78CCA0]">ATIVA</strong>. Você já está autenticado.
             </p>
 
-            <div className="bg-gray-50 border border-gray-100 p-4 rounded-lg w-full mb-6 text-left text-xs text-gray-600 space-y-2">
-              <div className="flex justify-between">
-                <span className="text-gray-400 font-medium">Conta Registrada:</span>
-                <span className="font-bold text-black">{formData.email}</span>
+            <div className="bg-paper dark:bg-charcoal-bg border-[1.5px] border-border-subtle dark:border-charcoal-border rounded-[10px] p-4 w-full mb-6 text-left text-xs text-ink-secondary dark:text-paper/70 space-y-2.5">
+              <div className="flex justify-between gap-4">
+                <span className="text-ink-muted dark:text-paper/50 font-medium">Conta Registrada:</span>
+                <span className="font-mono font-semibold text-ink-primary dark:text-paper truncate">{formData.email}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-400 font-medium">Plano Contratado:</span>
-                <span className="font-bold text-black">{plan.name} ({isAnual ? "Anual" : "Mensal"})</span>
+              <div className="flex justify-between gap-4">
+                <span className="text-ink-muted dark:text-paper/50 font-medium">Plano Contratado:</span>
+                <span className="font-semibold text-ink-primary dark:text-paper">{plan.name} ({isAnual ? "Anual" : "Mensal"})</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-400 font-medium">Status do Pagamento:</span>
-                <span className="font-bold text-emerald-600 uppercase">Confirmado</span>
+              <div className="flex justify-between gap-4">
+                <span className="text-ink-muted dark:text-paper/50 font-medium">Status do Pagamento:</span>
+                <span className="font-mono font-bold text-semantic-success dark:text-[#78CCA0] uppercase">Confirmado</span>
               </div>
             </div>
 
             {/* Bloco para o usuário cadastrar/definir sua senha de acesso futuro */}
-            <div className="bg-white border border-gray-200 p-5 rounded-lg w-full mb-8 text-left shadow-sm">
+            <div className="bg-paper dark:bg-charcoal-bg border-[1.5px] border-border-subtle dark:border-charcoal-border rounded-[12px] p-5 w-full mb-8 text-left">
               <div className="flex items-center gap-2 mb-2">
-                <KeyRound size={16} className="text-black" />
-                <h4 className="font-bold text-xs uppercase tracking-wider text-black">
+                <KeyRound size={15} className="text-ink-primary dark:text-paper" />
+                <h4 className="font-semibold text-[11px] uppercase tracking-[0.12em] text-ink-primary dark:text-paper">
                   Definir sua Senha de Acesso
                 </h4>
               </div>
-              <p className="text-[11px] text-gray-500 mb-4 leading-relaxed">
-                Crie uma senha de acesso para entrar na sua conta (<strong>{formData.email}</strong>) em outros dispositivos.
+              <p className="text-xs text-ink-secondary dark:text-paper/65 mb-4 leading-relaxed">
+                Crie uma senha de acesso para entrar na sua conta (<strong className="text-ink-primary dark:text-paper">{formData.email}</strong>) em outros dispositivos.
               </p>
 
               {errorMessage && (
-                <div className="mb-3 text-[11px] text-red-600 bg-red-50 p-2 rounded border border-red-200">
+                <div className="mb-3 text-xs text-semantic-danger bg-semantic-danger-bg dark:bg-semantic-danger/15 dark:text-[#E88379] p-3 border-[1.5px] border-semantic-danger/35 rounded-[10px]">
                   {errorMessage}
                 </div>
               )}
 
               {passwordSuccess ? (
-                <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 p-3 rounded text-xs font-bold flex items-center gap-2">
+                <div className="bg-semantic-success-bg dark:bg-semantic-success/15 border-[1.5px] border-semantic-success/35 text-semantic-success dark:text-[#78CCA0] rounded-[10px] p-3 text-xs font-semibold flex items-center gap-2">
                   <Check size={16} /> Senha cadastrada com sucesso! Você pode usá-la no próximo login.
                 </div>
               ) : (
-                <form onSubmit={handleSetPassword} className="flex flex-col sm:flex-row gap-2">
+                <form onSubmit={handleSetPassword} className="flex flex-col sm:flex-row gap-2.5">
                   <input
                     type="password"
                     placeholder="Sua senha de acesso (mín. 6 caracteres)"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="flex-1 bg-gray-50 border border-gray-300 rounded px-3 py-2 text-xs focus:outline-none focus:border-black text-gray-800"
+                    className="ui-input flex-1 px-3.5 py-2.5 text-xs"
                   />
                   <button
                     type="submit"
                     disabled={savingPassword}
-                    className="bg-black text-white px-5 py-2.5 text-[10px] font-bold uppercase tracking-wider rounded hover:bg-gray-800 transition-colors shrink-0 disabled:opacity-50"
+                    className="btn-runa-primary px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] shrink-0 disabled:opacity-50"
                   >
                     {savingPassword ? "Salvando..." : "Salvar Senha"}
                   </button>
@@ -526,14 +557,14 @@ const Checkout: React.FC = () => {
                 onClick={() => {
                   window.location.href = "/elite";
                 }}
-                className="bg-black text-white px-8 py-4 text-[10px] font-bold tracking-[0.2em] uppercase hover:bg-gray-800 transition-colors w-full flex items-center justify-center gap-2"
+                className="btn-runa-primary px-8 py-4 text-xs font-semibold tracking-[0.16em] uppercase w-full flex items-center justify-center gap-2"
               >
-                Acessar o Painel Principal <ArrowRight size={14} />
+                Acessar o Painel Principal <ArrowRight size={15} />
               </button>
             </div>
 
-            <div className="w-full h-px bg-gray-100 mb-4" />
-            <p className="text-[9px] font-bold tracking-[0.2em] text-gray-400 uppercase">
+            <div className="w-full h-px bg-border-subtle dark:bg-charcoal-border mb-4" />
+            <p className="font-mono text-[10px] font-medium tracking-[0.2em] text-ink-muted dark:text-paper/45 uppercase">
               RUNA · ACESSO LIBERADO AUTOMATICAMENTE
             </p>
           </div>
@@ -546,48 +577,67 @@ const Checkout: React.FC = () => {
   // RENDERIZAÇÃO: ETAPAS 1 & 2 (WIZARD)
   // -------------------------------------------------------------
   return (
-    <div className="min-h-screen bg-[#fafafa] flex flex-col font-sans text-gray-900">
-      <header className="flex justify-between items-center py-6 px-12 border-b border-gray-200 bg-white">
+    <div className="min-h-screen bg-paper dark:bg-charcoal-bg flex flex-col relative overflow-hidden font-sans text-ink-primary dark:text-paper">
+      <PaperTexture />
+      <SketchDotGrid opacity={0.05} />
+
+      <header className="flex justify-between items-center py-5 px-6 sm:px-12 border-b-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-elevated/90 dark:bg-charcoal-surface/90 backdrop-blur-sm sticky top-0 z-20">
         <div
-          className="flex items-center gap-2 cursor-pointer"
+          className="flex items-center cursor-pointer"
           onClick={() => navigate("/")}
         >
-          <span className="font-serif text-xl font-bold tracking-[0.2em] text-black">
-            RUNA
-          </span>
+          <RunaLogo variant="horizontal" size={28} />
         </div>
 
         {/* Indicador de Etapas do Wizard */}
-        <div className="hidden md:flex items-center gap-6 text-xs">
-          <div className={`flex items-center gap-2 ${step >= 1 ? "text-black font-bold" : "text-gray-400"}`}>
-            <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] ${step >= 1 ? "bg-black text-white" : "bg-gray-200 text-gray-600"}`}>
+        <div className="hidden md:flex items-center gap-5 text-xs">
+          <div className={`flex items-center gap-2.5 ${step >= 1 ? "text-ink-primary dark:text-paper font-semibold" : "text-ink-muted dark:text-paper/45"}`}>
+            <span
+              className={`w-7 h-7 rounded-full border-[1.5px] flex items-center justify-center font-mono text-[11px] font-bold transition-all ${
+                step >= 1
+                  ? "bg-ink-primary dark:bg-paper text-paper dark:text-ink-primary border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark"
+                  : "bg-paper-elevated dark:bg-charcoal-surface text-ink-muted dark:text-paper/45 border-border-subtle dark:border-charcoal-border"
+              }`}
+            >
               1
             </span>
             <span>Identificação</span>
           </div>
 
-          <div className="w-8 h-px bg-gray-200" />
+          <div className="w-8 h-[1.5px] bg-border-subtle dark:bg-charcoal-border" />
 
-          <div className={`flex items-center gap-2 ${step >= 2 ? "text-black font-bold" : "text-gray-400"}`}>
-            <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] ${step >= 2 ? "bg-black text-white" : "bg-gray-200 text-gray-600"}`}>
+          <div className={`flex items-center gap-2.5 ${step >= 2 ? "text-ink-primary dark:text-paper font-semibold" : "text-ink-muted dark:text-paper/45"}`}>
+            <span
+              className={`w-7 h-7 rounded-full border-[1.5px] flex items-center justify-center font-mono text-[11px] font-bold transition-all ${
+                step >= 2
+                  ? "bg-ink-primary dark:bg-paper text-paper dark:text-ink-primary border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark"
+                  : "bg-paper-elevated dark:bg-charcoal-surface text-ink-muted dark:text-paper/45 border-border-subtle dark:border-charcoal-border"
+              }`}
+            >
               2
             </span>
             <span>Pagamento ({tab === "pix" ? "Pix" : "Cartão"})</span>
           </div>
 
-          <div className="w-8 h-px bg-gray-200" />
+          <div className="w-8 h-[1.5px] bg-border-subtle dark:bg-charcoal-border" />
 
-          <div className={`flex items-center gap-2 ${step >= 3 ? "text-black font-bold" : "text-gray-400"}`}>
-            <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] ${step >= 3 ? "bg-black text-white" : "bg-gray-200 text-gray-600"}`}>
+          <div className={`flex items-center gap-2.5 ${step >= 3 ? "text-ink-primary dark:text-paper font-semibold" : "text-ink-muted dark:text-paper/45"}`}>
+            <span
+              className={`w-7 h-7 rounded-full border-[1.5px] flex items-center justify-center font-mono text-[11px] font-bold transition-all ${
+                step >= 3
+                  ? "bg-ink-primary dark:bg-paper text-paper dark:text-ink-primary border-ink-primary dark:border-paper shadow-ink-sm dark:shadow-ink-sm-dark"
+                  : "bg-paper-elevated dark:bg-charcoal-surface text-ink-muted dark:text-paper/45 border-border-subtle dark:border-charcoal-border"
+              }`}
+            >
               3
             </span>
             <span>Conclusão</span>
           </div>
         </div>
 
-        <div className="flex gap-8 text-[10px] font-bold tracking-[0.2em] text-gray-400">
+        <div className="flex gap-6 text-[11px] font-semibold tracking-[0.14em] text-ink-secondary dark:text-paper/65">
           <button
-            className="hover:text-black transition-colors uppercase"
+            className="hover:text-ink-primary dark:hover:text-paper transition-colors uppercase"
             onClick={() => navigate("/")}
           >
             Contato
@@ -595,61 +645,64 @@ const Checkout: React.FC = () => {
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col lg:flex-row max-w-6xl mx-auto w-full p-8 lg:p-16 gap-16 lg:items-start items-center">
+      <main className="flex-1 flex flex-col lg:flex-row max-w-6xl mx-auto w-full p-6 sm:p-8 lg:p-14 gap-12 lg:gap-16 lg:items-start items-center relative z-10 page-unfold">
         {/* Resumo do Plano Selecionado */}
-        <div className="w-full lg:w-[380px] flex flex-col gap-8 shrink-0">
+        <div className="w-full lg:w-[380px] flex flex-col gap-7 shrink-0">
           <div>
-            <h1 className="font-serif text-4xl lg:text-5xl mb-3 text-black">Checkout</h1>
-            <p className="text-gray-600 text-sm">
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-ink-muted dark:text-paper/50 mb-2">
+              ATELIÊ RUNA · ASSINATURA
+            </p>
+            <h1 className="font-display italic text-4xl lg:text-5xl mb-2 text-ink-primary dark:text-paper leading-tight">
+              Checkout
+            </h1>
+            <p className="text-ink-secondary dark:text-paper/70 text-sm">
               Conclua sua assinatura na Runa.
             </p>
           </div>
 
-          <div className="bg-white border border-gray-100 shadow-sm p-8 flex flex-col">
-            <div className="flex justify-between items-start mb-6">
+          <div className="bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-border-subtle dark:border-charcoal-border rounded-[14px] shadow-runa-card dark:shadow-runa-card-dark p-7 sm:p-8 flex flex-col">
+            <div className="flex justify-between items-start gap-4 mb-6">
               <div>
-                <div className="text-[10px] font-bold tracking-[0.2em] text-black mb-2 uppercase">
+                <div className="font-mono text-[10px] font-semibold tracking-[0.16em] text-ink-muted dark:text-paper/50 mb-2 uppercase">
                   Plano Selecionado
                 </div>
-                <h2 className="font-serif text-3xl leading-tight text-black">
+                <h2 className="font-display italic text-3xl leading-tight text-ink-primary dark:text-paper">
                   Plano {plan.name}
-                  <span className="block text-[11px] font-sans font-medium text-gray-500 mt-1 uppercase tracking-wider">
+                  <span className="block text-[11px] font-sans not-italic font-semibold text-ink-secondary dark:text-paper/60 mt-1.5 uppercase tracking-[0.12em]">
                     {isAnual ? "Plano Anual" : "Plano Mensal"}
                   </span>
                 </h2>
               </div>
-              <div className="text-right">
-                <div className="text-[10px] font-bold tracking-[0.2em] text-black mb-2 uppercase">
+              <div className="text-right shrink-0">
+                <div className="font-mono text-[10px] font-semibold tracking-[0.16em] text-ink-muted dark:text-paper/50 mb-2 uppercase">
                   Valor
                 </div>
-                <div className="flex items-baseline gap-1 text-black">
-                  <span className="font-serif text-lg font-bold">R$</span>
-                  <span className="font-serif text-3xl font-bold">
+                <div className="flex items-baseline gap-1 text-ink-primary dark:text-paper">
+                  <span className="font-display text-lg font-bold">R$</span>
+                  <span className="font-display text-3xl font-bold">
                     {displayPrice}
                   </span>
-                  <span className="text-xs font-serif">{displayPeriod}</span>
+                  <span className="text-xs font-mono text-ink-secondary dark:text-paper/65">{displayPeriod}</span>
                 </div>
               </div>
             </div>
 
-            <div className="w-full h-px bg-gray-100 my-6" />
+            <div className="w-full h-px bg-border-subtle dark:bg-charcoal-border my-5" />
 
             {/* Benefícios do Plano */}
             <ul className="space-y-3">
               {plan.items.map((feature, i) => (
-                <li key={i} className="flex items-start gap-3 text-sm text-gray-600">
-                  <Check size={16} className="mt-0.5 shrink-0 text-black" />
+                <li key={i} className="flex items-start gap-3 text-sm text-ink-secondary dark:text-paper/75">
+                  <Check size={16} className="mt-0.5 shrink-0 text-semantic-success dark:text-[#78CCA0]" />
                   <span>{feature}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="flex items-center gap-3 text-gray-500 text-xs font-bold tracking-wider uppercase">
-            <ShieldCheck size={16} className="text-emerald-600" />
-            <span className="tracking-[0.1em]">
-              Pagamento Criptografado via Asaas Gateway
-            </span>
+          <div className="flex items-center gap-3 text-ink-secondary dark:text-paper/70 text-[11px] font-semibold tracking-[0.1em] uppercase">
+            <ShieldCheck size={17} className="text-semantic-success dark:text-[#78CCA0] shrink-0" />
+            <span>Pagamento Criptografado via Asaas Gateway</span>
           </div>
 
           <div>
@@ -657,12 +710,10 @@ const Checkout: React.FC = () => {
               href="https://www.asaas.com/sobre-nos"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2.5 border border-gray-200/80 hover:border-blue-200 rounded-full px-4 py-2 bg-white text-[9px] font-bold text-gray-400 tracking-widest uppercase transition-all hover:bg-blue-50/30"
+              className="inline-flex items-center gap-2.5 border-[1.5px] border-border-subtle dark:border-charcoal-border hover:border-ink-primary dark:hover:border-paper rounded-full px-4 py-2 bg-paper-elevated dark:bg-charcoal-surface text-[10px] font-mono font-medium text-ink-muted dark:text-paper/55 tracking-wider uppercase transition-all"
             >
-              <i>
-                <span>processado por</span>
-              </i>
-              <span className="flex items-center gap-1.5 font-bold tracking-tight text-[#0030FF]">
+              <span>processado por</span>
+              <span className="flex items-center gap-1.5 font-sans font-bold tracking-tight text-semantic-info dark:text-[#6B96BA]">
                 <svg
                   width="15"
                   height="15"
@@ -686,66 +737,74 @@ const Checkout: React.FC = () => {
         </div>
 
         {/* Card Principal do Wizard */}
-        <div className="flex-1 w-full max-w-[560px] bg-white border border-gray-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col">
+        <div className="flex-1 w-full max-w-[560px] bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-border-subtle dark:border-charcoal-border rounded-[14px] shadow-runa-card dark:shadow-runa-card-dark flex flex-col overflow-hidden">
           {/* Mensagem de Erro Global */}
           {errorMessage && (
-            <div className="m-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-md text-xs flex items-start gap-3">
-              <AlertCircle size={16} className="shrink-0 mt-0.5 text-red-600" />
+            <div className="m-6 mb-0 p-4 bg-semantic-danger-bg dark:bg-semantic-danger/15 border-[1.5px] border-semantic-danger/35 rounded-[10px] text-semantic-danger dark:text-[#E88379] text-xs flex items-start gap-3">
+              <AlertCircle size={16} className="shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold mb-0.5">Erro no processamento</p>
-                <p>{errorMessage}</p>
+                <p className="font-semibold mb-0.5 uppercase tracking-wider text-[11px]">Erro no processamento</p>
+                <p className="leading-relaxed">{errorMessage}</p>
               </div>
             </div>
           )}
 
           {/* Abas de Navegação / Etapas */}
-          <div className="flex border-b border-gray-100">
+          <div className="flex border-b-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-subtle/50 dark:bg-charcoal-hover/50">
             {step === 1 ? (
-              <div className="flex-1 py-5 flex items-center justify-center gap-2 text-[10px] font-bold tracking-[0.2em] uppercase text-black relative">
+              <div className="flex-1 py-4.5 py-4 flex items-center justify-center gap-2 text-[11px] font-semibold tracking-[0.14em] uppercase text-ink-primary dark:text-paper relative">
                 <UserIcon size={14} />
                 1. Seus Dados Pessoais
-                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-black" />
+                <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-ink-primary dark:bg-paper" />
               </div>
             ) : (
               <>
                 <button
                   onClick={() => handleTabChange("pix")}
-                  className={`flex-1 py-5 flex items-center justify-center gap-2 text-[10px] font-bold tracking-[0.2em] uppercase transition-colors relative
-                    ${tab === "pix" ? "text-black" : "text-gray-400 hover:text-gray-600"}`}
+                  className={`flex-1 py-4 flex items-center justify-center gap-2 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors relative ${
+                    tab === "pix"
+                      ? "text-ink-primary dark:text-paper bg-paper-elevated dark:bg-charcoal-surface"
+                      : "text-ink-muted dark:text-paper/45 hover:text-ink-primary dark:hover:text-paper"
+                  }`}
                 >
                   <QrCode size={14} />
                   Pix Instantâneo
-                  {tab === "pix" && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-black" />}
+                  {tab === "pix" && <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-ink-primary dark:bg-paper" />}
                 </button>
                 <button
                   onClick={() => handleTabChange("credit")}
-                  className={`flex-1 py-5 flex items-center justify-center gap-2 text-[10px] font-bold tracking-[0.2em] uppercase transition-colors relative
-                    ${tab === "credit" ? "text-black" : "text-gray-400 hover:text-gray-600"}`}
+                  className={`flex-1 py-4 flex items-center justify-center gap-2 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors relative ${
+                    tab === "credit"
+                      ? "text-ink-primary dark:text-paper bg-paper-elevated dark:bg-charcoal-surface"
+                      : "text-ink-muted dark:text-paper/45 hover:text-ink-primary dark:hover:text-paper"
+                  }`}
                 >
                   <CreditCard size={14} />
                   Cartão de Crédito
-                  {tab === "credit" && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-black" />}
+                  {tab === "credit" && <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-ink-primary dark:bg-paper" />}
                 </button>
               </>
             )}
           </div>
 
-          <div className="p-8 lg:p-12 flex-1 flex flex-col">
+          <div className="p-7 sm:p-10 lg:p-11 flex-1 flex flex-col">
             {/* -------------------------------------------------------------
                 ETAPA 1: DADOS DO USUÁRIO
                ------------------------------------------------------------- */}
             {step === 1 && (
-              <form onSubmit={handleProceedToStep2} className="space-y-6 max-w-[400px] mx-auto w-full">
+              <form onSubmit={handleProceedToStep2} className="space-y-5 max-w-[420px] mx-auto w-full">
                 <div className="mb-2">
-                  <h3 className="font-serif text-2xl text-black mb-1">Identificação</h3>
-                  <p className="text-xs text-gray-500">
+                  <h3 className="font-display italic text-2xl text-ink-primary dark:text-paper mb-1">
+                    Identificação
+                  </h3>
+                  <p className="text-xs text-ink-secondary dark:text-paper/65">
                     Insira seus dados para gerar a cobrança e associar sua assinatura.
                   </p>
                 </div>
 
                 {/* Campo: Nome Completo */}
                 <div>
-                  <label className="block text-[10px] font-bold tracking-[0.2em] text-black mb-2 uppercase flex items-center gap-1.5">
+                  <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/70 mb-2 flex items-center gap-1.5">
                     <UserIcon size={12} /> Nome Completo
                   </label>
                   <input
@@ -756,18 +815,18 @@ const Checkout: React.FC = () => {
                       setFormData({ ...formData, name: e.target.value });
                       if (formErrors.name) setFormErrors({ ...formErrors, name: undefined });
                     }}
-                    className={`w-full bg-transparent border-b py-3 text-sm focus:outline-none transition-colors text-gray-800 ${
-                      formErrors.name ? "border-red-500" : "border-gray-300 focus:border-black"
+                    className={`ui-input w-full px-3.5 py-2.5 text-sm ${
+                      formErrors.name ? "!border-semantic-danger" : ""
                     }`}
                   />
                   {formErrors.name && (
-                    <span className="text-[11px] text-red-500 mt-1 block">{formErrors.name}</span>
+                    <span className="text-[11px] font-medium text-semantic-danger mt-1.5 block">{formErrors.name}</span>
                   )}
                 </div>
 
                 {/* Campo: E-mail */}
                 <div>
-                  <label className="block text-[10px] font-bold tracking-[0.2em] text-black mb-2 uppercase flex items-center gap-1.5">
+                  <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/70 mb-2 flex items-center gap-1.5">
                     <Mail size={12} /> E-mail
                   </label>
                   <input
@@ -778,19 +837,19 @@ const Checkout: React.FC = () => {
                       setFormData({ ...formData, email: e.target.value });
                       if (formErrors.email) setFormErrors({ ...formErrors, email: undefined });
                     }}
-                    className={`w-full bg-transparent border-b py-3 text-sm focus:outline-none transition-colors text-gray-800 ${
-                      formErrors.email ? "border-red-500" : "border-gray-300 focus:border-black"
+                    className={`ui-input w-full px-3.5 py-2.5 text-sm ${
+                      formErrors.email ? "!border-semantic-danger" : ""
                     }`}
                   />
                   {formErrors.email && (
-                    <span className="text-[11px] text-red-500 mt-1 block">{formErrors.email}</span>
+                    <span className="text-[11px] font-medium text-semantic-danger mt-1.5 block">{formErrors.email}</span>
                   )}
                 </div>
 
                 {/* Campo: CPF (Obrigatório para Asaas) */}
                 <div>
-                  <label className="block text-[10px] font-bold tracking-[0.2em] text-black mb-2 uppercase flex items-center gap-1.5">
-                    <FileText size={12} /> CPF <span className="text-xs text-red-500">*</span>
+                  <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/70 mb-2 flex items-center gap-1.5">
+                    <FileText size={12} /> CPF <span className="text-semantic-danger">*</span>
                   </label>
                   <input
                     type="text"
@@ -802,23 +861,24 @@ const Checkout: React.FC = () => {
                       if (formErrors.cpf) setFormErrors({ ...formErrors, cpf: undefined });
                     }}
                     maxLength={14}
-                    className={`w-full bg-transparent border-b py-3 text-sm focus:outline-none transition-colors font-mono text-gray-800 ${
-                      formErrors.cpf ? "border-red-500" : "border-gray-300 focus:border-black"
+                    className={`ui-input w-full px-3.5 py-2.5 text-sm font-mono ${
+                      formErrors.cpf ? "!border-semantic-danger" : ""
                     }`}
                   />
                   {formErrors.cpf ? (
-                    <span className="text-[11px] text-red-500 mt-1 block">{formErrors.cpf}</span>
+                    <span className="text-[11px] font-medium text-semantic-danger mt-1.5 block">{formErrors.cpf}</span>
                   ) : (
-                    <span className="text-[10px] text-gray-400 mt-1 block">
+                    <span className="text-[11px] text-ink-muted dark:text-paper/45 mt-1.5 block">
                       Obrigatório pelo Banco Central para a cobrança.
                     </span>
                   )}
                 </div>
 
-                {/* Campo: Telefone (Opcional) */}
+                {/* Campo: Telefone */}
                 <div>
-                  <label className="block text-[10px] font-bold tracking-[0.2em] text-black mb-2 uppercase flex items-center gap-1.5">
-                    <Phone size={12} /> Telefone / WhatsApp <span className="text-gray-400 text-[9px]">(opcional)</span>
+                  <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/70 mb-2 flex items-center gap-1.5">
+                    <Phone size={12} /> Telefone / WhatsApp{" "}
+                    <span className="text-ink-muted dark:text-paper/45 text-[10px] normal-case tracking-normal">(obrigatório para cartão)</span>
                   </label>
                   <input
                     type="text"
@@ -827,17 +887,47 @@ const Checkout: React.FC = () => {
                     onChange={(e) => {
                       const formatted = formatPhone(e.target.value);
                       setFormData({ ...formData, phone: formatted });
+                      if (formErrors.phone) setFormErrors({ ...formErrors, phone: undefined });
                     }}
                     maxLength={15}
-                    className="w-full bg-transparent border-b border-gray-300 py-3 text-sm focus:outline-none focus:border-black transition-colors font-mono text-gray-800"
+                    className="ui-input w-full px-3.5 py-2.5 text-sm font-mono"
                   />
+                </div>
+
+                {/* Aceite LGPD / Termos */}
+                <div className="pt-2">
+                  <label className="flex items-start gap-3 cursor-pointer text-xs text-ink-secondary dark:text-paper/70 leading-relaxed">
+                    <input
+                      type="checkbox"
+                      checked={acceptedTerms}
+                      onChange={(e) => {
+                        setAcceptedTerms(e.target.checked);
+                        if (formErrors.terms) setFormErrors({ ...formErrors, terms: undefined });
+                      }}
+                      className="ui-checkbox mt-0.5"
+                    />
+                    <span>
+                      Li e concordo com os{" "}
+                      <Link to="/termos" target="_blank" className="text-ink-primary dark:text-paper font-semibold underline hover:opacity-70">
+                        Termos de Uso
+                      </Link>{" "}
+                      e a{" "}
+                      <Link to="/privacidade" target="_blank" className="text-ink-primary dark:text-paper font-semibold underline hover:opacity-70">
+                        Política de Privacidade
+                      </Link>{" "}
+                      (LGPD) da Runa.
+                    </span>
+                  </label>
+                  {formErrors.terms && (
+                    <span className="text-[11px] font-medium text-semantic-danger mt-1.5 block">{formErrors.terms}</span>
+                  )}
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full bg-black text-white py-4 mt-8 text-[10px] font-bold tracking-[0.2em] uppercase hover:bg-gray-800 transition-colors shadow-md flex items-center justify-center gap-2"
+                  className="btn-runa-primary w-full py-4 mt-4 text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2"
                 >
-                  Avançar para o Pagamento <ArrowRight size={14} />
+                  Continuar para Pagamento <ArrowRight size={15} />
                 </button>
               </form>
             )}
@@ -848,17 +938,18 @@ const Checkout: React.FC = () => {
             {step === 2 && (
               <div className="w-full">
                 {/* Botão de voltar para a etapa 1 */}
-                <div className="w-full flex items-center justify-between mb-6">
+                <div className="w-full flex items-center justify-between mb-6 gap-2 flex-wrap">
                   <button
                     onClick={() => {
                       setPollingActive(false);
+                      setPendingCardNotice(null);
                       setStep(1);
                     }}
-                    className="text-xs text-gray-500 hover:text-black flex items-center gap-1 uppercase tracking-wider font-bold"
+                    className="text-xs text-ink-secondary dark:text-paper/70 hover:text-ink-primary dark:hover:text-paper flex items-center gap-1.5 uppercase tracking-[0.1em] font-semibold transition-colors"
                   >
                     <ArrowLeft size={14} /> Alterar dados cadastrais
                   </button>
-                  <span className="text-[10px] font-bold tracking-widest text-black uppercase bg-gray-100 px-2.5 py-1 rounded">
+                  <span className="font-mono text-[10px] font-medium tracking-wider text-ink-primary dark:text-paper bg-paper-subtle dark:bg-charcoal-hover border-[1.5px] border-border-subtle dark:border-charcoal-border rounded-full px-3 py-1">
                     {formData.name.split(" ")[0]} ({formData.email})
                   </span>
                 </div>
@@ -867,53 +958,80 @@ const Checkout: React.FC = () => {
                 {tab === "pix" && (
                   <div className="flex flex-col items-center max-w-[400px] mx-auto w-full">
                     {loading ? (
-                      <div className="py-16 flex flex-col items-center text-center">
-                        <Loader2 size={36} className="animate-spin text-black mb-4" />
-                        <p className="text-xs font-bold uppercase tracking-wider text-gray-600">
+                      <div className="py-14 flex flex-col items-center text-center gap-4">
+                        <IdeaSparkLoader compact size={56} />
+                        <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-ink-secondary dark:text-paper/70">
                           Gerando QR Code Pix...
+                        </p>
+                      </div>
+                    ) : !paymentData?.pixQrCode ? (
+                      <div className="py-8 flex flex-col items-center text-center w-full space-y-6">
+                        <div className="w-20 h-20 rounded-full bg-paper dark:bg-charcoal-bg border-[1.5px] border-border-subtle dark:border-charcoal-border flex items-center justify-center shadow-runa-card dark:shadow-runa-card-dark">
+                          <QrCode size={34} className="text-ink-primary dark:text-paper" />
+                        </div>
+                        <div className="space-y-2">
+                          <h3 className="font-display italic text-2xl text-ink-primary dark:text-paper">
+                            Pagamento via Pix
+                          </h3>
+                          <p className="text-xs text-ink-secondary dark:text-paper/70 leading-relaxed max-w-xs mx-auto">
+                            Aprovação instantânea. Clique abaixo para emitir o QR Code oficial do plano{" "}
+                            <strong className="text-ink-primary dark:text-paper">{plan.name}</strong> ({isAnual ? "Anual" : "Mensal"}) no valor de{" "}
+                            <strong className="text-ink-primary dark:text-paper font-mono">R$ {displayPrice}</strong>.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={generatePixCharge}
+                          disabled={loading}
+                          className="btn-runa-primary w-full py-4 text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 disabled:opacity-50"
+                        >
+                          <QrCode size={15} /> Gerar QR Code Pix
+                        </button>
+                        <p className="text-[11px] text-ink-muted dark:text-paper/50">
+                          Prefere pagar no cartão? Basta alternar para a aba Cartão de Crédito acima.
                         </p>
                       </div>
                     ) : (
                       <>
                         {/* Exibição do QR Code Imagem Dinâmico */}
-                        <div className="w-64 h-64 border border-gray-200 p-4 bg-white flex flex-col items-center justify-center relative shadow-sm">
-                          {paymentData?.pixQrCode?.encodedImage ? (
+                        <div className="w-64 h-64 border-[1.5px] border-ink-primary dark:border-paper rounded-[14px] p-4 bg-white flex flex-col items-center justify-center relative shadow-ink-sm dark:shadow-ink-sm-dark">
+                          {paymentData.pixQrCode.encodedImage ? (
                             <img
                               src={`data:image/png;base64,${paymentData.pixQrCode.encodedImage}`}
                               alt="QR Code Pix"
                               className="w-full h-full object-contain"
                             />
                           ) : (
-                            <div className="w-full h-full flex flex-col items-center justify-center bg-gray-50 text-gray-400 p-4 text-center">
-                              <QrCode size={48} className="mb-2 text-gray-300" />
+                            <div className="w-full h-full flex flex-col items-center justify-center bg-paper text-ink-muted p-4 text-center rounded-[10px]">
+                              <QrCode size={48} className="mb-2 text-ink-muted/60" />
                               <span className="text-xs">QR Code indisponível</span>
                             </div>
                           )}
                         </div>
 
-                        <p className="text-[10px] font-bold tracking-[0.15em] text-gray-600 mt-6 mb-6 text-center uppercase leading-relaxed">
+                        <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-secondary dark:text-paper/70 mt-6 mb-6 text-center uppercase leading-relaxed">
                           Aponte a câmera do seu aplicativo bancário para o QR Code
                         </p>
 
                         {/* Código Copia e Cola */}
                         <div className="w-full">
-                          <label className="block text-[10px] font-bold tracking-[0.2em] text-black mb-2 uppercase">
+                          <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/70 mb-2">
                             Código Pix Copia e Cola
                           </label>
-                          <div className="flex bg-gray-100 p-1.5 pl-3 h-12 items-center rounded border border-gray-200">
+                          <div className="flex bg-paper dark:bg-charcoal-bg p-1.5 pl-3 h-12 items-center border-[1.5px] border-border-input dark:border-charcoal-border rounded-[10px] gap-2">
                             <input
                               type="text"
                               readOnly
-                              value={paymentData?.pixQrCode?.payload || "Carregando..."}
-                              className="bg-transparent border-none focus:outline-none text-xs text-gray-600 w-full font-mono truncate"
+                              value={paymentData.pixQrCode.payload || "Carregando..."}
+                              className="bg-transparent border-none focus:outline-none text-xs text-ink-secondary dark:text-paper/75 w-full font-mono truncate"
                             />
                             <button
                               onClick={handleCopyPix}
-                              className="bg-black text-white h-full px-4 flex items-center gap-1.5 text-[9px] font-bold tracking-widest uppercase shrink-0 hover:bg-gray-800 transition-colors rounded-sm"
+                              className="btn-runa-primary h-full px-4 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.12em] uppercase shrink-0"
                             >
                               {copiedCode ? (
                                 <>
-                                  <Check size={12} className="text-emerald-400" /> Copiado!
+                                  <Check size={12} /> Copiado!
                                 </>
                               ) : (
                                 <>
@@ -924,16 +1042,16 @@ const Checkout: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="w-full h-px bg-gray-100 my-8" />
+                        <div className="w-full h-px bg-border-subtle dark:bg-charcoal-border my-7" />
 
                         {/* Status em Tempo Real / Polling */}
-                        <div className="flex items-center gap-3 text-[11px] font-bold tracking-[0.15em] text-black uppercase bg-gray-50 px-4 py-3 rounded-full border border-gray-200">
-                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
-                          <Loader2 size={14} className="animate-spin text-gray-600" />
+                        <div className="flex items-center gap-3 text-[11px] font-mono font-semibold tracking-[0.1em] text-semantic-success dark:text-[#78CCA0] uppercase bg-semantic-success-bg dark:bg-semantic-success/15 px-4 py-3 border-[1.5px] border-semantic-success/35 rounded-[10px]">
+                          <span className="w-2.5 h-2.5 rounded-full bg-semantic-success animate-ping"></span>
+                          <Loader2 size={14} className="animate-spin" />
                           <span>Aguardando pagamento Pix...</span>
                         </div>
 
-                        <p className="text-[10px] text-gray-400 text-center mt-3">
+                        <p className="text-[11px] text-ink-muted dark:text-paper/50 text-center mt-3">
                           Você será redirecionado automaticamente assim que o banco confirmar o pagamento.
                         </p>
                       </>
@@ -943,27 +1061,36 @@ const Checkout: React.FC = () => {
 
                 {/* --- ABA 2: CARTÃO DE CRÉDITO --- */}
                 {tab === "credit" && (
-                  <div className="flex flex-col max-w-[380px] mx-auto w-full">
-                    {/* Visual de Cartão de Crédito Luxo */}
-                    <div className="w-full aspect-[1.586/1] bg-[#111] rounded-xl shadow-[0_20px_40px_rgba(0,0,0,0.4)] p-6 flex flex-col justify-between self-center mb-8 text-white relative overflow-hidden transition-all">
-                      <div className="absolute top-0 right-0 w-32 h-32 bg-white opacity-[0.03] rounded-full blur-2xl translate-x-10 -translate-y-10" />
+                  <div className="flex flex-col max-w-[400px] mx-auto w-full">
+                    {pendingCardNotice && (
+                      <div className="mb-6 p-4 bg-semantic-warning-bg dark:bg-semantic-warning/15 border-[1.5px] border-semantic-warning/35 rounded-[10px] text-semantic-warning dark:text-[#E5A95C] text-xs flex items-start gap-3">
+                        <Clock size={16} className="shrink-0 mt-0.5" />
+                        <div className="space-y-1">
+                          <p className="font-semibold uppercase tracking-[0.12em] text-[10px]">Pagamento em processamento</p>
+                          <p className="leading-relaxed">{pendingCardNotice}</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Visual de Cartão de Crédito Papel & Nanquim */}
+                    <div className="w-full aspect-[1.586/1] bg-ink-primary text-paper rounded-[14px] border-[1.5px] border-ink-primary dark:border-paper/30 shadow-ink-md dark:shadow-ink-md-dark p-6 flex flex-col justify-between self-center mb-8 relative overflow-hidden transition-all">
+                      <div className="absolute -right-8 -top-8 w-36 h-36 rounded-full border border-paper/10 pointer-events-none" />
+                      <div className="absolute -right-2 -top-2 w-24 h-24 rounded-full border border-paper/10 pointer-events-none" />
 
                       <div className="flex justify-between items-start relative z-10">
-                        <span className="font-serif text-xl tracking-[0.2em] text-white">
-                          RUNA
-                        </span>
-                        <Wifi size={20} className="rotate-90 opacity-60 text-white" />
+                        <RunaLogo variant="wordmark" size={22} className="!text-paper" />
+                        <Wifi size={20} className="rotate-90 opacity-65 text-paper" />
                       </div>
 
                       <div className="relative z-10 mt-4">
-                        <div className="text-lg tracking-[0.25em] font-mono opacity-90 drop-shadow-sm mb-4 text-center text-white">
+                        <div className="text-lg tracking-[0.22em] font-mono opacity-95 mb-4 text-center text-paper">
                           {getMaskedCardNumber()}
                         </div>
-                        <div className="flex justify-between items-end">
-                          <div className="text-xs font-bold tracking-widest uppercase opacity-80 text-white truncate max-w-[200px]">
+                        <div className="flex justify-between items-end gap-4">
+                          <div className="text-xs font-semibold tracking-[0.14em] uppercase opacity-85 text-paper truncate max-w-[200px]">
                             {getMaskedName()}
                           </div>
-                          <div className="text-[10px] font-bold tracking-widest opacity-80 flex gap-4 text-white">
+                          <div className="font-mono text-[11px] font-medium tracking-widest opacity-85 flex gap-3 text-paper shrink-0">
                             <span>{expiry || "MM/AA"}</span>
                             {cvv && <span>CVV: {cvv}</span>}
                           </div>
@@ -971,10 +1098,10 @@ const Checkout: React.FC = () => {
                       </div>
                     </div>
 
-                    <form onSubmit={handleCreditCardPayment} className="space-y-6" autoComplete="off">
+                    <form onSubmit={handleCreditCardPayment} className="space-y-5" autoComplete="off">
                       {/* Número do Cartão */}
                       <div>
-                        <label className="block text-[10px] font-bold tracking-[0.2em] text-black mb-2 uppercase">
+                        <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/70 mb-2">
                           Número do Cartão
                         </label>
                         <input
@@ -993,18 +1120,18 @@ const Checkout: React.FC = () => {
                           }}
                           maxLength={19}
                           autoComplete="off"
-                          className={`w-full bg-transparent border-b py-3 text-sm focus:outline-none transition-colors font-mono text-gray-800 ${
-                            formErrors.cardNumber ? "border-red-500" : "border-gray-300 focus:border-black"
+                          className={`ui-input w-full px-3.5 py-2.5 text-sm font-mono ${
+                            formErrors.cardNumber ? "!border-semantic-danger" : ""
                           }`}
                         />
                         {formErrors.cardNumber && (
-                          <span className="text-[11px] text-red-500 mt-1 block">{formErrors.cardNumber}</span>
+                          <span className="text-[11px] font-medium text-semantic-danger mt-1.5 block">{formErrors.cardNumber}</span>
                         )}
                       </div>
 
                       {/* Nome no Cartão */}
                       <div>
-                        <label className="block text-[10px] font-bold tracking-[0.2em] text-black mb-2 uppercase">
+                        <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/70 mb-2">
                           Nome como impresso no Cartão
                         </label>
                         <input
@@ -1016,19 +1143,19 @@ const Checkout: React.FC = () => {
                             if (formErrors.cardName) setFormErrors({ ...formErrors, cardName: undefined });
                           }}
                           autoComplete="off"
-                          className={`w-full bg-transparent border-b py-3 text-sm focus:outline-none transition-colors text-gray-800 ${
-                            formErrors.cardName ? "border-red-500" : "border-gray-300 focus:border-black"
+                          className={`ui-input w-full px-3.5 py-2.5 text-sm ${
+                            formErrors.cardName ? "!border-semantic-danger" : ""
                           }`}
                         />
                         {formErrors.cardName && (
-                          <span className="text-[11px] text-red-500 mt-1 block">{formErrors.cardName}</span>
+                          <span className="text-[11px] font-medium text-semantic-danger mt-1.5 block">{formErrors.cardName}</span>
                         )}
                       </div>
 
                       {/* Validade e CVV */}
-                      <div className="grid grid-cols-2 gap-8">
+                      <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-[10px] font-bold tracking-[0.2em] text-black mb-2 uppercase">
+                          <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/70 mb-2">
                             Validade (MM/AA)
                           </label>
                           <input
@@ -1043,16 +1170,16 @@ const Checkout: React.FC = () => {
                             }}
                             maxLength={5}
                             autoComplete="off"
-                            className={`w-full bg-transparent border-b py-3 text-sm focus:outline-none transition-colors text-gray-800 ${
-                              formErrors.expiry ? "border-red-500" : "border-gray-300 focus:border-black"
+                            className={`ui-input w-full px-3.5 py-2.5 text-sm font-mono ${
+                              formErrors.expiry ? "!border-semantic-danger" : ""
                             }`}
                           />
                           {formErrors.expiry && (
-                            <span className="text-[11px] text-red-500 mt-1 block">{formErrors.expiry}</span>
+                            <span className="text-[11px] font-medium text-semantic-danger mt-1.5 block">{formErrors.expiry}</span>
                           )}
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold tracking-[0.2em] text-black mb-2 uppercase">
+                          <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/70 mb-2">
                             CVV
                           </label>
                           <input
@@ -1065,40 +1192,116 @@ const Checkout: React.FC = () => {
                             }}
                             maxLength={4}
                             autoComplete="off"
-                            className={`w-full bg-transparent border-b py-3 text-sm focus:outline-none transition-colors font-mono tracking-widest text-gray-800 ${
-                              formErrors.cvv ? "border-red-500" : "border-gray-300 focus:border-black"
+                            className={`ui-input w-full px-3.5 py-2.5 text-sm font-mono tracking-widest ${
+                              formErrors.cvv ? "!border-semantic-danger" : ""
                             }`}
                           />
                           {formErrors.cvv && (
-                            <span className="text-[11px] text-red-500 mt-1 block">{formErrors.cvv}</span>
+                            <span className="text-[11px] font-medium text-semantic-danger mt-1.5 block">{formErrors.cvv}</span>
                           )}
                         </div>
                       </div>
 
-                      {/* Parcelamento */}
-                      <div>
-                        <label className="block text-[10px] font-bold tracking-[0.2em] text-black mb-2 uppercase">
-                          Opções de Parcelamento
-                        </label>
-                        <div className="relative">
-                          <select
-                            value={installments}
-                            onChange={(e) => setInstallments(e.target.value)}
-                            className="w-full bg-transparent border-b border-gray-300 py-3 text-sm focus:outline-none focus:border-black transition-colors appearance-none pr-8 text-gray-800"
-                          >
-                            {getInstallmentOptions()}
-                          </select>
-                          <ChevronDown
-                            size={16}
-                            className="absolute right-0 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                      {/* Endereço de Cobrança (Antifraude Real) */}
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/70 mb-2 flex items-center gap-1">
+                            <MapPin size={11} /> CEP <span className="text-semantic-danger">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="00000-000"
+                            value={postalCode}
+                            onChange={(e) => {
+                              setPostalCode(formatCEP(e.target.value));
+                              if (formErrors.postalCode) setFormErrors({ ...formErrors, postalCode: undefined });
+                            }}
+                            maxLength={9}
+                            className={`ui-input w-full px-3.5 py-2.5 text-sm font-mono ${
+                              formErrors.postalCode ? "!border-semantic-danger" : ""
+                            }`}
                           />
+                          {formErrors.postalCode && (
+                            <span className="text-[11px] font-medium text-semantic-danger mt-1.5 block">{formErrors.postalCode}</span>
+                          )}
                         </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/70 mb-2">
+                            Número <span className="text-semantic-danger">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Ex: 240 ou S/N"
+                            value={addressNumber}
+                            onChange={(e) => {
+                              setAddressNumber(e.target.value);
+                              if (formErrors.addressNumber) setFormErrors({ ...formErrors, addressNumber: undefined });
+                            }}
+                            maxLength={15}
+                            className={`ui-input w-full px-3.5 py-2.5 text-sm ${
+                              formErrors.addressNumber ? "!border-semantic-danger" : ""
+                            }`}
+                          />
+                          {formErrors.addressNumber && (
+                            <span className="text-[11px] font-medium text-semantic-danger mt-1.5 block">{formErrors.addressNumber}</span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Telefone do Titular (caso não tenha sido preenchido na Etapa 1) */}
+                      <div>
+                        <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/70 mb-2 flex items-center gap-1">
+                          <Phone size={11} /> Telefone do Titular <span className="text-semantic-danger">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="(11) 99999-9999"
+                          value={formData.phone}
+                          onChange={(e) => {
+                            setFormData({ ...formData, phone: formatPhone(e.target.value) });
+                            if (formErrors.phone) setFormErrors({ ...formErrors, phone: undefined });
+                          }}
+                          maxLength={15}
+                          className={`ui-input w-full px-3.5 py-2.5 text-sm font-mono ${
+                            formErrors.phone ? "!border-semantic-danger" : ""
+                          }`}
+                        />
+                        {formErrors.phone && (
+                          <span className="text-[11px] font-medium text-semantic-danger mt-1.5 block">{formErrors.phone}</span>
+                        )}
+                      </div>
+
+                      {/* Parcelamento (apenas para ciclo Anual; Mensal exibe cobrança recorrente) */}
+                      <div>
+                        <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/70 mb-2">
+                          {isAnual ? "Opções de Parcelamento" : "Modalidade de Cobrança"}
+                        </label>
+                        {isAnual ? (
+                          <div className="relative">
+                            <select
+                              value={installments}
+                              onChange={(e) => setInstallments(e.target.value)}
+                              className="ui-select w-full px-3.5 py-2.5 text-sm appearance-none pr-9"
+                            >
+                              {getInstallmentOptions()}
+                            </select>
+                            <ChevronDown
+                              size={16}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted dark:text-paper/50 pointer-events-none"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-full border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper dark:bg-charcoal-bg rounded-[10px] px-4 py-3 text-xs text-ink-secondary dark:text-paper/75 font-medium">
+                            Cobrança mensal recorrente —{" "}
+                            <strong className="text-ink-primary dark:text-paper font-mono">R$ {displayPrice}/mês</strong>
+                          </div>
+                        )}
                       </div>
 
                       <button
                         type="submit"
                         disabled={loading}
-                        className="w-full bg-black text-white py-4 mt-8 text-[10px] font-bold tracking-[0.2em] uppercase hover:bg-gray-800 transition-colors shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
+                        className="btn-runa-primary w-full py-4 mt-4 text-xs font-semibold tracking-[0.14em] uppercase flex items-center justify-center gap-2 disabled:opacity-50"
                       >
                         {loading ? (
                           <>
@@ -1107,7 +1310,7 @@ const Checkout: React.FC = () => {
                           </>
                         ) : (
                           <>
-                            <Lock size={14} /> Finalizar Assinatura com Cartão
+                            <Lock size={14} /> Confirmar Pagamento
                           </>
                         )}
                       </button>
@@ -1120,14 +1323,20 @@ const Checkout: React.FC = () => {
         </div>
       </main>
 
-      <footer className="py-8 px-12 mt-auto flex justify-between items-center bg-[#fafafa]">
-        <p className="text-[9px] font-bold tracking-[0.1em] text-black uppercase">
+      <footer className="py-7 px-6 sm:px-12 mt-auto flex flex-wrap justify-between items-center gap-4 border-t-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-elevated/80 dark:bg-charcoal-surface/80 relative z-10">
+        <p className="font-mono text-[10px] font-medium tracking-[0.14em] text-ink-secondary dark:text-paper/65 uppercase">
           © 2026 RUNA. Todos os direitos reservados.
         </p>
-        <div className="flex gap-6 text-[9px] font-bold tracking-[0.1em] text-gray-400 uppercase">
-          <button className="hover:text-black transition-colors">Termos de Serviço</button>
-          <button className="hover:text-black transition-colors">Política de Privacidade</button>
-          <button className="hover:text-black transition-colors">Segurança</button>
+        <div className="flex gap-6 font-mono text-[10px] font-medium tracking-[0.12em] text-ink-muted dark:text-paper/50 uppercase">
+          <Link to="/termos" className="hover:text-ink-primary dark:hover:text-paper transition-colors">
+            Termos de Serviço
+          </Link>
+          <Link to="/privacidade" className="hover:text-ink-primary dark:hover:text-paper transition-colors">
+            Política de Privacidade
+          </Link>
+          <Link to="/privacidade" className="hover:text-ink-primary dark:hover:text-paper transition-colors">
+            Segurança
+          </Link>
         </div>
       </footer>
     </div>

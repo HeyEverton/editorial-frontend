@@ -7,7 +7,7 @@ import { RotateCw } from 'lucide-react';
 const CURATOR_NOTES_PACKS = [
   {
     quote: `"A simplicidade é o último grau da sofisticação. Sua biblioteca editorial reflete uma disciplina visual impecável neste mês."`,
-    layoutTip: `Experimente usar a fonte Newsreader ou Playfair italic em seus títulos para um toque mais artesanal.`,
+    layoutTip: `Experimente usar a fonte Playfair Display ou Cormorant Garamond em itálico nos seus títulos para um toque mais artesanal.`,
     monthlyTrend: `Uso de espaços negativos aumentou 15% em seus projetos recentes, melhorando a legibilidade.`
   },
   {
@@ -32,7 +32,7 @@ const CURATOR_NOTES_PACKS = [
   },
   {
     quote: `"Identidade visual marcante é a constância do refinamento aplicada a cada detalhe do manuscrito."`,
-    layoutTip: `Experimente alinhamento à esquerda em títulos A2 para passar mais modernidade e fluidez visual.`,
+    layoutTip: `Experimente alinhamento à esquerda em títulos A3 para passar mais modernidade e fluidez visual.`,
     monthlyTrend: `Uso de perguntas de desejo inconsciente no segundo slide aumentou a taxa de deslize em carrosséis.`
   },
   {
@@ -45,6 +45,18 @@ const CURATOR_NOTES_PACKS = [
     layoutTip: `Adicione notas editoriais no final do documento para alinhar a direção de fotografia com seu designer.`,
     monthlyTrend: `Projetos que alinham psicologia do espectador com Reels curtos registram 2x mais engajamento.`
   }
+];
+
+const KPI_STAGGER_CLASSES = [
+  'unfold-stagger-1',
+  'unfold-stagger-2',
+  'unfold-stagger-3',
+];
+
+const RECENT_STAGGER_CLASSES = [
+  'unfold-stagger-2',
+  'unfold-stagger-3',
+  'unfold-stagger-4',
 ];
 
 const Home: React.FC = () => {
@@ -100,7 +112,7 @@ const Home: React.FC = () => {
         const now = new Date();
         const diffInMs = now.getTime() - date.getTime();
         const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
-        
+
         if (diffInHours < 1) return "Editado agora pouco";
         if (diffInHours === 1) return "Editado há 1 hora";
         if (diffInHours < 24) return `Editado há ${diffInHours} horas`;
@@ -108,179 +120,259 @@ const Home: React.FC = () => {
     };
 
     return (
-        <div className="min-h-full bg-[#fcfcfc] dark:bg-elite-black transition-colors duration-500">
-            <div className="p-6 sm:p-12 space-y-12 sm:space-y-16 max-w-7xl mx-auto overflow-hidden animate-in fade-in slide-in-from-bottom-8 duration-700">
-                {/* Boas Vindas */}
-                <header className="space-y-6">
+        <div className="min-h-full bg-paper dark:bg-charcoal-bg transition-colors duration-300">
+            <div className="p-6 sm:p-12 space-y-12 sm:space-y-16 max-w-7xl mx-auto">
+                {/* Boas-Vindas */}
+                <header className="space-y-6 page-unfold">
                     <div className="flex items-center gap-4">
-                        <span className="text-[9px] font-bold text-black/20 dark:text-white/20 tracking-[0.4em] uppercase">VISÃO GERAL DO WORKSPACE</span>
-                        <div className="h-px w-20 bg-black/5 dark:bg-white/5" />
+                        <span className="font-mono text-[10px] font-medium text-ink-muted dark:text-paper/45 tracking-[0.28em] uppercase">
+                            VISÃO GERAL DO ATELIÊ
+                        </span>
+                        <div className="h-[1.5px] w-16 bg-border-subtle dark:bg-charcoal-border" />
                     </div>
-                    <div className="space-y-2">
-                        <h1 className="serif text-4xl sm:text-7xl italic font-light tracking-tighter text-black dark:text-white leading-tight">
+                    <div className="space-y-1.5">
+                        <h1 className="font-display italic text-4xl sm:text-7xl font-normal tracking-tight text-ink-primary dark:text-paper leading-[1.05]">
                             Seja bem-vindo{user?.nome ? `, ${user.nome.split(' ')[0]}` : ''},
                         </h1>
-                        <h1 className="serif text-4xl sm:text-7xl italic font-light tracking-tighter text-black dark:text-white leading-tight opacity-90">Seu acervo está em dia.</h1>
+                        <h1 className="font-display italic text-4xl sm:text-7xl font-light tracking-tight text-ink-secondary dark:text-paper/65 leading-[1.05]">
+                            Seu acervo está em dia.
+                        </h1>
                     </div>
-                    <div className="h-px w-40 bg-black/10 dark:bg-white/10 mt-8" />
+                    <div className="h-[1.5px] w-32 bg-ink-primary/20 dark:bg-paper/20 mt-6" />
                 </header>
 
-                {/* Grid de Métricas -- MODO ELITE RESPONSIVO */}
+                {/* Grid de Métricas — 4 KPI Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
                     {[
-                      { 
-                        label: "TOTAL DE PROJETOS", 
-                        value: loading ? "..." : stats?.totalProjects.toString() || "0", 
-                        suffix: "Projetos ativos no diretório", 
-                        icon: "" 
+                      {
+                        label: "TOTAL DE PROJETOS",
+                        value: loading ? "..." : stats?.totalProjects.toString() || "0",
+                        suffix: "Projetos ativos no diretório",
                       },
-                      { 
-                        label: "ÚLTIMO PROJETO ALTERADO", 
-                        value: loading ? "..." : stats?.lastUpdatedProject?.name || "Nenhum projeto", 
-                        suffix: stats?.lastUpdatedProject ? getTimeAgo(stats.lastUpdatedProject.updatedAt) : "Comece a criar agora", 
-                        icon: "", 
+                      {
+                        label: "ÚLTIMO PROJETO ALTERADO",
+                        value: loading ? "..." : stats?.lastUpdatedProject?.name || "Nenhum projeto",
+                        suffix: stats?.lastUpdatedProject ? getTimeAgo(stats.lastUpdatedProject.updatedAt) : "Comece a criar agora",
                         isSmall: true,
-                        projectId: stats?.lastUpdatedProject?.id
+                        projectId: stats?.lastUpdatedProject?.id,
                       },
-                      { 
-                        label: "TOTAL DE TOKENS", 
-                        value: loading ? "..." : `${user?.tokens || 0}`, 
-                        suffix: "", 
-                        icon: "" 
+                      {
+                        label: "TOTAL DE TOKENS",
+                        value: loading ? "..." : `${user?.tokens || 0}`,
+                        suffix: "Créditos editoriais disponíveis",
                       },
                     ].map((stat, i) => (
-                      <div 
-                        key={i} 
+                      <div
+                        key={i}
                         onClick={() => stat.projectId && navigate(`/elite/criar?id=${stat.projectId}`)}
-                        className={`p-6 border border-gray-100 dark:border-white/5 bg-white dark:bg-elite-gray transition-all group relative ${stat.projectId ? 'cursor-pointer hover:border-black dark:hover:border-white/20' : ''}`}
+                        className={`ui-card rounded-[14px] p-6 bg-paper-elevated dark:bg-charcoal-surface border-[1.5px] border-border-subtle dark:border-charcoal-border shadow-runa-card dark:shadow-runa-card-dark page-unfold ${KPI_STAGGER_CLASSES[i]} group relative flex flex-col justify-between ${
+                          stat.projectId ? 'ui-card-hover cursor-pointer' : ''
+                        }`}
                       >
-                        <div className="space-y-6">
-                            <p className="text-[8px] font-black text-gray-300 dark:text-white/30 tracking-[0.4em] uppercase group-hover:text-black dark:group-hover:text-white transition-colors leading-relaxed">{stat.label}</p>
-                            <h2 className={`serif italic font-bold tracking-tight text-black dark:text-white leading-snug ${stat.isSmall ? 'text-lg line-clamp-2 break-words' : 'text-4xl'}`}>{stat.value}</h2>
-                            <p className="text-[9px] font-bold text-gray-400 dark:text-white/40 tracking-[0.2em]">{stat.suffix}</p>
+                        <div className="space-y-5">
+                            <p className="font-mono text-[10px] font-medium text-ink-muted dark:text-paper/45 tracking-[0.22em] uppercase group-hover:text-ink-primary dark:group-hover:text-paper transition-colors leading-relaxed">
+                                {stat.label}
+                            </p>
+                            <h2 className={`font-display italic font-bold tracking-tight text-ink-primary dark:text-paper leading-snug ${stat.isSmall ? 'text-xl line-clamp-2 break-words' : 'text-4xl sm:text-5xl'}`}>
+                                {stat.value}
+                            </h2>
+                            <p className="font-sans text-[11px] font-medium text-ink-secondary dark:text-paper/55 tracking-wide">
+                                {stat.suffix}
+                            </p>
                         </div>
                       </div>
                     ))}
 
-                    {/* Card de Destaque - Próxima Renovação */}
-                    <div className="p-6 sm:p-8 bg-white dark:bg-elite-gray border border-gray-100 dark:border-white/10 flex flex-col justify-between shadow-xl">
-                        <div className="flex justify-between items-start">
-                            <p className="text-[8px] font-black text-gray-400 dark:text-white/30 tracking-[0.4em] uppercase">PRÓXIMA RENOVAÇÃO</p>
-                        </div>
-                        <div className="space-y-1 py-4">
-                            <h2 className="serif text-2xl lg:text-3xl font-bold tracking-tight text-black dark:text-white break-words">15 de Outubro, 2026</h2>
-                        </div>
-                        <p className="text-[9px] font-bold text-gray-400 dark:text-white/40 tracking-[0.2em] uppercase">Plano Anual Editorial Plus</p>
-                    </div>
+                    {/* Card de Destaque - Status da Assinatura / Próxima Renovação */}
+                    {(() => {
+                        const isActiveSub = Boolean(
+                            user?.isSystemAdmin ||
+                            user?.subscriptionStatus === 'ACTIVE' ||
+                            user?.plan?.isActive
+                        );
+                        const isPendingSub = user?.subscriptionStatus === 'PENDING';
+                        const hasDueDate = Boolean(user?.subscriptionDueDate);
+                        const planLabel = user?.plan?.name
+                            ? `Plano ${user.plan.name}${user.billingCycle ? ` · ${user.billingCycle}` : ''}`
+                            : 'Sem plano ativo';
+
+                        return (
+                            <div className="rounded-[14px] p-6 bg-paper-elevated dark:bg-charcoal-surface border-[2px] border-ink-primary dark:border-paper shadow-ink-md dark:shadow-ink-md-dark page-unfold unfold-stagger-4 flex flex-col justify-between">
+                                <div className="flex justify-between items-start gap-2">
+                                    <p className="font-mono text-[10px] font-medium text-ink-secondary dark:text-paper/60 tracking-[0.22em] uppercase">
+                                        {isActiveSub ? 'PRÓXIMA RENOVAÇÃO' : 'ASSINATURA'}
+                                    </p>
+                                    {user?.subscriptionStatus && (
+                                        <span className={`font-mono text-[9px] font-semibold tracking-[0.14em] uppercase px-2.5 py-0.5 rounded-full border ${
+                                            isActiveSub
+                                                ? 'bg-semantic-success-bg text-semantic-success border-semantic-success/30 dark:bg-semantic-success/20 dark:text-[#7CCBA2] dark:border-semantic-success/40'
+                                                : isPendingSub
+                                                ? 'bg-semantic-warning-bg text-semantic-warning border-semantic-warning/30 dark:bg-semantic-warning/20 dark:text-[#E5A758] dark:border-semantic-warning/40'
+                                                : 'bg-paper-subtle text-ink-secondary border-border-subtle dark:bg-charcoal-hover dark:text-paper/70 dark:border-charcoal-border'
+                                        }`}>
+                                            {isActiveSub ? 'ATIVA' : isPendingSub ? 'PENDENTE' : 'DEGUSTAÇÃO'}
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="space-y-1 py-4">
+                                    <h2 className="font-display italic text-2xl lg:text-3xl font-bold tracking-tight text-ink-primary dark:text-paper break-words">
+                                        {loading
+                                            ? '...'
+                                            : isActiveSub
+                                            ? (hasDueDate ? formatDate(user!.subscriptionDueDate!) : 'Acesso Ativo')
+                                            : 'Modo Degustação'}
+                                    </h2>
+                                </div>
+                                {isActiveSub ? (
+                                    <p className="font-mono text-[10px] font-medium text-ink-secondary dark:text-paper/55 tracking-[0.14em] uppercase">
+                                        {planLabel}
+                                    </p>
+                                ) : (
+                                    <button
+                                        onClick={() => navigate('/#planos')}
+                                        className="btn-runa-primary w-full py-2.5 px-4 font-sans text-[10px] font-bold tracking-[0.18em] uppercase cursor-pointer"
+                                    >
+                                        ASSINAR PLANO →
+                                    </button>
+                                )}
+                            </div>
+                        );
+                    })()}
                 </div>
 
-                {/* Seção Central - Manuscritos Recentes */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-                    <div className="lg:col-span-2 space-y-10">
-                        <div className="flex justify-between items-end border-b border-gray-100 dark:border-white/5 pb-6">
-                            <h3 className="serif text-3xl italic text-black dark:text-white">Manuscritos Recentes</h3>
-                            <button 
+                {/* Seção Central - Manuscritos Recentes + Notas do Curador */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+                    <div className="lg:col-span-2 space-y-8 page-unfold unfold-stagger-2">
+                        <div className="flex justify-between items-end border-b-[1.5px] border-border-subtle dark:border-charcoal-border pb-5">
+                            <h3 className="font-display text-3xl italic font-medium text-ink-primary dark:text-paper">
+                                Manuscritos Recentes
+                            </h3>
+                            <button
                                 onClick={() => navigate('/elite/criar')}
-                                className="text-[9px] font-black tracking-[0.3em] text-gray-400 hover:text-black dark:hover:text-white transition-colors"
+                                className="font-mono text-[10px] font-semibold tracking-[0.2em] uppercase text-ink-secondary dark:text-paper/60 hover:text-ink-primary dark:hover:text-paper transition-colors cursor-pointer"
                             >
-                                VER GALERIA COMPLETA
+                                VER GALERIA COMPLETA →
                             </button>
                         </div>
 
-                        <div className="space-y-12">
+                        <div className="space-y-5">
                             {loading ? (
-                                <div className="space-y-8 animate-pulse">
+                                <div className="space-y-5 animate-pulse">
                                     {[1, 2].map(i => (
-                                        <div key={i} className="flex gap-8 items-center">
-                                            <div className="w-32 h-44 bg-gray-100 dark:bg-white/5" />
-                                            <div className="flex-1 space-y-4">
-                                                <div className="h-2 w-20 bg-gray-100 dark:bg-white/5" />
-                                                <div className="h-8 w-64 bg-gray-100 dark:bg-white/5" />
-                                                <div className="h-4 w-48 bg-gray-100 dark:bg-white/5" />
+                                        <div key={i} className="ui-card rounded-[14px] p-5 flex gap-6 items-center">
+                                            <div className="w-28 h-40 rounded-[10px] bg-paper-subtle dark:bg-charcoal-hover" />
+                                            <div className="flex-1 space-y-3">
+                                                <div className="h-2.5 w-24 rounded bg-paper-subtle dark:bg-charcoal-hover" />
+                                                <div className="h-7 w-64 rounded bg-paper-subtle dark:bg-charcoal-hover" />
+                                                <div className="h-4 w-48 rounded bg-paper-subtle dark:bg-charcoal-hover" />
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             ) : recentProjects.length > 0 ? (
-                                recentProjects.map((item) => (
-                                    <div 
-                                        key={item.id} 
+                                recentProjects.map((item, idx) => (
+                                    <div
+                                        key={item.id}
                                         onClick={() => navigate(`/elite/criar?id=${item.id}`)}
-                                        className="flex flex-col sm:flex-row gap-6 sm:gap-8 group cursor-pointer items-start sm:items-center p-4 -mx-4 rounded border border-transparent hover:border-gray-100 dark:hover:border-white/5 hover:bg-gray-50/50 dark:hover:bg-white/5 transition-all"
+                                        className={`ui-card ui-card-hover rounded-[14px] p-5 sm:p-6 flex flex-col sm:flex-row gap-6 group cursor-pointer items-start sm:items-center page-unfold ${
+                                            RECENT_STAGGER_CLASSES[idx] || 'unfold-stagger-3'
+                                        }`}
                                     >
-                                        <div className="w-32 h-44 bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 p-2 transform group-hover:-translate-y-2 transition-transform duration-500 shadow-sm group-hover:shadow-2xl shrink-0">
-                                            <div className="w-full h-full border border-gray-100 dark:border-white/5 bg-white dark:bg-transparent flex items-center justify-center">
-                                                <span className="serif italic text-black dark:text-white opacity-20">EDITORIAL</span>
+                                        <div className="w-28 h-40 bg-paper-subtle dark:bg-charcoal-hover border-[1.5px] border-border-subtle dark:border-charcoal-border rounded-[10px] p-2.5 shrink-0 transition-transform duration-300 ease-atelier group-hover:-translate-y-1">
+                                            <div className="w-full h-full rounded-[6px] border border-border-subtle dark:border-charcoal-border bg-paper-elevated dark:bg-charcoal-surface flex flex-col items-center justify-center gap-1.5">
+                                                <span className="font-display italic text-xs text-ink-muted dark:text-paper/35">
+                                                    EDITORIAL
+                                                </span>
+                                                <span className="w-6 h-[1.5px] bg-border-subtle dark:bg-charcoal-border" />
                                             </div>
                                         </div>
                                         <div className="flex-1 space-y-3 min-w-0">
-                                            <span className="text-[8px] font-black tracking-[0.4em] text-gray-400 uppercase">{item.content.doc.sessions[0]?.format || 'PROJETO'}</span>
-                                            <h4 className="serif text-2xl sm:text-3xl italic text-black dark:text-white group-hover:underline break-words">{item.name}</h4>
-                                            <p className="text-[11px] text-gray-400 dark:text-white/40 leading-relaxed max-w-sm line-clamp-2">{item.shortDescription}</p>
-                                            <div className="flex flex-wrap items-center gap-4 pt-2">
-                                                <span className="text-[9px] font-black tracking-widest text-black/40 dark:text-white/20 whitespace-nowrap uppercase">{item.content.doc.sessions.length} SESSÕES</span>
-                                                <div className="w-1 h-1 rounded-full bg-gray-200 dark:bg-white/10" />
-                                                <span className="text-[9px] font-black tracking-widest text-black/40 dark:text-white/20 uppercase">{item.content.settings.fontTitle} + {item.content.settings.fontBody}</span>
+                                            <span className="inline-block font-mono text-[9px] font-semibold tracking-[0.2em] uppercase px-2.5 py-0.5 rounded-[6px] bg-paper-subtle dark:bg-charcoal-hover text-ink-secondary dark:text-paper/70 border border-border-subtle dark:border-charcoal-border">
+                                                {item.content.doc.sessions[0]?.format || 'PROJETO'}
+                                            </span>
+                                            <h4 className="font-display text-2xl sm:text-3xl italic font-medium text-ink-primary dark:text-paper group-hover:underline decoration-1 underline-offset-4 break-words">
+                                                {item.name}
+                                            </h4>
+                                            <p className="font-sans text-xs text-ink-secondary dark:text-paper/60 leading-relaxed max-w-md line-clamp-2">
+                                                {item.shortDescription}
+                                            </p>
+                                            <div className="flex flex-wrap items-center gap-3 pt-1">
+                                                <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-ink-muted dark:text-paper/45 whitespace-nowrap uppercase">
+                                                    {item.content.doc.sessions.length} SESSÕES
+                                                </span>
+                                                <div className="w-1 h-1 rounded-full bg-border-subtle dark:bg-charcoal-border" />
+                                                <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-ink-muted dark:text-paper/45 uppercase">
+                                                    {item.content.settings.fontTitle} + {item.content.settings.fontBody}
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
                                 ))
                             ) : (
-                                <div className="py-20 text-center border border-dashed border-gray-200 dark:border-white/10">
-                                    <p className="serif text-xl italic text-black/20 dark:text-white/10 tracking-widest uppercase">Nenhum manuscrito encontrado em sua biblioteca</p>
+                                <div className="py-16 px-6 text-center rounded-[14px] border-[1.5px] border-dashed border-border-subtle dark:border-charcoal-border bg-paper-elevated/60 dark:bg-charcoal-surface/50">
+                                    <p className="font-display text-xl italic text-ink-muted dark:text-paper/35">
+                                        Nenhum manuscrito encontrado em sua biblioteca
+                                    </p>
                                 </div>
                             )}
                         </div>
                     </div>
 
                     {/* Notas do Curador */}
-                    <div className="p-10 bg-gray-50 dark:bg-elite-gray border border-gray-100 dark:border-white/5 space-y-10 flex flex-col justify-between">
-                        <div className="space-y-10">
+                    <div className="p-8 sm:p-9 bg-paper-subtle dark:bg-charcoal-surface border-[1.5px] border-border-subtle dark:border-charcoal-border rounded-[14px] space-y-8 flex flex-col justify-between page-unfold unfold-stagger-4">
+                        <div className="space-y-8">
                             <div className="flex justify-between items-center">
-                                <span className="text-[8px] font-black tracking-[0.5em] text-black/30 dark:text-white/20 uppercase">NOTAS DO CURADOR</span>
-                                <button 
-                                    onClick={rotateCuratorNote} 
-                                    className="p-1.5 text-gray-400 hover:text-black dark:hover:text-white transition-all transform hover:rotate-180 duration-500 rounded-full hover:bg-gray-200/50 dark:hover:bg-white/10"
+                                <span className="font-mono text-[10px] font-semibold tracking-[0.24em] text-ink-secondary dark:text-paper/55 uppercase">
+                                    NOTAS DO CURADOR
+                                </span>
+                                <button
+                                    onClick={rotateCuratorNote}
+                                    className="p-2 text-ink-secondary dark:text-paper/60 hover:text-ink-primary dark:hover:text-paper border border-transparent hover:border-border-subtle dark:hover:border-charcoal-border transition-all transform hover:rotate-180 duration-500 rounded-full hover:bg-paper-elevated dark:hover:bg-charcoal-hover cursor-pointer"
                                     title="Alternar Nota do Curador"
                                 >
-                                    <RotateCw size={13} />
+                                    <RotateCw size={14} />
                                 </button>
                             </div>
-                            <div className="space-y-6">
-                                <p className="serif text-xl italic text-black dark:text-white leading-relaxed opacity-90 transition-opacity duration-300">
+
+                            <div className="space-y-4">
+                                <p className="font-display text-xl sm:text-2xl italic font-normal text-ink-primary dark:text-paper leading-relaxed transition-opacity duration-300">
                                     {curatorNote.quote}
                                 </p>
                             </div>
-                            
-                            <div className="space-y-8 pt-6">
-                                <div className="flex gap-4 items-start">
-                                    <div className="space-y-1">
-                                        <p className="text-[10px] font-bold text-black dark:text-white">Dica de Layout</p>
-                                        <p className="text-[9px] text-gray-400 leading-relaxed uppercase tracking-wider">{curatorNote.layoutTip}</p>
-                                    </div>
+
+                            <div className="space-y-6 pt-5 border-t-[1.5px] border-border-subtle dark:border-charcoal-border">
+                                <div className="space-y-1.5">
+                                    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-primary dark:text-paper">
+                                        Dica de Layout
+                                    </p>
+                                    <p className="font-sans text-xs text-ink-secondary dark:text-paper/65 leading-relaxed">
+                                        {curatorNote.layoutTip}
+                                    </p>
                                 </div>
-                                <div className="flex gap-4 items-start">
-                                    <div className="space-y-1">
-                                        <p className="text-[10px] font-bold text-black dark:text-white">Tendência Mensal</p>
-                                        <p className="text-[9px] text-gray-400 leading-relaxed uppercase tracking-wider">{curatorNote.monthlyTrend}</p>
-                                    </div>
+                                <div className="space-y-1.5">
+                                    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-primary dark:text-paper">
+                                        Tendência Mensal
+                                    </p>
+                                    <p className="font-sans text-xs text-ink-secondary dark:text-paper/65 leading-relaxed">
+                                        {curatorNote.monthlyTrend}
+                                    </p>
                                 </div>
                             </div>
                         </div>
 
-                        <button 
+                        <button
                             onClick={() => navigate('/elite/criar')}
-                            className="w-full py-6 bg-white dark:bg-white/10 text-black dark:text-white border border-gray-100 dark:border-white/10 text-[10px] font-black tracking-[0.3em] uppercase hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all shadow-2xl"
+                            className="btn-runa-primary w-full py-4 px-6 font-sans text-[11px] font-bold tracking-[0.2em] uppercase cursor-pointer"
                         >
-                           INICIAR NOVO PROJETO
+                            INICIAR NOVO PROJETO
                         </button>
                     </div>
                 </div>
 
                 {/* Footer */}
-                <footer className="pt-20 border-t border-gray-100 dark:border-white/5 flex flex-col md:flex-row justify-between items-end gap-10 text-gray-300 dark:text-white/10 pb-10">
-                    <div className="text-[9px] font-bold tracking-[0.2em] uppercase">
-                        RUNA STUDIO V2.4.0 • SISTEMA ATIVO
+                <footer className="pt-12 border-t-[1.5px] border-border-subtle dark:border-charcoal-border flex flex-col md:flex-row justify-between items-start md:items-end gap-6 text-ink-muted dark:text-paper/40 pb-8">
+                    <div className="font-mono text-[10px] font-medium tracking-[0.22em] uppercase">
+                        RUNA LABS · v2.0 • ATELIÊ ATIVO
                     </div>
                 </footer>
             </div>
@@ -289,4 +381,3 @@ const Home: React.FC = () => {
 };
 
 export default Home;
-

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { X, User as UserIcon, Phone, CreditCard, Shield, Zap, Calendar, Folder } from 'lucide-react';
+import { X } from 'lucide-react';
+import api from '../../services/authService';
 
 interface Role {
   id: string;
@@ -61,16 +62,13 @@ export const UserModal: React.FC<UserModalProps> = ({
   const [tokens, setTokens] = useState<number>(40);
   const [billingCycle, setBillingCycle] = useState('mensal');
 
-  const token = localStorage.getItem('auth_token');
-
   useEffect(() => {
     if (isOpen && userId) {
       setIsLoading(true);
-      fetch(`http://localhost:3001/api/admin/users/${userId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-        .then((res) => res.json())
-        .then((data) => {
+      api
+        .get(`/admin/users/${userId}`)
+        .then((res) => {
+          const data = res.data;
           setUserData(data);
           setName(data.name || '');
           setEmail(data.email || '');
@@ -94,33 +92,22 @@ export const UserModal: React.FC<UserModalProps> = ({
 
     setIsSaving(true);
     try {
-      const res = await fetch(`http://localhost:3001/api/admin/users/${userId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          phone: phone.trim(),
-          cpf: cpf.trim(),
-          roleId,
-          planId,
-          tokens: Number(tokens),
-          billingCycle,
-        }),
+      await api.put(`/admin/users/${userId}`, {
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        cpf: cpf.trim(),
+        roleId,
+        planId,
+        tokens: Number(tokens),
+        billingCycle,
       });
 
-      if (res.ok) {
-        onSaveSuccess();
-        onClose();
-      } else {
-        const err = await res.json();
-        alert(err.error || 'Erro ao atualizar dados do usuário.');
-      }
-    } catch (err) {
+      onSaveSuccess();
+      onClose();
+    } catch (err: any) {
       console.error(err);
+      alert(err.response?.data?.error || err.response?.data?.message || 'Erro ao atualizar dados do usuário.');
     } finally {
       setIsSaving(false);
     }

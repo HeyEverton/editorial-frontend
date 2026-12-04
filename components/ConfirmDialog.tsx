@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle, XCircle, X } from 'lucide-react';
+import { CheckCircle, XCircle, X, AlertTriangle } from 'lucide-react';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -20,14 +20,14 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   isOpen,
   onClose,
   onConfirm,
-  title = "CONFIRMAÇÃO DE EXCLUSÃO",
+  title = 'CONFIRMAÇÃO DE EXCLUSÃO',
   confirmationQuestion,
-  confirmTitle = "Item Excluído!",
-  confirmMsg = "O registro foi excluído com sucesso do sistema.",
-  cancelTitle = "Cancelado",
-  cancelMsg = "A exclusão foi cancelada.",
-  confirmText = "CONFIRMAR EXCLUSÃO",
-  cancelText = "CANCELAR",
+  confirmTitle = 'Item Excluído',
+  confirmMsg = 'O registro foi excluído com sucesso do sistema.',
+  cancelTitle = 'Cancelado',
+  cancelMsg = 'A exclusão foi cancelada.',
+  confirmText = 'CONFIRMAR EXCLUSÃO',
+  cancelText = 'CANCELAR',
   danger = true,
 }) => {
   const [step, setStep] = useState<'prompt' | 'confirmed' | 'cancelled'>('prompt');
@@ -57,42 +57,41 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 font-sans animate-in fade-in duration-300">
-      <div className="bg-white dark:bg-elite-gray border border-gray-200 dark:border-white/10 p-8 shadow-2xl max-w-lg w-full relative text-center space-y-6 rounded-none animate-in zoom-in-95 duration-200">
-        
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/45 backdrop-blur-[4px] p-4 font-sans animate-modal-overlay">
+      <div className="bg-paper dark:bg-charcoal-surface border-[1.5px] border-ink-primary dark:border-paper p-8 shadow-ink-lg dark:shadow-ink-lg-dark max-w-lg w-full relative text-center space-y-6 rounded-[20px] animate-modal-content">
         <button
           onClick={handleClose}
-          className="absolute top-4 right-4 p-2 text-gray-400 hover:text-black dark:hover:text-white transition-colors"
+          className="ui-dialog-close-btn absolute top-4 right-4 p-2 text-ink-muted hover:text-ink-primary dark:text-paper/50 dark:hover:text-paper hover:bg-paper-subtle dark:hover:bg-charcoal-hover"
+          aria-label="Fechar"
         >
-          <X size={18} />
+          <X size={18} strokeWidth={1.6} />
         </button>
 
         {step === 'prompt' && (
-          <div className="space-y-6 py-2">
-            {/* Ícone de Destaque Estilo Warning (!) */}
-            <div className="w-20 h-20 mx-auto rounded-full border-2 border-amber-400/40 dark:border-amber-400/20 bg-amber-50 dark:bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400 font-serif italic text-4xl font-bold shadow-inner">
-              !
+          <div className="space-y-5 py-2">
+            <div className="w-16 h-16 mx-auto rounded-[14px] border-[1.5px] border-semantic-warning bg-semantic-warning-bg dark:bg-semantic-warning/15 flex items-center justify-center text-semantic-warning shadow-ink-sm">
+              <AlertTriangle size={28} strokeWidth={1.7} />
             </div>
 
             <div className="space-y-2">
-              <span className="text-[9px] font-black text-gray-400 dark:text-white/30 tracking-[0.4em] uppercase">
+              <span className="font-mono text-[10px] font-medium text-ink-muted dark:text-paper/50 tracking-[0.2em] uppercase">
                 {title}
               </span>
-              <h3 className="serif text-2xl sm:text-3xl italic font-normal text-black dark:text-white leading-snug">
+              <h3 className="font-display text-2xl sm:text-3xl font-semibold text-ink-primary dark:text-paper leading-snug">
                 {confirmationQuestion}
               </h3>
             </div>
 
-            <p className="text-[10px] font-bold text-gray-400 dark:text-white/40 tracking-[0.2em] uppercase leading-relaxed max-w-xs mx-auto">
+            <p className="text-xs text-ink-secondary dark:text-paper/65 leading-relaxed max-w-xs mx-auto">
               Esta ação não poderá ser desfeita após a confirmação.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4 border-t border-gray-100 dark:border-white/5">
+            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4 border-t-[1.5px] border-border-subtle dark:border-charcoal-border">
               <button
                 type="button"
                 onClick={handleCancel}
                 disabled={isSubmitting}
-                className="px-6 py-4 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-white text-[10px] font-black tracking-[0.3em] uppercase hover:bg-gray-100 dark:hover:bg-white/5 transition-all"
+                className="btn-runa-secondary px-6 py-3 text-[11px] font-semibold tracking-[0.12em] uppercase"
               >
                 {cancelText}
               </button>
@@ -100,37 +99,35 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 type="button"
                 onClick={handleConfirm}
                 disabled={isSubmitting}
-                className={`px-8 py-4 text-white text-[10px] font-black tracking-[0.3em] uppercase transition-all shadow-lg disabled:opacity-50 ${
-                  danger 
-                    ? 'bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600' 
-                    : 'bg-black hover:bg-gray-900 dark:bg-white dark:text-black dark:hover:bg-gray-200'
+                className={`px-7 py-3 text-[11px] font-semibold tracking-[0.12em] uppercase rounded-[10px] border-[1.5px] transition-all duration-150 disabled:opacity-50 ${
+                  danger
+                    ? 'bg-semantic-danger text-paper border-ink-primary shadow-ink-sm hover:brightness-95 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none'
+                    : 'btn-runa-primary'
                 }`}
               >
-                {isSubmitting ? 'EXCLUINDO...' : confirmText}
+                {isSubmitting ? 'PROCESSANDO...' : confirmText}
               </button>
             </div>
           </div>
         )}
 
         {step === 'confirmed' && (
-          <div className="space-y-6 py-4 animate-in fade-in duration-300">
-            <div className="w-20 h-20 mx-auto rounded-full border-2 border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center text-emerald-500">
-              <CheckCircle size={40} />
+          <div className="space-y-5 py-4 page-unfold">
+            <div className="w-16 h-16 mx-auto rounded-[14px] border-[1.5px] border-semantic-success bg-semantic-success-bg dark:bg-semantic-success/15 flex items-center justify-center text-semantic-success shadow-ink-sm">
+              <CheckCircle size={30} strokeWidth={1.7} />
             </div>
 
             <div className="space-y-2">
-              <h3 className="serif text-3xl italic font-bold text-black dark:text-white">
+              <h3 className="font-display text-2xl sm:text-3xl font-semibold text-ink-primary dark:text-paper">
                 {confirmTitle}
               </h3>
-              <p className="text-xs text-gray-500 dark:text-white/60 font-light">
-                {confirmMsg}
-              </p>
+              <p className="text-xs text-ink-secondary dark:text-paper/65">{confirmMsg}</p>
             </div>
 
             <button
               type="button"
               onClick={handleClose}
-              className="w-full py-4 bg-black text-white dark:bg-white dark:text-black text-[10px] font-black tracking-[0.4em] uppercase hover:opacity-80 transition-all shadow-md"
+              className="btn-runa-primary w-full py-3.5 text-[11px] font-semibold tracking-[0.15em] uppercase"
             >
               OK
             </button>
@@ -138,30 +135,27 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         )}
 
         {step === 'cancelled' && (
-          <div className="space-y-6 py-4 animate-in fade-in duration-300">
-            <div className="w-20 h-20 mx-auto rounded-full border-2 border-rose-500/40 bg-rose-50 dark:bg-rose-500/10 flex items-center justify-center text-rose-500">
-              <XCircle size={40} />
+          <div className="space-y-5 py-4 page-unfold">
+            <div className="w-16 h-16 mx-auto rounded-[14px] border-[1.5px] border-semantic-danger bg-semantic-danger-bg dark:bg-semantic-danger/15 flex items-center justify-center text-semantic-danger shadow-ink-sm">
+              <XCircle size={30} strokeWidth={1.7} />
             </div>
 
             <div className="space-y-2">
-              <h3 className="serif text-3xl italic font-bold text-black dark:text-white">
+              <h3 className="font-display text-2xl sm:text-3xl font-semibold text-ink-primary dark:text-paper">
                 {cancelTitle}
               </h3>
-              <p className="text-xs text-gray-500 dark:text-white/60 font-light">
-                {cancelMsg}
-              </p>
+              <p className="text-xs text-ink-secondary dark:text-paper/65">{cancelMsg}</p>
             </div>
 
             <button
               type="button"
               onClick={handleClose}
-              className="w-full py-4 bg-gray-100 text-black dark:bg-white/10 dark:text-white border border-gray-200 dark:border-white/10 text-[10px] font-black tracking-[0.4em] uppercase hover:bg-gray-200 dark:hover:bg-white/20 transition-all"
+              className="btn-runa-secondary w-full py-3.5 text-[11px] font-semibold tracking-[0.15em] uppercase"
             >
               OK
             </button>
           </div>
         )}
-
       </div>
     </div>
   );

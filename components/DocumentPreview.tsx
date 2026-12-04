@@ -163,16 +163,16 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
       #editorial-doc {
         --doc-scale: ${globalScale};
       }
-      #editorial-doc .text-xs { font-size: calc(0.75rem * var(--doc-scale)); leading: calc(1rem * var(--doc-scale)); }
-      #editorial-doc .text-sm { font-size: calc(0.875rem * var(--doc-scale)); leading: calc(1.25rem * var(--doc-scale)); }
-      #editorial-doc .text-base, #editorial-doc p { font-size: calc(1rem * var(--doc-scale)); leading: calc(1.5rem * var(--doc-scale)); }
-      #editorial-doc .text-lg { font-size: calc(1.125rem * var(--doc-scale)); leading: calc(1.75rem * var(--doc-scale)); }
-      #editorial-doc .text-xl { font-size: calc(1.25rem * var(--doc-scale)); leading: calc(1.75rem * var(--doc-scale)); }
-      #editorial-doc .text-2xl { font-size: calc(1.5rem * var(--doc-scale)); leading: calc(2rem * var(--doc-scale)); }
-      #editorial-doc .text-3xl { font-size: calc(1.875rem * var(--doc-scale)); leading: calc(2.25rem * var(--doc-scale)); }
-      #editorial-doc .text-4xl { font-size: calc(2.25rem * var(--doc-scale)); leading: calc(2.5rem * var(--doc-scale)); }
-      #editorial-doc .text-5xl { font-size: calc(3rem * var(--doc-scale)); leading: 1; }
-      #editorial-doc .text-7xl { font-size: calc(4.5rem * var(--doc-scale)); leading: 1; }
+      #editorial-doc .text-xs { font-size: calc(0.75rem * var(--doc-scale)); line-height: calc(1rem * var(--doc-scale)); }
+      #editorial-doc .text-sm { font-size: calc(0.875rem * var(--doc-scale)); line-height: calc(1.25rem * var(--doc-scale)); }
+      #editorial-doc .text-base, #editorial-doc p { font-size: calc(1rem * var(--doc-scale)); line-height: calc(1.5rem * var(--doc-scale)); }
+      #editorial-doc .text-lg { font-size: calc(1.125rem * var(--doc-scale)); line-height: calc(1.75rem * var(--doc-scale)); }
+      #editorial-doc .text-xl { font-size: calc(1.25rem * var(--doc-scale)); line-height: calc(1.75rem * var(--doc-scale)); }
+      #editorial-doc .text-2xl { font-size: calc(1.5rem * var(--doc-scale)); line-height: calc(2rem * var(--doc-scale)); }
+      #editorial-doc .text-3xl { font-size: calc(1.875rem * var(--doc-scale)); line-height: calc(2.25rem * var(--doc-scale)); }
+      #editorial-doc .text-4xl { font-size: calc(2.25rem * var(--doc-scale)); line-height: calc(2.5rem * var(--doc-scale)); }
+      #editorial-doc .text-5xl { font-size: calc(3rem * var(--doc-scale)); line-height: 1; }
+      #editorial-doc .text-7xl { font-size: calc(4.5rem * var(--doc-scale)); line-height: 1; }
     `}</style>
     <div 
       id="editorial-doc" 
@@ -256,7 +256,13 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                   {settings.sessionLabelType.toUpperCase()} {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
                 </h3>
                 <div className="flex gap-4 items-center">
-                  <span className="px-5 py-2 text-white text-[10px] font-bold uppercase tracking-[0.3em]" style={{ backgroundColor: settings.colorCardAccent, color: settings.colorCardText }}>
+                  <span
+                    className="px-5 py-2 text-[10px] font-bold uppercase tracking-[0.3em]"
+                    style={{
+                      backgroundColor: settings.colorCardAccent,
+                      color: getSafeColor(settings.colorCardAccent, '#ffffff'),
+                    }}
+                  >
                     {sessionPlan.format}
                   </span>
                 </div>

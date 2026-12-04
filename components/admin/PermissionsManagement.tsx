@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Search, Edit2, Trash2, X, AlertTriangle } from 'lucide-react';
 import { ConfirmDialog } from '../ConfirmDialog';
+import api from '../../services/authService';
 
 interface PermissionItem {
   id: string;
@@ -21,8 +22,6 @@ export const PermissionsManagement: React.FC = () => {
   const [subject, setSubject] = useState('');
   const [selectedActions, setSelectedActions] = useState<string[]>([]);
 
-  const token = localStorage.getItem('auth_token');
-
   const actionOptions = [
     { key: 'read', label: 'Ler' },
     { key: 'create', label: 'Criar' },
@@ -35,13 +34,8 @@ export const PermissionsManagement: React.FC = () => {
 
   const fetchPermissions = async () => {
     try {
-      const res = await fetch('http://localhost:3001/api/admin/permissions', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setPermissions(data);
-      }
+      const res = await api.get('/admin/permissions');
+      setPermissions(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       console.error(err);
     }
@@ -84,35 +78,23 @@ export const PermissionsManagement: React.FC = () => {
     e.preventDefault();
     if (!pageName.trim() || !subject.trim()) return;
 
-    const isEdit = !!permToEdit;
-    const url = isEdit
-      ? `http://localhost:3001/api/admin/permissions/${permToEdit.id}`
-      : 'http://localhost:3001/api/admin/permissions';
-    const method = isEdit ? 'PUT' : 'POST';
+    const payload = {
+      name: pageName.trim(),
+      subject: subject.trim().toLowerCase(),
+      availableActions: selectedActions,
+    };
 
     try {
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          name: pageName.trim(),
-          subject: subject.trim().toLowerCase(),
-          availableActions: selectedActions,
-        }),
-      });
-
-      if (res.ok) {
-        setIsModalOpen(false);
-        fetchPermissions();
+      if (permToEdit) {
+        await api.put(`/admin/permissions/${permToEdit.id}`, payload);
       } else {
-        const err = await res.json();
-        alert(err.error || 'Erro ao salvar permissão.');
+        await api.post('/admin/permissions', payload);
       }
-    } catch (err) {
+      setIsModalOpen(false);
+      fetchPermissions();
+    } catch (err: any) {
       console.error(err);
+      alert(err.response?.data?.error || err.response?.data?.message || 'Erro ao salvar permissão.');
     }
   };
 
@@ -123,13 +105,8 @@ export const PermissionsManagement: React.FC = () => {
   const confirmDeletePermission = async () => {
     if (!permToDelete) return;
     try {
-      const res = await fetch(`http://localhost:3001/api/admin/permissions/${permToDelete.id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        fetchPermissions();
-      }
+      await api.delete(`/admin/permissions/${permToDelete.id}`);
+      fetchPermissions();
     } catch (err) {
       console.error(err);
     }

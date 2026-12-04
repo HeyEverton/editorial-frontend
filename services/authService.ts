@@ -2,7 +2,9 @@ import axios from 'axios';
 
 // Usar variável de ambiente em produção, localhost em desenvolvimento
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
-console.log('API_URL carregada:', API_URL);
+if (import.meta.env.DEV) {
+    console.log('API_URL carregada:', API_URL);
+}
 
 
 // Configurar axios
@@ -46,7 +48,7 @@ export function isAuthenticated(): boolean {
 
 // Interface de usuário
 export interface User {
-    id: string | number;
+    id: string;
     email: string;
     nome?: string;
     phone?: string;
@@ -55,10 +57,14 @@ export interface User {
     role?: string;
     roleId?: string;
     isSystemAdmin?: boolean;
+    subscriptionStatus?: string;
+    subscriptionDueDate?: string | null;
+    asaasSubscriptionId?: string | null;
     plan?: {
         id: string;
         name: string;
         slug: string;
+        isActive?: boolean;
         maxGenerationsPerMonth?: number;
         maxProjects?: number;
         hasA3Export?: boolean;
@@ -152,12 +158,24 @@ export async function updateUserProfile(data: {
     }
 }
 
-// Redefinir senha de acesso
-export async function resetPassword(email: string, novaSenha: string): Promise<{ message: string; token?: string }> {
+// Solicitar recuperação de senha
+export async function forgotPassword(email: string): Promise<{ message: string; resetToken?: string }> {
+    try {
+        const response = await api.post<{ message: string; resetToken?: string }>('/auth/forgot-password', {
+            email,
+        });
+        return response.data;
+    } catch (error: any) {
+        throw error.response?.data || { message: 'Erro ao solicitar recuperação de senha.' };
+    }
+}
+
+// Redefinir senha de acesso (via sessão autenticada Bearer ou via token de recuperação)
+export async function resetPassword(novaSenha: string, token?: string): Promise<{ message: string; token?: string }> {
     try {
         const response = await api.post<{ message: string; token?: string }>('/auth/reset-password', {
-            email,
-            novaSenha
+            novaSenha,
+            ...(token ? { token } : {}),
         });
         if (response.data.token) {
             setToken(response.data.token);
