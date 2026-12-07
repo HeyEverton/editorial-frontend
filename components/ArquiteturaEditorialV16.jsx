@@ -9,6 +9,7 @@ import {
 import { RunaLogo } from "./RunaLogo";
 import { PaperTexture, SketchDotGrid } from "./AtelierTextures";
 import { PLANS as plans } from "../plans";
+import { trackViewContent } from "../utils/analytics";
 
 const FONT = {
   display: "'Fraunces', Georgia, serif",
@@ -415,7 +416,10 @@ const Hero = () => {
       <div style={{ ...a(0.52), display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap", justifyContent: "center", marginBottom: 20, position: "relative", zIndex: 2 }}>
         <CTABtn large>Testar grátis</CTABtn>
         <button
-          onClick={() => setVideoOpen(true)}
+          onClick={() => {
+            trackViewContent("Video Como Funciona");
+            setVideoOpen(true);
+          }}
           onMouseEnter={() => setSecHover(true)}
           onMouseLeave={() => setSecHover(false)}
           style={{

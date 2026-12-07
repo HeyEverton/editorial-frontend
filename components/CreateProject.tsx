@@ -29,6 +29,7 @@ import {
   exportEditorialToCsv,
 } from '../utils/brazilianSeasonality';
 import { exportEditorialToPdf } from '../utils/pdfExport';
+import { trackStartTrial } from '../utils/analytics';
 import {
   buildWhatsAppUrl,
   buildApprovalWhatsAppMessage,
@@ -925,6 +926,7 @@ const CreateProject: React.FC = () => {
         seasonalDates: selectedSeasonalLabels,
       });
       setDoc(structuredDoc);
+      trackStartTrial(mode);
       await saveToBackend(structuredDoc, layoutSettings, currentProjectId);
       setStep('studio');
     } catch (err: any) {

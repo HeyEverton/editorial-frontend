@@ -29,6 +29,7 @@ import { PaperTexture, SketchDotGrid } from "./AtelierTextures";
 import { getCurrentUser, User, setToken, resetPassword } from "../services/authService";
 import { subscribePlan, getPaymentStatus } from "../services/paymentService";
 import { validateCPF, validateEmail, formatCPF, formatPhone, formatCEP, validateCEP } from "../utils/validators";
+import { trackInitiateCheckout, trackPurchase, parseBrazilianPrice } from "../utils/analytics";
 
 type Step = 1 | 2 | 3;
 
@@ -125,6 +126,14 @@ const Checkout: React.FC = () => {
       return;
     }
 
+    const planValue = parseBrazilianPrice(cycle === "anual" ? plan.priceAnual : plan.priceMensal);
+    trackInitiateCheckout({
+      planId: plan.id,
+      planName: plan.name,
+      cycle,
+      value: planValue,
+    });
+
     getCurrentUser().then((user: User | null) => {
       if (user) {
         setFormData((prev) => ({
@@ -136,7 +145,20 @@ const Checkout: React.FC = () => {
         }));
       }
     });
-  }, [plan, navigate]);
+  }, [plan, cycle, navigate]);
+
+  // Disparar conversão de compra (Meta Pixel + GA4 + Google Ads) quando pagamento for confirmado
+  useEffect(() => {
+    if (step !== 3 || !plan) return;
+    const planValue = parseBrazilianPrice(cycle === "anual" ? plan.priceAnual : plan.priceMensal);
+    trackPurchase({
+      transactionId: paymentData?.paymentId || paymentData?.subscriptionId,
+      planId: plan.id,
+      planName: plan.name,
+      cycle,
+      value: planValue,
+    });
+  }, [step, plan, cycle, paymentData?.paymentId, paymentData?.subscriptionId]);
 
   // Polling automático para confirmação de pagamento (Pix ou Cartão pendente)
   useEffect(() => {

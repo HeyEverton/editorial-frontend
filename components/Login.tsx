@@ -1,6 +1,7 @@
 import React, { useState, useEffect, FormEvent } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { login, register, forgotPassword, resetPassword } from '../services/authService';
+import { trackCompleteRegistration } from '../utils/analytics';
 import RunaLogo from './RunaLogo';
 import { PaperTexture, SketchDotGrid } from './AtelierTextures';
 import styles from './Login.module.css';
@@ -88,6 +89,7 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
             setLoading(true);
             try {
                 const response = await register(email.trim(), senha, nome.trim());
+                trackCompleteRegistration('email');
                 const displayName = response?.user?.nome || response?.user?.email || nome.trim();
                 setSuccess(`Conta criada com sucesso! Bem-vindo, ${displayName}.`);
 

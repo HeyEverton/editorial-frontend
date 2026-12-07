@@ -21,8 +21,20 @@ import ArquiteturaEditorialV16 from './components/ArquiteturaEditorialV16';
 import Checkout from './components/Checkout';
 import LegalPage from './components/LegalPage';
 import { logout, isAuthenticated, verifyToken, User } from './services/authService';
+import { initAnalytics, trackPageView } from './utils/analytics';
 
 import { ThemeMode } from './components/ThemeToggle';
+
+const RouteAnalyticsEffect: React.FC = () => {
+  const location = useLocation();
+  useEffect(() => {
+    initAnalytics();
+  }, []);
+  useEffect(() => {
+    trackPageView(`${location.pathname}${location.search}`);
+  }, [location.pathname, location.search]);
+  return null;
+};
 
 const isAdminUser = (user: User | null): boolean => {
   if (!user) return false;
@@ -210,6 +222,7 @@ const App: React.FC = () => {
 
   return (
     <BrowserRouter>
+      <RouteAnalyticsEffect />
       <AuthSyncEffect authenticated={authenticated} setAuthenticated={setAuthenticated} />
       <Routes>
         <Route path="/" element={<ArquiteturaEditorialV16 />} />
