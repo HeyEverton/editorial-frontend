@@ -42,6 +42,20 @@ const SFX = {
   impact: (g) => (t0) => { add(t0, 1.4, (t) => Math.sin(TAU * (38 * t + 6 * (1 - Math.exp(-20 * t)))) * Math.exp(-3.2 * t), 0.9 * g); const f = svf(); add(t0, 0.5, (t) => f(noise(), 900 * Math.exp(-4 * t) + 120).lp * Math.exp(-7 * t), 0.5 * g, 0, 0.4); },
   drop: (g) => (t0) => { SFX.impact(1.2 * g)(t0); const f = svf(); add(t0, 1.6, (t) => f(noise(), 6000, 0.6).hp * Math.exp(-2.5 * t), 0.12 * g, 0, 0.6); },
   click: (g) => (t0) => { add(t0, 0.05, (t) => (Math.sin(TAU * 1900 * t) * Math.exp(-120 * t) + noise() * Math.exp(-900 * t) * 0.6), 0.45 * g, 0.1, 0.1); },
+  press: (g) => (t0) => { add(t0, 0.045, (t) => (Math.sin(TAU * (240 * t - 65 * t * t)) * Math.exp(-95 * t) + noise() * Math.exp(-600 * t) * 0.25), 0.42 * g, -0.08, 0.05); },
+  confirm: (g) => (t0) => { add(t0, 0.75, bell(76), 0.15 * g, -0.2, 0.45); add(t0 + 0.065, 0.9, bell(83), 0.14 * g, 0.2, 0.5); },
+  whip: (g) => (t0) => {
+    const f = svf(), len = 0.24, s0 = Math.floor((t0 - len * 0.5) * SR), n = Math.floor(len * SR);
+    for (let i = 0; i < n; i++) {
+      const j = s0 + i; if (j < 0 || j >= N) continue;
+      const t = i / SR, p = t / len;
+      const v = f(noise(), 450 + 6200 * Math.sin(Math.PI * p), 0.32).bp * Math.pow(Math.sin(Math.PI * p), 1.8) * 0.65 * g;
+      const pan = -0.6 + 1.2 * p;
+      L[j] += v * Math.cos((pan + 1) * Math.PI / 4);
+      R[j] += v * Math.sin((pan + 1) * Math.PI / 4);
+      send[j] += v * 0.25;
+    }
+  },
   tick: (g) => (t0) => { add(t0, 0.02, (t) => Math.sin(TAU * 4200 * t) * Math.exp(-300 * t), 0.18 * g, -0.2); },
   pop: (g) => (t0) => { add(t0, 0.12, (t) => Math.sin(TAU * (380 * t + 520 / 40 * (1 - Math.exp(-40 * t)))) * Math.exp(-30 * t), 0.5 * g, (rnd() - 0.5) * 0.6, 0.25); },
   whoosh: (g, len = 0.55) => (t0) => { const f = svf(); add(t0 - len * 0.6, len, (t) => { const p = t / len; return f(noise(), 300 + 5000 * Math.sin(Math.PI * p), 0.35).bp * Math.sin(Math.PI * p) ** 2; }, 0.55 * g, 0, 0.3); },
@@ -92,6 +106,22 @@ for (let b = 0; b < nBeats; b++) {
 // acorde final que fica soando
 add(endT - BAR, BAR + 0.6, keys(45, 0.9), 0.14, 0, 0.6);
 PROG[0].forEach((m, k) => add(endT - BAR + k * 0.02, BAR + 0.6, keys(m + 12, 1.2), 0.08, (k - 1) * 0.4, 0.6));
+
+// ── Ducking sutil da trilha nos picos de impacto/whip para o som respirar ──
+const duckEnv = new Float32Array(N).fill(1);
+for (const c of meta.cues) {
+  if (c.type !== 'impact' && c.type !== 'drop' && c.type !== 'whip') continue;
+  const depth = c.type === 'whip' ? 0.35 : 0.45;
+  const atk = 0.03, rel = c.type === 'whip' ? 0.22 : 0.38;
+  const s0 = Math.max(0, Math.floor((c.t - atk) * SR));
+  const sMid = Math.floor(c.t * SR);
+  const s1 = Math.min(N, Math.floor((c.t + rel) * SR));
+  for (let i = s0; i < s1; i++) {
+    const d = i < sMid ? (i - s0) / Math.max(1, sMid - s0) : 1 - (i - sMid) / Math.max(1, s1 - sMid);
+    duckEnv[i] = Math.min(duckEnv[i], 1 - depth * Math.max(0, d));
+  }
+}
+for (let n = 0; n < N; n++) { L[n] *= duckEnv[n]; R[n] *= duckEnv[n]; send[n] *= duckEnv[n]; }
 
 // ── SFX nos cues da animação ──
 for (const c of meta.cues) { const f = SFX[c.type]; if (f) f(c.gain ?? 1)(c.t); else console.warn('sfx desconhecido', c.type); }
