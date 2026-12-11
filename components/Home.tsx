@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getDashboardStats, getProjects, Project, DashboardStats } from '../services/projectService';
+import { getClients, ClientBrandKit } from '../services/clientService';
 import { getCurrentUser, User } from '../services/authService';
 import { RotateCw, Briefcase } from 'lucide-react';
+import { RunaAvatarGroup, RunaButton, RunaCountingNumber } from './ui';
 
 const CURATOR_NOTES_PACKS = [
   {
@@ -63,6 +65,7 @@ const Home: React.FC = () => {
     const navigate = useNavigate();
     const [stats, setStats] = useState<DashboardStats | null>(null);
     const [recentProjects, setRecentProjects] = useState<Project[]>([]);
+    const [clients, setClients] = useState<ClientBrandKit[]>([]);
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
 
@@ -84,14 +87,16 @@ const Home: React.FC = () => {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const [statsData, projectsData, userData] = await Promise.all([
+                const [statsData, projectsData, userData, clientsRes] = await Promise.all([
                     getDashboardStats(),
                     getProjects(),
-                    getCurrentUser()
+                    getCurrentUser(),
+                    getClients().catch(() => ({ clients: [] as ClientBrandKit[] })),
                 ]);
                 setStats(statsData);
                 setRecentProjects(projectsData.slice(0, 2));
                 setUser(userData);
+                setClients(clientsRes?.clients || []);
             } catch (error) {
                 console.error("Erro ao carregar dados do dashboard:", error);
             } finally {
@@ -146,11 +151,13 @@ const Home: React.FC = () => {
                     {[
                       {
                         label: "TOTAL DE PROJETOS",
-                        value: loading ? "..." : stats?.totalProjects.toString() || "0",
+                        numericValue: loading ? null : (stats?.totalProjects ?? 0),
+                        value: loading ? "..." : String(stats?.totalProjects ?? 0),
                         suffix: "Projetos ativos no diretório",
                       },
                       {
                         label: "ÚLTIMO PROJETO ALTERADO",
+                        numericValue: null as number | null,
                         value: loading ? "..." : stats?.lastUpdatedProject?.name || "Nenhum projeto",
                         suffix: stats?.lastUpdatedProject ? getTimeAgo(stats.lastUpdatedProject.updatedAt) : "Comece a criar agora",
                         isSmall: true,
@@ -158,6 +165,7 @@ const Home: React.FC = () => {
                       },
                       {
                         label: "TOTAL DE TOKENS",
+                        numericValue: loading ? null : (user?.tokens ?? 0),
                         value: loading ? "..." : `${user?.tokens || 0}`,
                         suffix: "Créditos editoriais disponíveis",
                       },
@@ -174,7 +182,11 @@ const Home: React.FC = () => {
                                 {stat.label}
                             </p>
                             <h2 className={`font-display italic font-bold tracking-tight text-ink-primary dark:text-paper leading-snug ${stat.isSmall ? 'text-xl line-clamp-2 break-words' : 'text-4xl sm:text-5xl'}`}>
-                                {stat.value}
+                                {stat.numericValue !== null ? (
+                                    <RunaCountingNumber number={stat.numericValue} />
+                                ) : (
+                                    stat.value
+                                )}
                             </h2>
                             <p className="font-sans text-[11px] font-medium text-ink-secondary dark:text-paper/55 tracking-wide">
                                 {stat.suffix}
@@ -248,13 +260,29 @@ const Home: React.FC = () => {
                                 Manuscritos Recentes
                             </h3>
                             <div className="flex flex-wrap items-center gap-3">
-                                <button
+                                {clients.length > 0 && (
+                                    <RunaAvatarGroup
+                                        size="sm"
+                                        maxVisible={4}
+                                        items={clients.map((c) => ({
+                                            id: c.id,
+                                            name: c.name,
+                                            subtitle: c.niche || 'Cofre de Clientes',
+                                            imageUrl: c.watermarkImage || null,
+                                            color: c.colorTitle || c.colorBackground || '#1A1817',
+                                            onClick: () => navigate(`/elite/criar?clientId=${c.id}`),
+                                        }))}
+                                    />
+                                )}
+                                <RunaButton
+                                    variant="secondary"
+                                    size="sm"
                                     onClick={() => navigate('/elite/clientes')}
-                                    className="btn-runa-secondary px-3.5 py-2 font-mono text-[10px] font-semibold tracking-[0.16em] uppercase inline-flex items-center gap-1.5 cursor-pointer"
+                                    className="font-mono text-[10px] tracking-[0.16em] uppercase"
                                 >
                                     <Briefcase size={12} />
                                     <span>COFRE DE CLIENTES &amp; BRIEFINGS</span>
-                                </button>
+                                </RunaButton>
                                 <button
                                     onClick={() => navigate('/elite/criar')}
                                     className="font-mono text-[10px] font-semibold tracking-[0.2em] uppercase text-ink-secondary dark:text-paper/60 hover:text-ink-primary dark:hover:text-paper transition-colors cursor-pointer"

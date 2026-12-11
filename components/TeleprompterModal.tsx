@@ -12,6 +12,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { EditorialDocument } from '../types';
+import { RunaButton, RunaIconButton, RunaSlider, RunaSlidingNumber } from './ui';
 
 interface TeleprompterModalProps {
   isOpen: boolean;
@@ -128,89 +129,96 @@ const TeleprompterModal: React.FC<TeleprompterModalProps> = ({ isOpen, onClose, 
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <RunaButton
+            variant="primary"
+            size="sm"
             onClick={() => setIsPlaying((p) => !p)}
-            className="px-4 py-2 rounded-[10px] bg-[#F5F0E6] text-[#1A1817] font-sans text-xs font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+            className="!bg-[#F5F0E6] !text-[#1A1817] !border-[#F5F0E6] uppercase tracking-[0.12em] text-xs"
           >
             {isPlaying ? <Pause size={14} /> : <Play size={14} />}
             <span>{isPlaying ? 'Pausar' : 'Rolar'}</span>
-          </button>
+          </RunaButton>
 
-          <button
-            type="button"
+          <RunaIconButton
+            variant="dark-surface"
+            size="md"
             onClick={handleResetScroll}
-            className="p-2 rounded-[10px] border border-[#332E2B] text-[#F5F0E6]/80 hover:text-[#F5F0E6] hover:bg-[#2A2623] cursor-pointer"
             title="Voltar ao início"
+            aria-label="Voltar ao início"
           >
             <RotateCcw size={15} />
-          </button>
+          </RunaIconButton>
 
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] border border-[#332E2B] bg-[#161413] text-xs font-mono">
+          <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-[10px] border border-[#332E2B] bg-[#161413] text-xs font-mono">
             <span className="text-[#F5F0E6]/55 text-[10px]">VEL</span>
-            <input
-              type="range"
+            <RunaSlider
               min={1}
               max={6}
               step={0.5}
               value={speed}
-              onChange={(e) => setSpeed(parseFloat(e.target.value))}
-              className="w-20 accent-[#F5F0E6] cursor-pointer"
+              onValueChange={setSpeed}
+              darkSurface
+              aria-label="Velocidade do teleprompter"
+              className="w-24"
             />
+            <span className="text-[10px] text-[#F5F0E6]/80 min-w-[26px] text-right">
+              {speed.toFixed(1)}x
+            </span>
           </div>
 
           <div className="flex items-center gap-1 px-2 py-1 rounded-[10px] border border-[#332E2B] bg-[#161413]">
-            <button
-              type="button"
+            <RunaIconButton
+              variant="dark-surface"
+              size="xs"
               onClick={() => setFontSize((f) => Math.max(16, f - 4))}
-              className="p-1.5 rounded text-[#F5F0E6]/80 hover:text-[#F5F0E6] hover:bg-[#2A2623] cursor-pointer"
               title="Diminuir fonte"
+              aria-label="Diminuir fonte"
             >
               <Minus size={13} />
-            </button>
-            <span className="font-mono text-[11px] px-1.5 min-w-[44px] text-center">
-              {fontSize}px
+            </RunaIconButton>
+            <span className="font-mono text-[11px] px-1.5 min-w-[46px] inline-flex items-center justify-center">
+              <RunaSlidingNumber number={fontSize} />px
             </span>
-            <button
-              type="button"
+            <RunaIconButton
+              variant="dark-surface"
+              size="xs"
               onClick={() => setFontSize((f) => Math.min(64, f + 4))}
-              className="p-1.5 rounded text-[#F5F0E6]/80 hover:text-[#F5F0E6] hover:bg-[#2A2623] cursor-pointer"
               title="Aumentar fonte"
+              aria-label="Aumentar fonte"
             >
               <Plus size={13} />
-            </button>
+            </RunaIconButton>
           </div>
 
-          <button
-            type="button"
+          <RunaIconButton
+            variant={mirrored ? 'active' : 'dark-surface'}
+            size="md"
             onClick={() => setMirrored((m) => !m)}
-            className={`p-2 rounded-[10px] border transition-colors cursor-pointer ${
-              mirrored
-                ? 'bg-[#F5F0E6] text-[#1A1817] border-[#F5F0E6]'
-                : 'border-[#332E2B] text-[#F5F0E6]/80 hover:text-[#F5F0E6] hover:bg-[#2A2623]'
-            }`}
             title="Espelhar texto (para teleprompter de vidro)"
+            aria-label="Espelhar texto"
           >
             <FlipHorizontal2 size={15} />
-          </button>
+          </RunaIconButton>
 
-          <button
-            type="button"
+          <RunaButton
+            variant="dark-surface"
+            size="sm"
             onClick={handlePrintSheet}
-            className="px-3.5 py-2 rounded-[10px] border border-[#F5F0E6]/40 text-[#F5F0E6] text-[11px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1.5 hover:bg-[#2A2623] cursor-pointer"
+            className="uppercase tracking-[0.12em] text-[11px] border-[#F5F0E6]/40"
           >
             <Printer size={13} />
             <span>Baixar Folha PDF</span>
-          </button>
+          </RunaButton>
 
-          <button
-            type="button"
+          <RunaIconButton
+            variant="dark-surface"
+            size="md"
             onClick={onClose}
-            className="p-2 rounded-[10px] border border-[#332E2B] text-[#F5F0E6]/80 hover:text-[#F5F0E6] hover:bg-[#2A2623] cursor-pointer"
             title="Fechar Teleprompter (ESC)"
+            aria-label="Fechar Teleprompter"
           >
             <X size={16} />
-          </button>
+          </RunaIconButton>
         </div>
       </div>
 

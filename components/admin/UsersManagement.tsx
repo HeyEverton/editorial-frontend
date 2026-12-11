@@ -3,6 +3,7 @@ import { Search, Eye } from 'lucide-react';
 import { UserModal } from './UserModal';
 import api from '../../services/authService';
 import IdeaSparkLoader from '../IdeaSparkLoader';
+import { RunaButton, RunaCountingNumber, RunaPagination } from '../ui';
 
 interface UserListItem {
   id: string;
@@ -26,6 +27,8 @@ export const UsersManagement: React.FC = () => {
   const [roles, setRoles] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
   const [isLoading, setIsLoading] = useState(true);
 
   // Modal State
@@ -72,6 +75,10 @@ export const UsersManagement: React.FC = () => {
     );
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedUsers = filteredUsers.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
   return (
     <div className="min-h-full bg-paper dark:bg-charcoal-bg text-ink-primary dark:text-paper transition-colors duration-300 font-sans">
       <div className="p-6 sm:p-12 space-y-12 max-w-7xl mx-auto overflow-hidden page-unfold">
@@ -102,14 +109,17 @@ export const UsersManagement: React.FC = () => {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Pesquisar por nome, e-mail, telefone, CPF, cargo ou plano..."
                 className="ui-input w-full pl-4 pr-11 py-2.5 text-xs placeholder:text-ink-muted dark:placeholder:text-paper/40"
               />
               <Search size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-muted dark:text-paper/45 pointer-events-none" />
             </div>
             <div className="font-mono text-[10px] font-semibold text-ink-muted dark:text-paper/50 tracking-[0.18em] uppercase">
-              TOTAL DE {filteredUsers.length} USUÁRIOS ENCONTRADOS
+              TOTAL DE <RunaCountingNumber number={filteredUsers.length} /> USUÁRIOS ENCONTRADOS
             </div>
           </div>
 
@@ -143,7 +153,7 @@ export const UsersManagement: React.FC = () => {
                     </td>
                   </tr>
                 ) : (
-                  filteredUsers.map((user) => (
+                  paginatedUsers.map((user) => (
                     <tr
                       key={user.id}
                       className="hover:bg-paper-subtle/45 dark:hover:bg-charcoal-hover/45 transition-colors"
@@ -190,18 +200,27 @@ export const UsersManagement: React.FC = () => {
                         {user.tokens}
                       </td>
                       <td className="py-4 px-4 text-right">
-                        <button
+                        <RunaButton
+                          variant="secondary"
+                          size="xs"
                           onClick={() => handleOpenUserModal(user.id)}
-                          className="btn-runa-secondary px-4 py-2 text-[10px] font-semibold tracking-[0.12em] uppercase flex items-center gap-1.5 ml-auto"
+                          className="uppercase tracking-[0.12em] ml-auto"
                         >
                           <Eye size={13} /> FICHA / EDITAR
-                        </button>
+                        </RunaButton>
                       </td>
                     </tr>
                   ))
                 )}
               </tbody>
             </table>
+            <RunaPagination
+              page={safePage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+              totalItems={filteredUsers.length}
+              itemLabel="usuários"
+            />
           </div>
         </div>
 

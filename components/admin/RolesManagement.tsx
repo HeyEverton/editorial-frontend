@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, Copy, Edit2 } from 'lucide-react';
 import { RoleModal } from './RoleModal';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { RunaIconButton, RunaSelect } from '../ui';
 import api from '../../services/authService';
 import IdeaSparkLoader from '../IdeaSparkLoader';
 
@@ -278,20 +279,16 @@ export const RolesManagement: React.FC = () => {
                       </td>
                       <td className="py-4 px-4">
                         {editingUser?.id === user.id ? (
-                          <select
+                          <RunaSelect
                             value={selectedUserRoleId}
-                            onChange={(e) => {
-                              setSelectedUserRoleId(e.target.value);
-                              handleSaveUserRole(user.id, e.target.value);
+                            onValueChange={(val) => {
+                              setSelectedUserRoleId(val);
+                              handleSaveUserRole(user.id, val);
                             }}
-                            className="ui-select px-3 py-1.5 text-xs font-mono uppercase"
-                          >
-                            {roles.map((r) => (
-                              <option key={r.id} value={r.id}>
-                                {r.name}
-                              </option>
-                            ))}
-                          </select>
+                            size="xs"
+                            className="w-44 font-mono uppercase text-xs"
+                            options={roles.map((r) => ({ value: r.id, label: r.name }))}
+                          />
                         ) : (
                           <span className="px-3 py-1 rounded-full bg-paper dark:bg-charcoal-bg border border-border-subtle dark:border-charcoal-border font-mono text-[10px] font-semibold text-ink-primary dark:text-paper tracking-[0.12em] uppercase">
                             {user.role}
@@ -299,16 +296,18 @@ export const RolesManagement: React.FC = () => {
                         )}
                       </td>
                       <td className="py-4 px-4 text-right">
-                        <button
+                        <RunaIconButton
+                          variant="subtle"
+                          size="sm"
                           onClick={() => {
                             setEditingUser(user);
                             setSelectedUserRoleId(user.roleId || '');
                           }}
-                          className="p-2 rounded-[8px] text-ink-muted hover:text-ink-primary dark:text-paper/50 dark:hover:text-paper hover:bg-paper-subtle dark:hover:bg-charcoal-hover transition-colors"
                           title="Alterar Cargo"
+                          aria-label="Alterar Cargo"
                         >
                           <Edit2 size={15} />
-                        </button>
+                        </RunaIconButton>
                       </td>
                     </tr>
                   ))}

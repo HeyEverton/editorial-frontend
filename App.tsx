@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { AnimateUIProvider } from '@animate-ui/react/provider';
+import { ReducedMotionConfig } from '@animate-ui/react/utils/motion';
 import Login from './components/Login';
 import MainLayout from './components/MainLayout';
 import Home from './components/Home';
@@ -221,7 +223,9 @@ const App: React.FC = () => {
   };
 
   return (
-    <BrowserRouter>
+    <AnimateUIProvider tempo={0.95}>
+      <ReducedMotionConfig>
+        <BrowserRouter>
       <RouteAnalyticsEffect />
       <AuthSyncEffect authenticated={authenticated} setAuthenticated={setAuthenticated} />
       <Routes>
@@ -280,6 +284,8 @@ const App: React.FC = () => {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
+      </ReducedMotionConfig>
+    </AnimateUIProvider>
   );
 };
 

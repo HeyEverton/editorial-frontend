@@ -1,7 +1,9 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { EditorialDocument, LayoutSettings } from '../types';
 import { RunaLogo } from './RunaLogo';
+import { RunaCarouselPreview } from './ui/RunaCarouselPreview';
+import { LayoutList, GalleryHorizontalEnd } from 'lucide-react';
 
 interface DocumentPreviewProps {
   doc: EditorialDocument;
@@ -10,6 +12,8 @@ interface DocumentPreviewProps {
 }
 
 const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSettings, exportMode = null }) => {
+  // Interactive Carousel mode per session index (ignored automatically when exportMode is active for PDF)
+  const [carouselViewMode, setCarouselViewMode] = useState<Record<number, 'carousel' | 'list'>>({});
   // Check background lightness for border contrast
   const isDarkColor = (color: string) => {
     if (!color) return false;
@@ -354,31 +358,96 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                       </div>
                     </div>
                   ) : sessionPlan.carouselSlides && sessionPlan.carouselSlides.length > 0 ? (
-                    <div className="space-y-10">
-                      <div className="flex items-center gap-4 mb-6">
-                        <p className={`text-[10px] font-bold uppercase tracking-[0.4em] opacity-50`}>TELA DO CARROSSEL</p>
-                        <div className={`h-px flex-1 ${isBgDark ? 'bg-white/10' : 'bg-gray-100'}`}></div>
-                      </div>
-                      {sessionPlan.carouselSlides.map((slide) => (
-                        <div key={slide.slideNumber} className={`border shadow-sm hover:shadow-2xl transition-all page-break-avoid overflow-hidden`} style={{ backgroundColor: settings.colorCard, borderColor: docBorderColor, color: settings.colorCardText }}>
-                          <div className="flex justify-between items-center p-5 opacity-90 border-b" style={{ backgroundColor: settings.colorBackground, color: settings.colorTitle }}>
-                            <span className="text-[10px] font-bold">TELA {slide.slideNumber < 10 ? `0${slide.slideNumber}` : slide.slideNumber}</span>
+                    <div className="space-y-8 min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 min-w-0">
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                          <p className={`text-[10px] font-bold uppercase tracking-[0.28em] opacity-60 truncate`}>
+                            TELA DO CARROSSEL ({sessionPlan.carouselSlides.length})
+                          </p>
+                          <div className={`h-px flex-1 min-w-[20px] ${isBgDark ? 'bg-white/10' : 'bg-black/10'}`}></div>
+                        </div>
+
+                        {!exportMode && (
+                          <div
+                            className="inline-flex items-center p-0.5 rounded-[10px] border text-[10px] font-mono uppercase tracking-[0.14em]"
+                            style={{ borderColor: docBorderColor, backgroundColor: settings.colorCard }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCarouselViewMode((prev) => ({ ...prev, [idx]: 'carousel' }))
+                              }
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] font-semibold cursor-pointer transition-colors"
+                              style={
+                                (carouselViewMode[idx] ?? 'carousel') === 'carousel'
+                                  ? {
+                                      backgroundColor: settings.colorTitle,
+                                      color: settings.colorBackground,
+                                    }
+                                  : { color: settings.colorCardText, opacity: 0.7 }
+                              }
+                            >
+                              <GalleryHorizontalEnd size={12} />
+                              <span>Carrossel</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCarouselViewMode((prev) => ({ ...prev, [idx]: 'list' }))
+                              }
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] font-semibold cursor-pointer transition-colors"
+                              style={
+                                (carouselViewMode[idx] ?? 'carousel') === 'list'
+                                  ? {
+                                      backgroundColor: settings.colorTitle,
+                                      color: settings.colorBackground,
+                                    }
+                                  : { color: settings.colorCardText, opacity: 0.7 }
+                              }
+                            >
+                              <LayoutList size={12} />
+                              <span>Lista</span>
+                            </button>
                           </div>
-                          <div className="p-8 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-10 items-stretch">
-                            <div className="space-y-4 flex flex-col justify-center">
-                              <p className={`text-[10px] uppercase font-bold opacity-50`}>DESIGNER BRIEF</p>
-                              <p className="text-[13px] font-bold leading-relaxed break-words">{slide.visualDescription}</p>
-                            </div>
-                            <div className="flex flex-col">
-                              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-white shadow-2xl min-h-[200px] overflow-hidden break-words max-w-full" style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
-                                  <p className={`${currentStyle.heading} text-lg md:text-xl lg:text-2xl italic leading-snug z-10 drop-shadow-xl break-words max-w-full uppercase`}>
-                                       {slide.textOnCard}
-                                  </p>
+                        )}
+                      </div>
+
+                      {!exportMode && (carouselViewMode[idx] ?? 'carousel') === 'carousel' ? (
+                        <RunaCarouselPreview
+                          slides={sessionPlan.carouselSlides}
+                          cardBg={settings.colorCard}
+                          cardText={settings.colorCardText}
+                          slideBg={settings.colorTitle}
+                          slideText={settings.colorBackground}
+                          borderColor={docBorderColor}
+                          headingClass={currentStyle.heading}
+                          accentColor={settings.colorCardAccent}
+                          brandLabel={`${settings.sessionLabelType.toUpperCase()} ${idx + 1 < 10 ? `0${idx + 1}` : idx + 1} · PRÉVIA INTERATIVA`}
+                        />
+                      ) : (
+                        <div className="space-y-10">
+                          {sessionPlan.carouselSlides.map((slide) => (
+                            <div key={slide.slideNumber} className={`border shadow-sm hover:shadow-2xl transition-shadow page-break-avoid overflow-hidden`} style={{ backgroundColor: settings.colorCard, borderColor: docBorderColor, color: settings.colorCardText }}>
+                              <div className="flex justify-between items-center p-5 opacity-90 border-b" style={{ backgroundColor: settings.colorBackground, color: settings.colorTitle }}>
+                                <span className="text-[10px] font-bold">TELA {slide.slideNumber < 10 ? `0${slide.slideNumber}` : slide.slideNumber}</span>
+                              </div>
+                              <div className="p-8 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-10 items-stretch">
+                                <div className="space-y-4 flex flex-col justify-center">
+                                  <p className={`text-[10px] uppercase font-bold opacity-50`}>DESIGNER BRIEF</p>
+                                  <p className="text-[13px] font-bold leading-relaxed break-words">{slide.visualDescription}</p>
+                                </div>
+                                <div className="flex flex-col">
+                                  <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-white shadow-2xl min-h-[200px] overflow-hidden break-words max-w-full" style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
+                                      <p className={`${currentStyle.heading} text-lg md:text-xl lg:text-2xl italic leading-snug z-10 drop-shadow-xl break-words max-w-full uppercase`}>
+                                           {slide.textOnCard}
+                                      </p>
+                                  </div>
+                                </div>
                               </div>
                             </div>
-                          </div>
+                          ))}
                         </div>
-                      ))}
+                      )}
                     </div>
                   ) : sessionPlan.staticPostInfo ? (
                     <div className={`border shadow-2xl page-break-avoid overflow-hidden border-t-8`} style={{ backgroundColor: settings.colorCard, borderColor: settings.colorTitle, color: settings.colorCardText }}>

@@ -19,6 +19,7 @@ import {
 import { SessionFeedback, SessionFeedbackStatus } from '../services/projectService';
 import RunaLogo from './RunaLogo';
 import { IdeaSparkLoader } from './IdeaSparkLoader';
+import { RunaToast } from './ui';
 
 const STATUS_META: Record<
   string,
@@ -159,11 +160,11 @@ const ClientApprovalPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-paper text-ink-primary pb-24">
-      {toast && (
-        <div className="fixed bottom-6 right-6 z-50 px-5 py-3 rounded-[10px] border-[1.5px] border-ink-primary bg-ink-primary text-paper text-xs font-semibold shadow-ink-md">
-          {toast}
-        </div>
-      )}
+      <RunaToast
+        toast={toast ? { id: toast, message: toast, tone: 'success' } : null}
+        onClose={() => setToast(null)}
+        position="bottom-right"
+      />
 
       {/* Top Sticky Bar */}
       <header className="sticky top-0 z-30 bg-paper/95 backdrop-blur-md border-b-[1.5px] border-border-subtle">

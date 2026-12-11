@@ -1,6 +1,13 @@
 import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { CheckCircle, XCircle, X, AlertTriangle } from 'lucide-react';
+import {
+  RunaAlertDialog,
+  RunaAlertDialogTitle,
+  RunaAlertDialogDescription,
+  RunaButton,
+  RunaIconButton,
+  RunaAutoHeight,
+} from './ui';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -34,8 +41,6 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   const [step, setStep] = useState<'prompt' | 'confirmed' | 'cancelled'>('prompt');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  if (!isOpen) return null;
-
   const handleConfirm = async () => {
     setIsSubmitting(true);
     try {
@@ -57,17 +62,27 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     onClose();
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-ink-primary/55 backdrop-blur-[4px] p-4 font-sans animate-modal-overlay">
-      <div className="bg-paper dark:bg-charcoal-surface border-[1.5px] border-ink-primary dark:border-paper p-8 shadow-ink-lg dark:shadow-ink-lg-dark max-w-lg w-full relative text-center space-y-6 rounded-[20px] animate-modal-content">
-        <button
+  return (
+    <RunaAlertDialog
+      open={isOpen}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !isSubmitting) handleClose();
+      }}
+      contentClassName="text-center font-sans"
+    >
+      <div className="absolute top-4 right-4">
+        <RunaIconButton
+          variant="subtle"
+          size="sm"
           onClick={handleClose}
-          className="ui-dialog-close-btn absolute top-4 right-4 p-2 text-ink-muted hover:text-ink-primary dark:text-paper/50 dark:hover:text-paper hover:bg-paper-subtle dark:hover:bg-charcoal-hover"
+          disabled={isSubmitting}
           aria-label="Fechar"
         >
-          <X size={18} strokeWidth={1.6} />
-        </button>
+          <X size={17} strokeWidth={1.7} />
+        </RunaIconButton>
+      </div>
 
+      <RunaAutoHeight deps={[step]}>
         {step === 'prompt' && (
           <div className="space-y-5 py-2">
             <div className="w-16 h-16 mx-auto rounded-[14px] border-[1.5px] border-semantic-warning bg-semantic-warning-bg dark:bg-semantic-warning/15 flex items-center justify-center text-semantic-warning shadow-ink-sm">
@@ -75,90 +90,93 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             </div>
 
             <div className="space-y-2">
-              <span className="font-mono text-[10px] font-medium text-ink-muted dark:text-paper/50 tracking-[0.2em] uppercase">
+              <span className="font-mono text-[10px] font-medium text-ink-muted dark:text-paper/50 tracking-[0.2em] uppercase block">
                 {title}
               </span>
-              <h3 className="font-display text-2xl sm:text-3xl font-semibold text-ink-primary dark:text-paper leading-snug">
+              <RunaAlertDialogTitle className="font-display text-2xl sm:text-3xl font-semibold text-ink-primary dark:text-paper leading-snug">
                 {confirmationQuestion}
-              </h3>
+              </RunaAlertDialogTitle>
             </div>
 
-            <p className="text-xs text-ink-secondary dark:text-paper/65 leading-relaxed max-w-xs mx-auto">
+            <RunaAlertDialogDescription className="text-xs text-ink-secondary dark:text-paper/65 leading-relaxed max-w-xs mx-auto">
               Esta ação não poderá ser desfeita após a confirmação.
-            </p>
+            </RunaAlertDialogDescription>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4 border-t-[1.5px] border-border-subtle dark:border-charcoal-border">
-              <button
-                type="button"
+              <RunaButton
+                variant="secondary"
+                size="md"
                 onClick={handleCancel}
                 disabled={isSubmitting}
-                className="btn-runa-secondary px-6 py-3 text-[11px] font-semibold tracking-[0.12em] uppercase"
+                className="uppercase tracking-[0.12em] text-[11px] px-6 py-3"
               >
                 {cancelText}
-              </button>
-              <button
-                type="button"
+              </RunaButton>
+              <RunaButton
+                variant={danger ? 'danger' : 'primary'}
+                size="md"
                 onClick={handleConfirm}
                 disabled={isSubmitting}
-                className={`px-7 py-3 text-[11px] font-semibold tracking-[0.12em] uppercase rounded-[10px] border-[1.5px] transition-all duration-150 disabled:opacity-50 ${
-                  danger
-                    ? 'bg-semantic-danger text-paper border-ink-primary shadow-ink-sm hover:brightness-95 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none'
-                    : 'btn-runa-primary'
-                }`}
+                className="uppercase tracking-[0.12em] text-[11px] px-7 py-3"
               >
                 {isSubmitting ? 'PROCESSANDO...' : confirmText}
-              </button>
+              </RunaButton>
             </div>
           </div>
         )}
 
         {step === 'confirmed' && (
-          <div className="space-y-5 py-4 page-unfold">
+          <div className="space-y-5 py-4">
             <div className="w-16 h-16 mx-auto rounded-[14px] border-[1.5px] border-semantic-success bg-semantic-success-bg dark:bg-semantic-success/15 flex items-center justify-center text-semantic-success shadow-ink-sm">
               <CheckCircle size={30} strokeWidth={1.7} />
             </div>
 
             <div className="space-y-2">
-              <h3 className="font-display text-2xl sm:text-3xl font-semibold text-ink-primary dark:text-paper">
+              <RunaAlertDialogTitle className="font-display text-2xl sm:text-3xl font-semibold text-ink-primary dark:text-paper">
                 {confirmTitle}
-              </h3>
-              <p className="text-xs text-ink-secondary dark:text-paper/65">{confirmMsg}</p>
+              </RunaAlertDialogTitle>
+              <RunaAlertDialogDescription className="text-xs text-ink-secondary dark:text-paper/65">
+                {confirmMsg}
+              </RunaAlertDialogDescription>
             </div>
 
-            <button
-              type="button"
+            <RunaButton
+              variant="primary"
+              size="lg"
               onClick={handleClose}
-              className="btn-runa-primary w-full py-3.5 text-[11px] font-semibold tracking-[0.15em] uppercase"
+              className="w-full uppercase tracking-[0.15em] text-[11px]"
             >
               OK
-            </button>
+            </RunaButton>
           </div>
         )}
 
         {step === 'cancelled' && (
-          <div className="space-y-5 py-4 page-unfold">
+          <div className="space-y-5 py-4">
             <div className="w-16 h-16 mx-auto rounded-[14px] border-[1.5px] border-semantic-danger bg-semantic-danger-bg dark:bg-semantic-danger/15 flex items-center justify-center text-semantic-danger shadow-ink-sm">
               <XCircle size={30} strokeWidth={1.7} />
             </div>
 
             <div className="space-y-2">
-              <h3 className="font-display text-2xl sm:text-3xl font-semibold text-ink-primary dark:text-paper">
+              <RunaAlertDialogTitle className="font-display text-2xl sm:text-3xl font-semibold text-ink-primary dark:text-paper">
                 {cancelTitle}
-              </h3>
-              <p className="text-xs text-ink-secondary dark:text-paper/65">{cancelMsg}</p>
+              </RunaAlertDialogTitle>
+              <RunaAlertDialogDescription className="text-xs text-ink-secondary dark:text-paper/65">
+                {cancelMsg}
+              </RunaAlertDialogDescription>
             </div>
 
-            <button
-              type="button"
+            <RunaButton
+              variant="secondary"
+              size="lg"
               onClick={handleClose}
-              className="btn-runa-secondary w-full py-3.5 text-[11px] font-semibold tracking-[0.15em] uppercase"
+              className="w-full uppercase tracking-[0.15em] text-[11px]"
             >
               OK
-            </button>
+            </RunaButton>
           </div>
         )}
-      </div>
-    </div>,
-    document.body
+      </RunaAutoHeight>
+    </RunaAlertDialog>
   );
 };

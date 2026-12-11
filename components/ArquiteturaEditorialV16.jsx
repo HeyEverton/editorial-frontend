@@ -10,6 +10,7 @@ import { RunaLogo } from "./RunaLogo";
 import { PaperTexture, SketchDotGrid } from "./AtelierTextures";
 import { PLANS as plans } from "../plans";
 import { trackViewContent } from "../utils/analytics";
+import { RunaDisclosurePanel } from "./ui";
 
 const FONT = {
   display: "'Fraunces', Georgia, serif",
@@ -1225,9 +1226,9 @@ const FAQItem = ({ faq, i }) => {
           <span style={{ fontFamily: FONT.display, fontSize: 19, fontWeight: 500, color: T.ink, textAlign: "left", lineHeight: 1.35 }}>{faq.q}</span>
           <ChevronDown size={16} color={T.ink} style={{ flexShrink: 0, opacity: 0.55, transition: `transform 260ms ${EASE}`, transform: open ? "rotate(180deg)" : "none" }} />
         </button>
-        <div style={{ overflow: "hidden", maxHeight: open ? 260 : 0, transition: `max-height 360ms ${EASE}` }}>
+        <RunaDisclosurePanel open={open}>
           <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 14, color: T.secondary, lineHeight: 1.82, paddingBottom: 24 }}>{faq.a}</p>
-        </div>
+        </RunaDisclosurePanel>
       </div>
     </R>
   );

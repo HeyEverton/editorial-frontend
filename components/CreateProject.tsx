@@ -43,6 +43,14 @@ import { RunaLogo } from './RunaLogo';
 import { IdeaSparkLoader } from './IdeaSparkLoader';
 import { SketchDotGrid } from './AtelierTextures';
 import { ConfirmDialog } from './ConfirmDialog';
+import {
+  RunaSelect,
+  RunaCombobox,
+  RunaSlider,
+  RunaToast,
+  RunaDisclosurePanel,
+  RunaSlidingNumber,
+} from './ui';
 import BlockRefinePopover from './BlockRefinePopover';
 import TeleprompterModal from './TeleprompterModal';
 import {
@@ -1459,18 +1467,17 @@ const CreateProject: React.FC = () => {
             </span>
           )}
         </div>
-        <select
-          value={seasonalMonth}
-          onChange={(e) => setSeasonalMonth(Number(e.target.value))}
+        <RunaSelect
+          value={String(seasonalMonth)}
+          onValueChange={(v) => setSeasonalMonth(Number(v))}
           aria-label="Mês do Radar Sazonal"
-          className="ui-select px-2.5 py-1 text-[10px] font-mono font-semibold uppercase tracking-wider"
-        >
-          {MONTH_NAMES_PT.map((monthName, idx) => (
-            <option key={monthName} value={idx + 1}>
-              {monthName}
-            </option>
-          ))}
-        </select>
+          size="xs"
+          className="w-36 font-mono uppercase tracking-wider text-[10px]"
+          options={MONTH_NAMES_PT.map((monthName, idx) => ({
+            value: String(idx + 1),
+            label: monthName,
+          }))}
+        />
       </div>
 
       <p className="font-sans text-[11px] text-ink-secondary dark:text-paper/60 leading-relaxed">
@@ -1572,19 +1579,21 @@ const CreateProject: React.FC = () => {
       <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
         {label}
       </label>
-      <select
+      <RunaSelect
         value={layoutSettings[key] as string}
-        onChange={(e) => updateLayout(key, e.target.value)}
-        className="ui-select w-full px-3.5 py-3 text-xs font-semibold uppercase tracking-wider"
-      >
-        <option value="playfair">Playfair Display (Serif)</option>
-        <option value="syne">Syne (Modern)</option>
-        <option value="inter">Inter (Sans)</option>
-        <option value="montserrat">Montserrat</option>
-        <option value="caveat">Caveat (Handwriting)</option>
-        <option value="cormorant">Cormorant Garamond</option>
-        <option value="jetbrains">JetBrains Mono</option>
-      </select>
+        onValueChange={(val) => updateLayout(key, val)}
+        size="sm"
+        className="font-semibold uppercase tracking-wider text-xs"
+        options={[
+          { value: 'playfair', label: 'Playfair Display (Serif)' },
+          { value: 'syne', label: 'Syne (Modern)' },
+          { value: 'inter', label: 'Inter (Sans)' },
+          { value: 'montserrat', label: 'Montserrat' },
+          { value: 'caveat', label: 'Caveat (Handwriting)' },
+          { value: 'cormorant', label: 'Cormorant Garamond' },
+          { value: 'jetbrains', label: 'JetBrains Mono' },
+        ]}
+      />
     </div>
   );
 
@@ -1813,18 +1822,22 @@ const CreateProject: React.FC = () => {
                               <Briefcase size={12} />
                               <span>CLIENTE VINCULADO (COFRE)</span>
                             </label>
-                            <select
+                            <RunaCombobox
                               value={selectedClientId || ''}
-                              onChange={(e) => setSelectedClientId(e.target.value || null)}
-                              className="ui-select w-full px-3 py-2 text-xs font-semibold"
-                            >
-                              <option value="">Sem cliente vinculado</option>
-                              {clients.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                  {c.name}{c.niche ? ` — ${c.niche}` : ''}
-                                </option>
-                              ))}
-                            </select>
+                              onValueChange={(val) => setSelectedClientId(val || null)}
+                              placeholder="Sem cliente vinculado"
+                              searchPlaceholder="Buscar cliente ou nicho..."
+                              emptyMessage="Nenhum cliente encontrado no Cofre."
+                              allowClear
+                              size="sm"
+                              aria-label="Cliente vinculado"
+                              options={clients.map((c) => ({
+                                value: c.id,
+                                label: c.name,
+                                subtitle: c.niche || undefined,
+                                badgeColor: c.colorTitle || c.colorBackground || undefined,
+                              }))}
+                            />
                           </div>
                         )}
 
@@ -1970,8 +1983,8 @@ const CreateProject: React.FC = () => {
                                        </button>
 
                                        {/* Formulário Interno de Edição da Sessão */}
-                                       {isExpanded && (
-                                         <div className="p-5 space-y-4 bg-paper-elevated dark:bg-charcoal-surface border-t-[1.5px] border-border-subtle dark:border-charcoal-border page-unfold">
+                                       <RunaDisclosurePanel open={isExpanded}>
+                                         <div className="p-5 space-y-4 bg-paper-elevated dark:bg-charcoal-surface border-t-[1.5px] border-border-subtle dark:border-charcoal-border">
                                             {sessionFb && (
                                               <div
                                                 className={`p-3 rounded-[10px] border text-xs ${
@@ -2010,18 +2023,20 @@ const CreateProject: React.FC = () => {
                                                   <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                                                     FORMATO
                                                   </label>
-                                                  <select
+                                                  <RunaSelect
                                                     value={s.format}
-                                                    onChange={(e) => updateSession(idx, 'format', e.target.value)}
-                                                    className="ui-select w-full px-3 py-2.5 text-xs font-bold uppercase"
-                                                  >
-                                                     <option value="REELS">REELS</option>
-                                                     <option value="CARROSSEL">CARROSSEL</option>
-                                                     <option value="POST">POST</option>
-                                                     <option value="FOTO">FOTO</option>
-                                                     <option value="MEME">MEME</option>
-                                                     <option value="STORIES">STORIES</option>
-                                                  </select>
+                                                    onValueChange={(val) => updateSession(idx, 'format', val)}
+                                                    size="sm"
+                                                    className="font-bold uppercase text-xs"
+                                                    options={[
+                                                      { value: 'REELS', label: 'REELS' },
+                                                      { value: 'CARROSSEL', label: 'CARROSSEL' },
+                                                      { value: 'POST', label: 'POST' },
+                                                      { value: 'FOTO', label: 'FOTO' },
+                                                      { value: 'MEME', label: 'MEME' },
+                                                      { value: 'STORIES', label: 'STORIES' },
+                                                    ]}
+                                                  />
                                                </div>
                                             </div>
 
@@ -2193,7 +2208,7 @@ const CreateProject: React.FC = () => {
                                                )}
                                             </div>
                                          </div>
-                                       )}
+                                       </RunaDisclosurePanel>
                                   </div>
                                 );
                             })}
@@ -2369,18 +2384,17 @@ const CreateProject: React.FC = () => {
                                 <div className="space-y-2">
                                   <div className="flex justify-between items-center text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
                                     <span>OPACIDADE DA MARCA D'ÁGUA</span>
-                                    <span className="font-mono text-ink-primary dark:text-paper">
-                                      {Math.round((layoutSettings.watermarkOpacity ?? 0.12) * 100)}%
+                                    <span className="font-mono text-ink-primary dark:text-paper inline-flex items-center">
+                                      <RunaSlidingNumber number={Math.round((layoutSettings.watermarkOpacity ?? 0.12) * 100)} />%
                                     </span>
                                   </div>
-                                  <input
-                                    type="range"
+                                  <RunaSlider
                                     min={0.04}
                                     max={0.5}
                                     step={0.02}
                                     value={layoutSettings.watermarkOpacity ?? 0.12}
-                                    onChange={(e) => updateLayout('watermarkOpacity', parseFloat(e.target.value))}
-                                    className="w-full accent-ink-primary dark:accent-paper cursor-pointer"
+                                    onValueChange={(val) => updateLayout('watermarkOpacity', val)}
+                                    aria-label="Opacidade da marca d'água"
                                   />
                                 </div>
 
@@ -3765,31 +3779,20 @@ const CreateProject: React.FC = () => {
         confirmMsg="O projeto foi removido permanentemente da sua biblioteca."
       />
 
-      {error && (
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] bg-semantic-danger-bg text-semantic-danger border-[1.5px] border-semantic-danger rounded-[12px] shadow-ink-md px-5 py-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] flex items-center gap-4 page-unfold">
-           <span>{error}</span>
-           <button
-             onClick={() => setError(null)}
-             className="p-1 rounded-[6px] hover:bg-semantic-danger/15 transition-colors cursor-pointer"
-             aria-label="Fechar aviso"
-           >
-             <X size={14} />
-           </button>
-        </div>
-      )}
-
-      {toast && (
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] bg-ink-primary text-paper dark:bg-charcoal-surface dark:text-paper rounded-[12px] border-[1.5px] border-ink-primary dark:border-charcoal-border shadow-ink-md dark:shadow-ink-md-dark overflow-hidden flex items-stretch min-w-[260px] max-w-[90vw] page-unfold">
-          <div
-            className={`w-[4px] shrink-0 ${
-              toast.type === 'success' ? 'bg-semantic-success' : 'bg-semantic-danger'
-            }`}
-          />
-          <div className="px-5 py-3.5 font-mono text-[11px] font-medium uppercase tracking-[0.1em]">
-            {toast.message}
-          </div>
-        </div>
-      )}
+      <RunaToast
+        toast={
+          error
+            ? { id: `err-${error}`, message: error, tone: 'error' }
+            : toast
+            ? { id: `toast-${toast.type}-${toast.message}`, message: toast.message, tone: toast.type }
+            : null
+        }
+        onClose={() => {
+          if (error) setError(null);
+          if (toast) setToast(null);
+        }}
+        position="bottom-center"
+      />
     </div>
   );
 };

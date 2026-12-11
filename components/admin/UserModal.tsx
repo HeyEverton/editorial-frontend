@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
 import api from '../../services/authService';
 import IdeaSparkLoader from '../IdeaSparkLoader';
+import { RunaButton, RunaCountingNumber, RunaDialog, RunaSelect } from '../ui';
 
 interface Role {
   id: string;
@@ -86,8 +85,6 @@ export const UserModal: React.FC<UserModalProps> = ({
     }
   }, [isOpen, userId]);
 
-  if (!isOpen) return null;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userId) return;
@@ -124,231 +121,208 @@ export const UserModal: React.FC<UserModalProps> = ({
     });
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-ink-primary/55 backdrop-blur-[4px] p-4 sm:p-6 font-sans animate-modal-overlay"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+  return (
+    <RunaDialog
+      open={isOpen}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
       }}
+      eyebrow="FICHA COMPLETA DO ASSINANTE"
+      title={<span className="italic font-normal">{userData?.name || 'Detalhes do Usuário'}</span>}
+      description="Visualize o histórico de acervo, limites do plano e edite as credenciais cadastrais."
+      maxWidthClass="max-w-4xl"
     >
-      <div className="bg-paper dark:bg-charcoal-surface border-[1.5px] border-ink-primary dark:border-paper rounded-[20px] p-7 sm:p-8 shadow-ink-lg dark:shadow-ink-lg-dark max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden relative animate-modal-content">
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="ui-dialog-close-btn absolute top-6 right-6 p-2 text-ink-muted hover:text-ink-primary dark:text-paper/50 dark:hover:text-paper hover:bg-paper-subtle dark:hover:bg-charcoal-hover"
-        >
-          <X size={18} />
-        </button>
-
-        {/* Header */}
-        <div className="space-y-1.5 pb-6 border-b-[1.5px] border-border-subtle dark:border-charcoal-border pr-10">
-          <span className="font-mono text-[10px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.22em] uppercase">
-            FICHA COMPLETA DO ASSINANTE
-          </span>
-          <h2 className="font-display text-3xl italic font-normal text-ink-primary dark:text-paper">
-            {userData?.name || 'Detalhes do Usuário'}
-          </h2>
-          <p className="text-xs text-ink-secondary dark:text-paper/65">
-            Visualize o histórico de acervo, limites do plano e edite as credenciais cadastrais.
+      {isLoading ? (
+        <div className="py-16 text-center flex flex-col items-center gap-4">
+          <IdeaSparkLoader compact size={44} />
+          <p className="font-mono text-xs font-semibold text-ink-muted dark:text-paper/50 tracking-[0.16em] uppercase">
+            Carregando perfil...
           </p>
         </div>
-
-        {isLoading ? (
-          <div className="py-16 text-center flex flex-col items-center gap-4">
-            <IdeaSparkLoader compact size={44} />
-            <p className="font-mono text-xs font-semibold text-ink-muted dark:text-paper/50 tracking-[0.16em] uppercase">
-              Carregando perfil...
-            </p>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-8">
+          {/* Métricas Rápidas */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="p-4 rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper dark:bg-charcoal-bg">
+              <span className="font-mono text-[9px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase block mb-1">
+                SALDO DE TOKENS
+              </span>
+              <span className="font-display text-2xl italic font-semibold text-ink-primary dark:text-paper">
+                <RunaCountingNumber number={userData?.tokens || 0} />
+              </span>
+            </div>
+            <div className="p-4 rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper dark:bg-charcoal-bg">
+              <span className="font-mono text-[9px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase block mb-1">
+                GERAÇÕES NO MÊS
+              </span>
+              <span className="font-display text-2xl italic font-semibold text-ink-primary dark:text-paper">
+                <RunaCountingNumber number={userData?.generationsThisMonth || 0} />
+              </span>
+            </div>
+            <div className="p-4 rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper dark:bg-charcoal-bg">
+              <span className="font-mono text-[9px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase block mb-1">
+                PROJETOS SALVOS
+              </span>
+              <span className="font-display text-2xl italic font-semibold text-ink-primary dark:text-paper">
+                <RunaCountingNumber number={userData?.projects?.length || 0} />
+              </span>
+            </div>
+            <div className="p-4 rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper dark:bg-charcoal-bg">
+              <span className="font-mono text-[9px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase block mb-1">
+                MEMBRO DESDE
+              </span>
+              <span className="font-mono text-xs font-semibold text-ink-primary dark:text-paper block mt-1.5">
+                {formatDate(userData?.createdAt)}
+              </span>
+            </div>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="py-6 overflow-y-auto flex-1 space-y-8">
-            {/* Metricas Rápidas */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="p-4 rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-elevated dark:bg-charcoal-bg">
-                <span className="font-mono text-[9px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase block mb-1">
-                  SALDO DE TOKENS
-                </span>
-                <span className="font-display text-2xl italic font-semibold text-ink-primary dark:text-paper">
-                  {userData?.tokens || 0}
-                </span>
+
+          {/* Formulário de Edição */}
+          <div className="space-y-4">
+            <h3 className="font-display text-xl italic text-ink-primary dark:text-paper border-b border-border-subtle dark:border-charcoal-border pb-2">
+              Dados Cadastrais e de Contato
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                  NOME COMPLETO
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  className="ui-input w-full px-3.5 py-2.5 text-sm"
+                />
               </div>
-              <div className="p-4 rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-elevated dark:bg-charcoal-bg">
-                <span className="font-mono text-[9px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase block mb-1">
-                  GERAÇÕES NO MÊS
-                </span>
-                <span className="font-display text-2xl italic font-semibold text-ink-primary dark:text-paper">
-                  {userData?.generationsThisMonth || 0}
-                </span>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                  E-MAIL
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="ui-input w-full px-3.5 py-2.5 text-sm"
+                />
               </div>
-              <div className="p-4 rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-elevated dark:bg-charcoal-bg">
-                <span className="font-mono text-[9px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase block mb-1">
-                  PROJETOS SALVOS
-                </span>
-                <span className="font-display text-2xl italic font-semibold text-ink-primary dark:text-paper">
-                  {userData?.projects?.length || 0}
-                </span>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                  TELEFONE / WHATSAPP (OPCIONAL)
+                </label>
+                <input
+                  type="text"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="(11) 99999-9999"
+                  className="ui-input w-full px-3.5 py-2.5 text-sm font-mono"
+                />
               </div>
-              <div className="p-4 rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-elevated dark:bg-charcoal-bg">
-                <span className="font-mono text-[9px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase block mb-1">
-                  MEMBRO DESDE
-                </span>
-                <span className="font-mono text-xs font-semibold text-ink-primary dark:text-paper block mt-1.5">
-                  {formatDate(userData?.createdAt)}
-                </span>
-              </div>
-            </div>
 
-            {/* Formulário de Edição */}
-            <div className="space-y-4">
-              <h3 className="font-display text-xl italic text-ink-primary dark:text-paper border-b border-border-subtle dark:border-charcoal-border pb-2">
-                Dados Cadastrais e de Contato
-              </h3>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
-                    NOME COMPLETO
-                  </label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                    className="ui-input w-full px-3.5 py-2.5 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
-                    E-MAIL
-                  </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    className="ui-input w-full px-3.5 py-2.5 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
-                    TELEFONE / WHATSAPP (OPCIONAL)
-                  </label>
-                  <input
-                    type="text"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="(11) 99999-9999"
-                    className="ui-input w-full px-3.5 py-2.5 text-sm font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
-                    CPF (OPCIONAL)
-                  </label>
-                  <input
-                    type="text"
-                    value={cpf}
-                    onChange={(e) => setCpf(e.target.value)}
-                    placeholder="000.000.000-00"
-                    className="ui-input w-full px-3.5 py-2.5 text-sm font-mono"
-                  />
-                </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                  CPF (OPCIONAL)
+                </label>
+                <input
+                  type="text"
+                  value={cpf}
+                  onChange={(e) => setCpf(e.target.value)}
+                  placeholder="000.000.000-00"
+                  className="ui-input w-full px-3.5 py-2.5 text-sm font-mono"
+                />
               </div>
             </div>
+          </div>
 
-            {/* Configurações de Assinatura & Tokens */}
-            <div className="space-y-4">
-              <h3 className="font-display text-xl italic text-ink-primary dark:text-paper border-b border-border-subtle dark:border-charcoal-border pb-2">
-                Plano, Cargo & Limites
-              </h3>
+          {/* Configurações de Assinatura & Tokens */}
+          <div className="space-y-4">
+            <h3 className="font-display text-xl italic text-ink-primary dark:text-paper border-b border-border-subtle dark:border-charcoal-border pb-2">
+              Plano, Cargo &amp; Limites
+            </h3>
 
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div>
-                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
-                    CARGO / PERFIL
-                  </label>
-                  <select
-                    value={roleId}
-                    onChange={(e) => setRoleId(e.target.value)}
-                    className="ui-select w-full px-3.5 py-2.5 text-xs font-mono uppercase"
-                  >
-                    {availableRoles.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                  CARGO / PERFIL
+                </label>
+                <RunaSelect
+                  value={roleId}
+                  onValueChange={setRoleId}
+                  size="sm"
+                  className="font-mono uppercase text-xs"
+                  options={availableRoles.map((r) => ({ value: r.id, label: r.name }))}
+                />
+              </div>
 
-                <div>
-                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
-                    PLANO
-                  </label>
-                  <select
-                    value={planId}
-                    onChange={(e) => setPlanId(e.target.value)}
-                    className="ui-select w-full px-3.5 py-2.5 text-xs font-mono uppercase"
-                  >
-                    {availablePlans.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                  PLANO
+                </label>
+                <RunaSelect
+                  value={planId}
+                  onValueChange={setPlanId}
+                  size="sm"
+                  className="font-mono uppercase text-xs"
+                  options={availablePlans.map((p) => ({ value: p.id, label: p.name }))}
+                />
+              </div>
 
-                <div>
-                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
-                    CICLO DE FATURAMENTO
-                  </label>
-                  <select
-                    value={billingCycle}
-                    onChange={(e) => setBillingCycle(e.target.value)}
-                    className="ui-select w-full px-3.5 py-2.5 text-xs font-mono uppercase"
-                  >
-                    <option value="mensal">Mensal</option>
-                    <option value="anual">Anual</option>
-                  </select>
-                </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                  CICLO DE FATURAMENTO
+                </label>
+                <RunaSelect
+                  value={billingCycle}
+                  onValueChange={setBillingCycle}
+                  size="sm"
+                  className="font-mono uppercase text-xs"
+                  options={[
+                    { value: 'mensal', label: 'Mensal' },
+                    { value: 'anual', label: 'Anual' },
+                  ]}
+                />
+              </div>
 
-                <div>
-                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
-                    AJUSTE DE TOKENS
-                  </label>
-                  <input
-                    type="number"
-                    value={tokens}
-                    onChange={(e) => setTokens(Number(e.target.value))}
-                    className="ui-input w-full px-3.5 py-2.5 text-sm font-mono"
-                  />
-                </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                  AJUSTE DE TOKENS
+                </label>
+                <input
+                  type="number"
+                  value={tokens}
+                  onChange={(e) => setTokens(Number(e.target.value))}
+                  className="ui-input w-full px-3.5 py-2 text-sm font-mono h-9"
+                />
               </div>
             </div>
+          </div>
 
-            {/* Footer Buttons */}
-            <div className="flex justify-end gap-3 pt-6 border-t border-border-subtle dark:border-charcoal-border">
-              <button
-                type="button"
-                onClick={onClose}
-                className="btn-runa-secondary px-5 py-2.5 text-[11px] font-semibold tracking-[0.12em] uppercase"
-              >
-                CANCELAR
-              </button>
-              <button
-                type="submit"
-                disabled={isSaving}
-                className="btn-runa-primary px-7 py-2.5 text-[11px] font-semibold tracking-[0.12em] uppercase disabled:opacity-50"
-              >
-                {isSaving ? 'SALVANDO...' : 'SALVAR ALTERAÇÕES'}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>,
-    document.body
+          {/* Footer Buttons */}
+          <div className="flex justify-end gap-3 pt-6 border-t border-border-subtle dark:border-charcoal-border">
+            <RunaButton
+              variant="secondary"
+              size="md"
+              onClick={onClose}
+              className="uppercase tracking-[0.12em] text-[11px]"
+            >
+              CANCELAR
+            </RunaButton>
+            <RunaButton
+              type="submit"
+              variant="primary"
+              size="md"
+              disabled={isSaving}
+              className="uppercase tracking-[0.12em] text-[11px] px-7"
+            >
+              {isSaving ? 'SALVANDO...' : 'SALVAR ALTERAÇÕES'}
+            </RunaButton>
+          </div>
+        </form>
+      )}
+    </RunaDialog>
   );
 };

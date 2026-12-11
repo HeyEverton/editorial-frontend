@@ -11,13 +11,17 @@
     "test": "node --experimental-strip-types --test utils/apiUrl.test.mjs utils/analytics.test.mjs"
   },
   "dependencies": {
+    "@animate-ui/react": "^2.5.1",
     "@casl/ability": "^7.0.1",
     "@casl/react": "^7.0.1",
+    "@floating-ui/react": "^0.27.20",
     "apexcharts": "^6.7.0",
     "axios": "^1.6.7",
+    "embla-carousel-react": "^8.6.0",
     "html-to-image": "^1.11.11",
     "lucide-react": "^1.14.0",
-    "motion": "^13.0.0",
+    "motion": "^14.14.0",
+    "radix-ui": "^1.8.4",
     "react": "^19.0.0",
     "react-apexcharts": "^2.1.1",
     "react-dom": "^19.0.0",

@@ -23,6 +23,7 @@ import {
   Clock,
 } from "lucide-react";
 import { getPlanById, BillingCycle } from "../plans";
+import { RunaSelect } from "./ui";
 import RunaLogo from "./RunaLogo";
 import IdeaSparkLoader from "./IdeaSparkLoader";
 import { PaperTexture, SketchDotGrid } from "./AtelierTextures";
@@ -210,10 +211,10 @@ const Checkout: React.FC = () => {
   const getInstallmentOptions = () => {
     const numericPrice = parseFloat(displayPrice.replace(".", "").replace(",", "."));
     if (isNaN(numericPrice) || numericPrice <= 0) {
-      return [<option key={1} value="1">1x de R$ {displayPrice},00 (à vista)</option>];
+      return [{ value: "1", label: `1x de R$ ${displayPrice},00 (à vista)` }];
     }
 
-    const options = [];
+    const options: { value: string; label: string }[] = [];
     const maxInstallments = numericPrice >= 1000 ? 12 : numericPrice >= 200 ? 6 : 3;
 
     for (let i = 1; i <= maxInstallments; i++) {
@@ -221,11 +222,10 @@ const Checkout: React.FC = () => {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       });
-      options.push(
-        <option key={i} value={i}>
-          {i}x de R$ {installmentValue} {i === 1 ? "(à vista)" : "sem juros"}
-        </option>
-      );
+      options.push({
+        value: String(i),
+        label: `${i}x de R$ ${installmentValue} ${i === 1 ? "(à vista)" : "sem juros"}`,
+      });
     }
     return options;
   };
@@ -1299,19 +1299,13 @@ const Checkout: React.FC = () => {
                           {isAnual ? "Opções de Parcelamento" : "Modalidade de Cobrança"}
                         </label>
                         {isAnual ? (
-                          <div className="relative">
-                            <select
-                              value={installments}
-                              onChange={(e) => setInstallments(e.target.value)}
-                              className="ui-select w-full px-3.5 py-2.5 text-sm appearance-none pr-9"
-                            >
-                              {getInstallmentOptions()}
-                            </select>
-                            <ChevronDown
-                              size={16}
-                              className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted dark:text-paper/50 pointer-events-none"
-                            />
-                          </div>
+                          <RunaSelect
+                            value={String(installments)}
+                            onValueChange={(val) => setInstallments(val)}
+                            options={getInstallmentOptions()}
+                            aria-label="Opções de Parcelamento"
+                            size="md"
+                          />
                         ) : (
                           <div className="w-full border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper dark:bg-charcoal-bg rounded-[10px] px-4 py-3 text-xs text-ink-secondary dark:text-paper/75 font-medium">
                             Cobrança mensal recorrente —{" "}

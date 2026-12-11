@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   Briefcase,
@@ -42,6 +41,13 @@ import { sendWhatsAppManual } from '../services/authService';
 import { buildBriefingWhatsAppMessage, buildWhatsAppUrl } from '../utils/whatsappLinks';
 import { ConfirmDialog } from './ConfirmDialog';
 import RunaLogo from './RunaLogo';
+import {
+  RunaAvatarGroup,
+  RunaButton,
+  RunaCopyButton,
+  RunaDialog,
+  RunaToast,
+} from './ui';
 
 const PRESET_DEFAULTS: Record<
   string,
@@ -518,18 +524,11 @@ const ClientVault: React.FC = () => {
   return (
     <div className="p-6 sm:p-10 max-w-6xl mx-auto space-y-10 page-unfold">
       {/* Toast */}
-      {toast && (
-        <div
-          className={`fixed bottom-6 right-6 z-[10000] px-5 py-3.5 rounded-[10px] border-[1.5px] font-sans text-xs font-semibold shadow-ink-md flex items-center gap-2.5 ${
-            toast.type === 'error'
-              ? 'bg-semantic-danger-bg text-semantic-danger border-semantic-danger'
-              : 'bg-ink-primary text-paper border-ink-primary dark:bg-paper dark:text-ink-primary dark:border-paper'
-          }`}
-        >
-          <Check size={14} />
-          <span>{toast.message}</span>
-        </div>
-      )}
+      <RunaToast
+        toast={toast ? { id: `${toast.type}-${toast.message}`, message: toast.message, tone: toast.type } : null}
+        onClose={() => setToast(null)}
+        position="bottom-right"
+      />
 
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b-[1.5px] border-border-subtle dark:border-charcoal-border pb-7">
@@ -547,19 +546,34 @@ const ClientVault: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
+          {clients.length > 0 && (
+            <RunaAvatarGroup
+              size="sm"
+              maxVisible={5}
+              items={clients.map((c) => ({
+                id: c.id,
+                name: c.name,
+                subtitle: c.niche || 'Brand Kit',
+                imageUrl: c.watermarkImage || null,
+                color: c.colorTitle || c.colorBackground || '#1A1817',
+                onClick: () => openEditModal(c),
+              }))}
+            />
+          )}
           <div className="px-3.5 py-2 rounded-[10px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-subtle/70 dark:bg-charcoal-surface font-mono text-[11px] text-ink-secondary dark:text-paper/75">
             {limits.maxClients === -1
               ? `${limits.currentCount} clientes · Ilimitado (${limits.planName})`
               : `${limits.currentCount} / ${limits.maxClients} clientes (${limits.planName})`}
           </div>
-          <button
-            type="button"
+          <RunaButton
+            variant="primary"
+            size="md"
             onClick={openCreateModal}
-            className="btn-runa-primary px-5 py-3 text-xs font-bold uppercase tracking-[0.14em] inline-flex items-center gap-2 cursor-pointer"
+            className="uppercase tracking-[0.14em]"
           >
             <Plus size={15} />
             <span>Novo Cliente</span>
-          </button>
+          </RunaButton>
         </div>
       </div>
 
@@ -681,7 +695,7 @@ const ClientVault: React.FC = () => {
                       <FolderOpen size={12} />
                       {client._count?.projects ?? 0} projeto(s)
                     </span>
-                    <span className="uppercase">{client.preset.replace('_', ' ')}</span>
+                    <span className="uppercase">{(client.preset || 'classic_gold').replace('_', ' ')}</span>
                   </div>
                 </div>
 
@@ -914,41 +928,18 @@ const ClientVault: React.FC = () => {
         )}
       </section>
 
-      {/* Modal Criar / Editar Brand Kit via Portal (acima de Sidebar e transformações) */}
-      {modalOpen &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[9999] bg-[#1A1817]/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setModalOpen(false);
-            }}
-          >
-            <form
-              onSubmit={handleSave}
-              className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-[16px] border-[1.5px] border-ink-primary dark:border-paper bg-paper-elevated dark:bg-charcoal-surface shadow-ink-lg overflow-hidden"
-            >
-              {/* Cabeçalho Fixo */}
-              <div className="shrink-0 px-6 sm:px-8 py-5 border-b-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-subtle/50 dark:bg-charcoal-bg/70 flex items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-ink-muted dark:text-paper/50 block">
-                    BRAND KIT DO CLIENTE
-                  </span>
-                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink-primary dark:text-paper leading-tight mt-0.5 truncate">
-                    {editingId ? 'Editar Cliente no Cofre' : 'Novo Cliente no Cofre'}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="p-2.5 rounded-[10px] border border-border-subtle dark:border-charcoal-border bg-paper-elevated dark:bg-charcoal-surface text-ink-secondary dark:text-paper/75 hover:border-ink-primary dark:hover:border-paper hover:text-ink-primary dark:hover:text-paper transition-colors cursor-pointer shrink-0"
-                  aria-label="Fechar modal"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              {/* Corpo Rolável */}
-              <div className="flex-1 overflow-y-auto px-6 sm:px-8 py-6 space-y-7">
+      {/* Modal Criar / Editar Brand Kit via RunaDialog (Animate UI + Radix Portal) */}
+      <RunaDialog
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        eyebrow="BRAND KIT DO CLIENTE"
+        title={editingId ? 'Editar Cliente no Cofre' : 'Novo Cliente no Cofre'}
+        maxWidthClass="max-w-3xl"
+        bodyClassName="p-0"
+      >
+        <form onSubmit={handleSave} className="flex flex-col">
+          {/* Corpo */}
+          <div className="px-6 sm:px-8 py-6 space-y-7">
                 {/* Bloco 1: DNA Estratégico */}
                 <div className="p-5 sm:p-6 rounded-[14px] bg-paper/80 dark:bg-charcoal-bg/60 border-[1.5px] border-border-subtle dark:border-charcoal-border space-y-4">
                   <div className="flex items-center justify-between border-b border-border-subtle/80 dark:border-charcoal-border pb-2.5">
@@ -1274,60 +1265,45 @@ const ClientVault: React.FC = () => {
                 </div>
               </div>
 
-              {/* Rodapé Fixo (sempre visível) */}
-              <div className="shrink-0 px-6 sm:px-8 py-4 border-t-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-subtle/60 dark:bg-charcoal-bg/80 flex items-center justify-end gap-3">
-                <button
-                  type="button"
+              {/* Rodapé */}
+              <div className="sticky bottom-0 px-6 sm:px-8 py-4 border-t-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper dark:bg-charcoal-bg/95 backdrop-blur-sm flex items-center justify-end gap-3">
+                <RunaButton
+                  variant="secondary"
+                  size="md"
                   onClick={() => setModalOpen(false)}
-                  className="btn-runa-secondary px-5 py-2.5 text-xs font-bold uppercase tracking-[0.12em] cursor-pointer"
+                  className="uppercase tracking-[0.12em]"
                 >
                   Cancelar
-                </button>
-                <button
+                </RunaButton>
+                <RunaButton
                   type="submit"
+                  variant="primary"
+                  size="md"
                   disabled={saving}
-                  className="btn-runa-primary px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] disabled:opacity-50 cursor-pointer"
+                  className="uppercase tracking-[0.14em]"
                 >
                   {saving ? 'Salvando...' : editingId ? 'Salvar Alterações' : 'Salvar no Cofre'}
-                </button>
+                </RunaButton>
               </div>
             </form>
-          </div>,
-          document.body
-        )}
+      </RunaDialog>
 
-      {/* Modal de Link de Briefing / Check-in Gerado via Portal */}
-      {briefingLinkModal &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[9999] bg-[#1A1817]/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setBriefingLinkModal(null);
-            }}
-          >
-            <div className="w-full max-w-lg rounded-[16px] border-[1.5px] border-ink-primary dark:border-paper bg-paper-elevated dark:bg-charcoal-surface shadow-ink-lg overflow-hidden">
-              <div className="px-6 py-5 border-b-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-subtle/60 dark:bg-charcoal-bg/70 flex items-start justify-between gap-4">
-                <div className="space-y-1 min-w-0">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted dark:text-paper/50 block">
-                    {briefingLinkModal.briefing.type === 'MONTHLY_CHECKIN'
-                      ? 'CHECK-IN MÊS 2 · LINK PRONTO'
-                      : 'ONBOARDING · LINK PRONTO'}
-                  </span>
-                  <h2 className="font-display text-2xl font-bold text-ink-primary dark:text-paper truncate">
-                    {briefingLinkModal.client.name}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setBriefingLinkModal(null)}
-                  className="p-2 rounded-[10px] border border-border-subtle dark:border-charcoal-border bg-paper dark:bg-charcoal-surface text-ink-secondary dark:text-paper/75 hover:border-ink-primary dark:hover:border-paper transition-colors cursor-pointer shrink-0"
-                  aria-label="Fechar modal de link"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-
-              <div className="p-6 space-y-5">
+      {/* Modal de Link de Briefing / Check-in Gerado via RunaDialog */}
+      <RunaDialog
+        open={Boolean(briefingLinkModal)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setBriefingLinkModal(null);
+        }}
+        eyebrow={
+          briefingLinkModal?.briefing.type === 'MONTHLY_CHECKIN'
+            ? 'CHECK-IN MÊS 2 · LINK PRONTO'
+            : 'ONBOARDING · LINK PRONTO'
+        }
+        title={briefingLinkModal?.client.name || ''}
+        maxWidthClass="max-w-lg"
+      >
+        {briefingLinkModal && (
+              <div className="space-y-5">
                 <p className="text-xs text-ink-secondary dark:text-paper/70 leading-relaxed">
                   Envie este link exclusivo para o cliente responder por texto ou gravar um áudio direto no navegador, sem precisar criar conta.
                 </p>
@@ -1346,28 +1322,35 @@ const ClientVault: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => handleCopyText(briefingLinkModal.url, 'modal-link')}
-                    className="btn-runa-secondary py-2.5 px-4 text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    {copiedLinkId === 'modal-link' ? <Check size={13} /> : <Copy size={13} />}
-                    <span>{copiedLinkId === 'modal-link' ? 'Link Copiado' : 'Copiar Link'}</span>
-                  </button>
+                  <RunaCopyButton
+                    content={briefingLinkModal.url}
+                    label="Copiar Link"
+                    copiedLabel="Link Copiado"
+                    variant="secondary"
+                    size="sm"
+                    onCopiedChange={(copied) => {
+                      if (copied) {
+                        setCopiedLinkId('modal-link');
+                        showToast('Link copiado para a área de transferência.');
+                      }
+                    }}
+                    className="uppercase tracking-[0.14em] text-[10px]"
+                  />
 
                   <a
                     href={briefingLinkModal.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-runa-secondary py-2.5 px-4 text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2"
+                    className="btn-runa-secondary py-2 px-4 text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2 rounded-[10px]"
                   >
                     <ExternalLink size={13} />
                     <span>Abrir Link</span>
                   </a>
                 </div>
 
-                <button
-                  type="button"
+                <RunaButton
+                  variant="primary"
+                  size="md"
                   disabled={sendingWhatsApp}
                   onClick={() =>
                     handleSendBriefingWhatsApp(
@@ -1376,7 +1359,7 @@ const ClientVault: React.FC = () => {
                       briefingLinkModal.url
                     )
                   }
-                  className="btn-runa-primary w-full py-3 px-4 text-[11px] font-bold uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                  className="w-full uppercase tracking-[0.14em] text-[11px]"
                 >
                   {sendingWhatsApp ? (
                     <Loader2 size={14} className="animate-spin" />
@@ -1390,12 +1373,10 @@ const ClientVault: React.FC = () => {
                       ? 'Enviar no WhatsApp'
                       : 'Enviar no WhatsApp (selecionar contato)'}
                   </span>
-                </button>
+                </RunaButton>
               </div>
-            </div>
-          </div>,
-          document.body
         )}
+      </RunaDialog>
 
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}
