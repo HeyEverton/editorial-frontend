@@ -118,7 +118,10 @@ export async function exportEditorialToPdf(params: {
   const { element, doc, format, backgroundColor } = params;
   const isMobile = format === 'mobile';
   const targetPxWidth = isMobile ? 446 : 1123; // 118mm / 297mm em 96dpi
-  const pagePxHeight = isMobile ? 794 : 1587; // 210mm / 420mm em 96dpi
+  const pageMmWidth = isMobile ? 118 : 297;
+  const pageMmHeight = isMobile ? 210 : 420;
+  // Altura exata de 1 página em px na mesma proporção do jsPDF (evita sobras de arredondamento)
+  const pagePxHeight = Math.floor(targetPxWidth * (pageMmHeight / pageMmWidth));
   const jsPdfFormat: any = isMobile ? [118, 210] : 'a3';
   const safeFilename = `${(doc.title || 'planejamento')
     .toLowerCase()
@@ -160,16 +163,106 @@ export async function exportEditorialToPdf(params: {
     swappedSvgs.push({ svg, img });
   }
 
-  // Estende a altura mínima do documento para múltiplo exato de páginas (elimina faixa branca no rodapé da última página)
-  const prevMinHeight = element.style.minHeight;
-  const naturalHeight = element.scrollHeight || element.offsetHeight;
-  if (naturalHeight > 0) {
-    const totalPages = Math.max(1, Math.ceil(naturalHeight / pagePxHeight));
-    element.style.minHeight = `${totalPages * pagePxHeight}px`;
+  // Medição inteligente de páginas:
+  // Fixa a largura exata do PDF no DOM real para medir alturas reais de cada seção,
+  // mantendo 2+ seções na mesma página quando cabem e empurrando a seção inteira para a
+  // próxima página quando não cabe (sem cortar cards ao meio e sem gerar página final em branco).
+  const prevStyles = {
+    width: element.style.width,
+    minWidth: element.style.minWidth,
+    maxWidth: element.style.maxWidth,
+    minHeight: element.style.minHeight,
+    height: element.style.height,
+    boxSizing: element.style.boxSizing,
+    paddingBottom: element.style.paddingBottom,
+  };
+  const adjustedNodes: Array<{ el: HTMLElement; prevMarginTop: string }> = [];
+
+  const pushNodeToNextPage = (node: HTMLElement, topPad: number) => {
+    const docTop = element.getBoundingClientRect().top;
+    const nodeTop = node.getBoundingClientRect().top - docTop;
+    const yInPage = nodeTop % pagePxHeight;
+    if (yInPage <= topPad + 8) return;
+    const delta = Math.ceil(pagePxHeight - yInPage + topPad);
+    const currentMargin = parseFloat(window.getComputedStyle(node).marginTop) || 0;
+    adjustedNodes.push({ el: node, prevMarginTop: node.style.marginTop });
+    node.style.marginTop = `${currentMargin + delta}px`;
+  };
+
+  element.style.width = `${targetPxWidth}px`;
+  element.style.minWidth = `${targetPxWidth}px`;
+  element.style.maxWidth = `${targetPxWidth}px`;
+  element.style.boxSizing = 'border-box';
+  element.style.minHeight = '0px';
+  element.style.height = 'auto';
+
+  // Força reflow com a largura final do PDF antes das medições
+  void element.offsetHeight;
+
+  const topPad = isMobile ? 28 : 48;
+  const bottomGuard = isMobile ? 28 : 44;
+  const usablePageHeight = pagePxHeight - topPad - bottomGuard;
+
+  const sections = Array.from(element.querySelectorAll<HTMLElement>('[data-pdf-section]'));
+  for (const section of sections) {
+    const docTop = element.getBoundingClientRect().top;
+    const rect = section.getBoundingClientRect();
+    const top = rect.top - docTop;
+    const height = rect.height;
+    if (height <= 0) continue;
+
+    const yInPage = top % pagePxHeight;
+    const remaining = pagePxHeight - yInPage - bottomGuard;
+
+    if (height <= remaining) {
+      // Cabe inteira na página atual (permite 2 ou mais seções na mesma página quando cabem)
+      continue;
+    }
+
+    if (height <= usablePageHeight) {
+      // Não cabe no espaço restante, mas cabe inteira numa página nova → move inteira sem cortar
+      pushNodeToNextPage(section, topPad);
+    } else {
+      // Seção muito longa (> 1 página inteira, ex: carrossel com muitos slides):
+      // Se já estamos abaixo do topo, inicia a seção em uma página limpa
+      if (yInPage > topPad + 140) {
+        pushNodeToNextPage(section, topPad);
+      }
+      // E protege cada card interno atômico (cada slide do carrossel, cena de Reels, Legenda Final)
+      const atomics = Array.from(section.querySelectorAll<HTMLElement>('[data-pdf-atomic="true"]'));
+      for (const atomic of atomics) {
+        const curDocTop = element.getBoundingClientRect().top;
+        const aRect = atomic.getBoundingClientRect();
+        const aTop = aRect.top - curDocTop;
+        const aHeight = aRect.height;
+        if (aHeight <= 0 || aHeight > usablePageHeight) continue;
+        const aYInPage = aTop % pagePxHeight;
+        const aRemaining = pagePxHeight - aYInPage - bottomGuard;
+        if (aHeight > aRemaining) {
+          pushNodeToNextPage(atomic, topPad);
+        }
+      }
+    }
   }
 
+  // Calcula o limite real do último bloco visível para travar o número exato de páginas
+  // (elimina 100% qualquer página em branco extra no final)
+  void element.offsetHeight;
+  const finalDocTop = element.getBoundingClientRect().top;
+  let maxContentBottom = 0;
+  for (const section of sections) {
+    const bottom = section.getBoundingClientRect().bottom - finalDocTop;
+    if (bottom > maxContentBottom) maxContentBottom = bottom;
+  }
+  const contentHeight = maxContentBottom > 0 ? maxContentBottom + bottomGuard : element.scrollHeight;
+  const totalPages = Math.max(1, Math.ceil(contentHeight / pagePxHeight));
+  // Subtrai 2px da altura total para evitar que arredondamentos do jsPDF criem 1 página vazia extra
+  const exactTotalHeight = totalPages * pagePxHeight - 2;
+  element.style.height = `${exactTotalHeight}px`;
+  element.style.paddingBottom = '0px';
+
   // Limita a altura do canvas abaixo de 15.500px para evitar truncamento silencioso do Chrome em documentos longos
-  const effectiveHeight = Math.max(naturalHeight, element.scrollHeight || pagePxHeight);
+  const effectiveHeight = Math.max(exactTotalHeight, pagePxHeight);
   const safeScale =
     effectiveHeight * 2 > 15200
       ? Math.max(1.25, Math.min(2, Math.floor((15200 / effectiveHeight) * 100) / 100))
@@ -189,6 +282,7 @@ export async function exportEditorialToPdf(params: {
       x: 0,
       y: 0,
       width: targetPxWidth,
+      height: exactTotalHeight,
       windowWidth: targetPxWidth,
       letterRendering: true,
       onclone: (clonedDoc: Document) => {
@@ -232,16 +326,28 @@ export async function exportEditorialToPdf(params: {
       },
     },
     jsPDF: { unit: 'mm', format: jsPdfFormat, orientation: 'portrait' },
-    pagebreak: {
-      mode: ['css', 'legacy'],
-      avoid: ['.page-break-avoid'],
-    },
+    // Paginação já calculada com precisão pixel a pixel por applySmartPagination acima
+    pagebreak: { mode: [] as any },
   };
 
   try {
-    await html2pdf().set(opt).from(element).save();
+    const worker = html2pdf().set(opt).from(element).toPdf();
+    const pdf = await worker.get('pdf');
+    while (pdf && pdf.internal && pdf.internal.getNumberOfPages() > totalPages) {
+      pdf.deletePage(pdf.internal.getNumberOfPages());
+    }
+    pdf.save(safeFilename);
   } finally {
-    element.style.minHeight = prevMinHeight;
+    element.style.width = prevStyles.width;
+    element.style.minWidth = prevStyles.minWidth;
+    element.style.maxWidth = prevStyles.maxWidth;
+    element.style.minHeight = prevStyles.minHeight;
+    element.style.height = prevStyles.height;
+    element.style.boxSizing = prevStyles.boxSizing;
+    element.style.paddingBottom = prevStyles.paddingBottom;
+    for (let i = adjustedNodes.length - 1; i >= 0; i--) {
+      adjustedNodes[i].el.style.marginTop = adjustedNodes[i].prevMarginTop;
+    }
     for (const { svg, img } of swappedSvgs) {
       if (img.parentNode) {
         img.parentNode.replaceChild(svg, img);

@@ -349,6 +349,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
       `}</style>
       {/* 1. CAPA DO PLANEJAMENTO */}
       {settings.showCover && (
+        <div data-pdf-section="cover">
         <InteractiveBlock
           interactive={isInteractive}
           label="Capa do Dossiê"
@@ -383,9 +384,11 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
             </p>
           </header>
         </InteractiveBlock>
+        </div>
       )}
       {/* 2. ARQUITETURA ESTRATÉGICA */}
       {settings.showArchitecture && (
+        <div data-pdf-section="architecture">
         <InteractiveBlock
           interactive={isInteractive}
           label="Estratégia Base"
@@ -422,6 +425,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
             </div>
           </section>
         </InteractiveBlock>
+        </div>
       )}
 
       {/* 3. CALENDÁRIO DIÁRIO */}
@@ -431,7 +435,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
             PLANO DE EXECUÇÃO <span className={`h-px flex-1`} style={{ backgroundColor: docBorderColor }}></span>
           </h2>
           {doc.sessions.map((sessionPlan, idx) => (
-            <div key={idx} className={`border-t pt-12 relative overflow-hidden`} style={{ borderColor: docBorderColor }}>
+            <div key={idx} data-pdf-section="session" className={`border-t pt-12 relative overflow-hidden`} style={{ borderColor: docBorderColor }}>
               
               {settings.watermarkImage && (
                 <img 
@@ -610,7 +614,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                       
                       <div className="space-y-10">
                         {sessionPlan.reelsScript.scenes.map((scene) => (
-                          <div key={scene.sceneNumber} className="relative pl-12 border-l page-break-avoid" style={{ borderColor: docBorderColor }}>
+                          <div key={scene.sceneNumber} data-pdf-atomic="true" className="relative pl-12 border-l page-break-avoid" style={{ borderColor: docBorderColor }}>
                             <span className="absolute -left-3 top-0 text-[36px] font-bold leading-none opacity-20" style={{ color: settings.colorTitle }}>
                               {scene.sceneNumber}
                             </span>
@@ -703,7 +707,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                       ) : (
                         <div className="space-y-10">
                           {sessionPlan.carouselSlides.map((slide) => (
-                            <div key={slide.slideNumber} className={`border shadow-sm hover:shadow-2xl transition-shadow page-break-avoid overflow-hidden`} style={{ backgroundColor: settings.colorCard, borderColor: docBorderColor, color: settings.colorCardText }}>
+                            <div key={slide.slideNumber} data-pdf-atomic="true" className={`border shadow-sm hover:shadow-2xl transition-shadow page-break-avoid overflow-hidden`} style={{ backgroundColor: settings.colorCard, borderColor: docBorderColor, color: settings.colorCardText }}>
                               <div className="flex justify-between items-center p-5 opacity-90 border-b" style={{ backgroundColor: settings.colorBackground, color: settings.colorTitle }}>
                                 <span className="text-[10px] font-bold">TELA {slide.slideNumber < 10 ? `0${slide.slideNumber}` : slide.slideNumber}</span>
                               </div>
@@ -761,6 +765,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                   ) : null}
 
                   {/* LEGENDA */}
+                  <div data-pdf-atomic="true">
                   <InteractiveBlock
                     interactive={isInteractive}
                     label={`Legenda Final · Sessão 0${idx + 1}`}
@@ -793,6 +798,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                       </div>
                     </div>
                   </InteractiveBlock>
+                  </div>
                 </div>
               </div>
             </div>
@@ -802,6 +808,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
 
       {/* 5. VEREDITO */}
       {settings.showFooter && (
+        <div data-pdf-section="footer">
         <InteractiveBlock
           interactive={isInteractive}
           label="Veredito & Assinaturas"
@@ -867,6 +874,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
             </div>
           </footer>
         </InteractiveBlock>
+        </div>
       )}
       </div>
 
