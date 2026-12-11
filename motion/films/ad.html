@@ -2,351 +2,463 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Runa — Anúncio</title>
+<title>Runa 2.0 — Anúncio</title>
 <link rel="stylesheet" href="../assets/fonts.css">
-<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<style>html,body{margin:0;background:#161413;overflow:hidden}canvas{display:block}</style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <script src="../lib/motion.js"></script>
+<script src="../assets/runa-logo-paths.js"></script>
 <script src="../lib/film.js"></script>
 <script src="../assets/layout.js"></script>
 <script>
 // ════════════════════════════════════════════════════════════════════
-//  RUNA — ANÚNCIO · 24 s · 120 BPM (batida 0,5 s · compasso 2 s) · 9:16 / 1:1 / 16:9
-//  Roteiro em docs/shotlists.md. Toda cena desenha contra o layout L (por formato), nunca
-//  contra pixels fixos; títulos passam por fit() e nunca estouram a coluna.
+//  RUNA 2.0 — ANÚNCIO · 24 s · 120 BPM (batida 0,5 s · compasso 2 s) · 9:16 / 1:1 / 16:9
+//  Roteiro em docs/shotlists.md · Identidade Runa 2.0 (Papel & Nanquim + Fraunces + Plus Jakarta Sans)
 // ════════════════════════════════════════════════════════════════════
-const { clamp, lerp, sp, track, trackObj, indicator, swapAlpha, easeOut, easeInOut } = M;
-const { W, H, V, SQ, U, g, C, F, IMG, bg, text, measure, label, fit, kinetic, para, wrap, rune, wordmark,
-        rrect, screen, camera, cursor, ripple, cursorAt, drawGrain } = FILM_RT;
-const DUR = 24, BPM = 120, B = 0.5;
+const { clamp, lerp, sp, track, trackObj, anticipation, innerRadius, pendulum, indicator, swapAlpha, easeOut, easeInOut } = M;
+const { W, H, V, SQ, U, g, C, F, IMG, bg, text, measure, label, fit, kinetic, para, wrap, odometer,
+        runaLogo, rrect, pillMorph, screen, camera, whipCamera, pressScale, cursor, ripple, cursorAt, drawGrain } = FILM_RT;
+const DUR = 24, BPM = 120;
 const HZ = !V && !SQ;
+const LAY = window.LAYOUT_DATA || {};
 
-// ── Layout por formato: coluna de título + área visual que nunca se cruzam ──
-//   16:9 → título à esquerda, visual à direita · 1:1 → título em cima · 9:16 → título em cima,
-//   visual no meio, 280 px livres embaixo para a interface do Reels/Stories.
-const L = V ? { hx: 84, headW: 912, headY: 230, base: 100, vis: { x: 84, y: 760, w: 912, h: 860 } }
-  : SQ ? { hx: 72, headW: 936, headY: 92, base: 76, vis: { x: 72, y: 380, w: 936, h: 628 } }
-  : { hx: 120, headW: 720, headY: 300, base: 98, vis: { x: 960, y: 110, w: 840, h: 860 } };
+// ── Layout por formato: coluna de título + área visual sem sobreposição ──
+//   16:9 → título à esquerda, visual macro à direita · 1:1 → título em cima · 9:16 → 280px livres embaixo (Reels)
+const L = V ? { hx: 84, headW: 912, headY: 220, base: 92, vis: { x: 84, y: 740, w: 912, h: 860 } }
+  : SQ ? { hx: 72, headW: 936, headY: 88, base: 72, vis: { x: 72, y: 376, w: 936, h: 632 } }
+  : { hx: 112, headW: 710, headY: 270, base: 90, vis: { x: 940, y: 110, w: 868, h: 860 } };
 for (const k of ['hx', 'headW', 'headY', 'base']) L[k] *= U;
 for (const k of ['x', 'y', 'w', 'h']) L.vis[k] *= U;
 
-// Título de duas linhas no topo da coluna. Devolve a base da última linha.
 function headline(t, lines, o = {}) {
-  const size = fit(lines, (o.size || L.base), L.headW, { fam: F.serif, weight: 500 });
+  const size = fit(lines, (o.size || L.base), L.headW, { fam: F.serif, weight: o.weight || 700, italic: o.italic });
   const y = (o.y ?? L.headY) + size;
-  kinetic(t, lines.map((w) => ({ words: w, size, weight: 500, color: o.color || C.ink })), L.hx, y, { t0: o.t0 ?? 0.05, t1: o.t1 });
+  const spec = lines.map((w, idx) => ({
+    words: w,
+    size,
+    fam: F.serif,
+    weight: idx === 1 && o.italicSecond ? 400 : (o.weight || 700),
+    italic: idx === 1 && !!o.italicSecond,
+    color: idx === 1 && o.secondColor ? o.secondColor : (o.color || C.ink),
+  }));
+  kinetic(t, spec, L.hx, y, { t0: o.t0 ?? 0.05, t1: o.t1 });
   return { size, bottom: y + size * 1.06 * (lines.length - 1) };
 }
 
-// ── Cues de som (lidos pelo audio.mjs) ──
+// ── Cues de som (lidos pelo audio.mjs com ducking automático) ──
 const CUES = [];
 const cue = (t, type, gain = 1) => CUES.push({ t: +t.toFixed(3), type, gain });
 
-// ════════ 1 — Gancho: o problema, cirúrgico (0 – 3) ════════
-const ROWS = [['Seg', 'Post', 'Dica rápida'], ['Ter', 'Reels', 'Trend do momento'], ['Qua', 'Story', 'Bastidor'],
-  ['Qui', 'Carrossel', '5 erros comuns'], ['Sex', 'Post', 'Frase motivacional'], ['Sáb', 'Reels', 'Antes e depois'],
-  ['Dom', 'Story', 'Caixinha'], ['Seg', 'Post', 'Dica rápida'], ['Ter', 'Reels', 'Trend do momento']];
-cue(0.0, 'impact', 0.9); cue(1.5, 'impact', 0.8);
-ROWS.forEach((_, i) => cue(0.35 + i * 0.12, 'tick', 0.45));
-cue(2.75, 'whoosh');
+// ════════ 1 — Gancho: Chega de lista de ideias (0 – 3) ════════
+const ROWS = [
+  ['Seg', 'Post', 'Dica rápida'],
+  ['Ter', 'Reels', 'Trend do momento'],
+  ['Qua', 'Story', 'Bastidor'],
+  ['Qui', 'Carrossel', '5 erros comuns'],
+  ['Sex', 'Post', 'Frase motivacional'],
+  ['Sáb', 'Reels', 'Antes e depois'],
+  ['Dom', 'Story', 'Caixinha'],
+  ['Seg', 'Post', 'Dica rápida'],
+];
+cue(0.0, 'impact', 0.85); cue(1.5, 'impact', 0.8);
+ROWS.forEach((_, i) => cue(0.32 + i * 0.11, 'tick', 0.42));
+cue(2.72, 'whip', 0.95);
 function sceneHook(t) {
-  bg(C.black);
-  // a planilha que o cliente recebe: tabela real, fria, sem hierarquia
-  const v = L.vis, rh = 64 * U, cols = [0, 130 * U, 330 * U];
+  bg(C.darkBg);
+  const v = L.vis, rh = 64 * U, cols = [0, 128 * U, 315 * U];
   const nRows = Math.min(ROWS.length, Math.floor((v.h - rh) / rh));
-  g.save(); g.beginPath(); g.rect(v.x, v.y, v.w, v.h); g.clip();
-  const hIn = sp(t - 0.25, 'ui');
-  label('Planejamento editorial · v7_final_FINAL.xlsx', v.x, v.y + 34 * U, { size: 22 * U, color: C.stone, alpha: hIn * (1 - clamp((t - 2.6) / 0.2)) });
+  const outerR = 16 * U;
+
+  // Cartão frio da planilha antiga com antecipação curta antes de cair acelerando
+  const ant = anticipation(t, 2.48, 0.14, 18 * U);
+  g.save();
+  rrect(v.x, v.y, v.w, v.h, outerR);
+  g.clip();
+  const hIn = sp(t - 0.22, 'ui');
+  const hOut = clamp((t - 2.55) / 0.22);
+  text('pauta_cliente_v7_FINAL.xlsx', v.x + 20 * U, v.y + 38 * U + ant, {
+    size: 20 * U, fam: F.mono, weight: 500, color: C.stone, alpha: clamp(hIn * 1.4) * (1 - hOut),
+  });
   for (let i = 0; i < nRows; i++) {
-    const pin = sp(t - 0.35 - i * 0.12, 'ui');
-    const fall = clamp((t - 2.45 - (nRows - i) * 0.025) / 0.45);   // sai acelerando
-    const y = v.y + rh + i * rh + (1 - pin) * 24 * U + fall * fall * fall * 700 * U;
-    const a = clamp(pin * 1.4) * (1 - clamp(fall * 1.5));
+    const pin = sp(t - 0.32 - i * 0.11, 'ui');
+    const fall = clamp((t - 2.44 - (nRows - i) * 0.022) / 0.44);
+    const y = v.y + rh + i * rh + (1 - pin) * 26 * U + ant + fall * fall * fall * 740 * U;
+    const a = clamp(pin * 1.4) * (1 - clamp(fall * 1.45));
     if (a <= 0) continue;
     g.save(); g.globalAlpha = a;
-    g.fillStyle = i % 2 ? '#0E0E0D' : '#161615'; g.fillRect(v.x, y, v.w, rh - 2 * U);
-    ROWS[i].forEach((cell, k) => text(cell, v.x + 22 * U + cols[k], y + rh * 0.62, { size: 24 * U, fam: F.sans, weight: 400, color: k === 2 ? C.mist : C.stone }));
+    rrect(v.x, y, v.w, rh - 6 * U, innerRadius(outerR, 6 * U));
+    g.fillStyle = i % 2 ? '#1B1918' : '#23201E';
+    g.fill();
+    ROWS[i].forEach((cell, k) => {
+      text(cell, v.x + 22 * U + cols[k], y + rh * 0.58, {
+        size: 22 * U, fam: k === 0 ? F.mono : F.sans, weight: k === 2 ? 500 : 400,
+        color: k === 2 ? C.paper : C.stone, alpha: k === 2 ? 0.72 : 0.65,
+      });
+    });
     g.restore();
   }
   g.restore();
-  // título: duas frases, uma por compasso e meio
-  headline(t, ['Sua estratégia', 'vale seis dígitos.'], { color: C.white, t0: 0.02, t1: 1.38 });
-  headline(t, ['Seu cliente', 'recebe uma planilha.'], { color: C.white, t0: 1.5, t1: 2.72 });
+
+  headline(t, ['Chega de lista', 'de ideias soltas.'], { color: C.paper, secondColor: C.mist, italicSecond: true, t0: 0.02, t1: 1.38 });
+  headline(t, ['Entregue um', 'Dossiê Runa.'], { color: C.paper, secondColor: C.paper, italicSecond: true, t0: 1.5, t1: 2.72 });
 }
 
-// ════════ 2 — Revelação: a runa ᚱ é desenhada, nasce a marca (3 – 5) ════════
-cue(3.0, 'drop'); [3.12, 3.3, 3.48, 3.66].forEach((t) => cue(t, 'tick', 0.7)); cue(3.9, 'chime', 0.9);
+// ════════ 2 — Revelação Runa 2.0 (3 – 5) ════════
+cue(3.0, 'drop', 0.85); [3.15, 3.35, 3.55].forEach((t) => cue(t, 'tick', 0.55)); cue(3.85, 'confirm', 0.9);
 function sceneReveal(t) {
   bg(C.paper);
-  // runa grande em cima, logotipo embaixo (lado a lado lia "RRUNA")
-  const rs = (V ? 400 : SQ ? 230 : 250) * U;
-  const top = V ? 560 * U : SQ ? 150 * U : 190 * U;
-  rune(L.hx + rs * 0.21, top + rs / 2, rs, clamp((t - 0.08) / 0.8), { color: C.ink, lw: rs * 0.06 });
-  const cy = top + rs + (V ? 190 : 150) * U;
-  // logotipo entra por máscara da esquerda (mola pesada)
-  const ws = (V ? 150 : SQ ? 112 : 124) * U, wx = L.hx;
-  const pm = sp(t - 0.7, 'heavy');
-  g.save(); g.beginPath(); g.rect(wx - 10 * U, cy - ws, (measure('RUNA', { size: ws, fam: F.serif, weight: 500, ls: ws * 0.22 }) + 20 * U) * pm, ws * 1.4); g.clip();
-  wordmark(wx + (1 - pm) * -40 * U, cy + ws * 0.36, ws);
-  g.restore();
-  // risco de bronze sob o logotipo — o único acento da cena
-  const pr = sp(t - 1.0, 'ui');
-  g.fillStyle = C.bronze; g.fillRect(wx, cy + ws * 0.62, 120 * U * pr, 4 * U);
-  const sz = (V ? 40 : 34) * U;
-  const lines = wrap('Arquitetura editorial com direção criativa.', V ? L.headW : SQ ? L.headW : 760 * U, { size: sz, fam: F.sans, weight: 300 });
-  para(t, lines, L.hx, cy + ws * 0.62 + (V ? 110 : 90) * U, { size: sz, fam: F.sans, weight: 300, color: C.graphite, t0: 1.05 });
+  const logoH = (V ? 300 : SQ ? 210 : 240) * U;
+  const top = V ? 520 * U : SQ ? 170 * U : 210 * U;
+  const pLogo = clamp((t - 0.06) / 0.85);
+  runaLogo(L.hx, top, logoH, { variant: 'stacked', align: 'left', color: C.ink, p: pLogo });
+
+  // Traço editorial nanquim abaixo da logo
+  const pr = sp(t - 0.36, 'ui');
+  g.fillStyle = C.ink;
+  g.fillRect(L.hx, top + logoH + 34 * U, 128 * U * pr, 3 * U);
+
+  const sz = (V ? 46 : SQ ? 36 : 42) * U;
+  const lines = wrap('Planejamento editorial com cara de agência.', V || SQ ? L.headW : 820 * U, { size: sz, fam: F.serif, weight: 600 });
+  para(t, lines, L.hx, top + logoH + (V ? 120 : 102) * U, { size: sz, fam: F.serif, weight: 600, color: C.ink, t0: 0.42 });
+
+  const subSz = (V ? 24 : 22) * U;
+  para(t, ['Para social medias e designers.'], L.hx, top + logoH + (V ? 260 : 196) * U, {
+    size: subSz, fam: F.mono, weight: 500, color: C.graphite, t0: 0.68,
+  });
 }
 
-// ════════ 3 — O Cérebro Digital Duplo (5 – 11) ════════
-// Diretor Criativo e Arquiteto Editorial conversam: um fala em cada batida, o outro responde.
-// O conteúdo vem do plano real gerado no app (capture.mjs → Clínica Lumière).
+// ════════ 3 — 5 Perguntas + Dois Especialistas + Odômetro (5 – 11) ════════
 const DIRETOR = [
-  [6.5, 'Gancho · 0 a 3 s', 'Ninguém vai perceber. E esse é o ponto.'],
-  [7.5, 'Carrossel · tela 1', 'Você não precisa parecer “feita”.'],
-  [8.5, 'Roteiro · cena 2', 'Close na pele. “Expressão preservada.”'],
-  [9.5, 'Direção visual', 'Serifa grande, luz natural, paleta creme.'],
+  [5.75, 'Gancho · 0 a 3 s', 'Ninguém vai perceber. E esse é o ponto.'],
+  [6.95, 'Carrossel · tela 1', 'Você não precisa parecer “feita”.'],
+  [8.1, 'Roteiro · cena 2', 'Close na pele. “Expressão preservada.”'],
+  [9.15, 'Direção de arte', 'Serifa grande, luz natural, paleta creme.'],
 ];
 const ARQUITETO = [
-  [7.0, 'Psicologia do espectador', 'Alívio: existe um jeito de fazer sem exagerar.'],
-  [8.0, 'Intenção estratégica', 'Quebrar a principal objeção da paciente.'],
-  [9.0, 'Hierarquia da narrativa', 'Manifesto, educação, prova, convite.'],
-  [10.0, 'Psicologia do espectador', 'Curiosidade e identificação.'],
+  [6.1, 'Psicologia', 'Alívio: existe um jeito sem exagerar.'],
+  [7.4, 'Intenção', 'Quebrar a principal objeção do cliente.'],
+  [8.65, 'Sequência', 'Manifesto, educação, prova e convite.'],
+  [9.85, 'Jornada', 'Coerência entre Reels, carrossel e stories.'],
 ];
-cue(5.0, 'whoosh'); cue(6.0, 'impact', 0.6);
-[...DIRETOR, ...ARQUITETO].forEach(([t]) => { cue(t, 'pop', 0.55); cue(t + 0.02, 'tick', 0.4); });
-function panel(t, r, name, role, flashes, side) {
-  const pin = sp(t - 5.6 - side * 0.12, 'ui');
-  const pad = (SQ ? 30 : 40) * U;
-  const y = r.y + (1 - pin) * 40 * U;
-  g.save(); g.globalAlpha = clamp(pin * 1.3);
-  g.fillStyle = '#1A1918'; g.fillRect(r.x, y, r.w, r.h);
-  // nome do cérebro e papel
-  const ns = fit([name], (V ? 46 : SQ ? 36 : 40) * U, r.w - pad * 2, { fam: F.serif, weight: 500 });
-  text(name, r.x + pad, y + pad + ns, { size: ns, fam: F.serif, weight: 500, color: C.white });
-  label(role, r.x + pad, y + pad + ns + 38 * U, { size: (SQ ? 19 : 21) * U, color: C.mist, weight: 400 });
-  // indicador: barra de bronze que cresce quando este lado fala
+cue(5.0, 'whip', 0.9); cue(5.5, 'tick', 0.5); cue(5.75, 'tick', 0.5); cue(6.0, 'confirm', 0.75);
+[...DIRETOR, ...ARQUITETO].forEach(([t]) => { cue(t, 'pop', 0.5); cue(t + 0.02, 'tick', 0.35); });
+function specialistPanel(t, r, name, role, flashes, side) {
+  const pin = sp(t - 5.55 - side * 0.12, 'ui');
+  const pad = (SQ ? 28 : 36) * U;
+  const outerR = 16 * U;
+  const y = r.y + (1 - pin) * 34 * U;
+  g.save(); g.globalAlpha = clamp(pin * 1.35);
+  rrect(r.x, y, r.w, r.h, outerR);
+  g.fillStyle = C.darkSurface; g.fill();
+  g.lineWidth = 1.5 * U; g.strokeStyle = C.darkBorder; g.stroke();
+
   let cur = -1; for (let i = 0; i < flashes.length; i++) if (t >= flashes[i][0]) cur = i;
-  const speaking = cur >= 0 && t - flashes[cur][0] < 0.5;
   const bar = sp(t - (cur >= 0 ? flashes[cur][0] : 99), 'snappy') * (1 - (cur >= 0 ? sp(t - flashes[cur][0] - 0.5, 'ui') : 0));
-  g.fillStyle = C.bronze; g.fillRect(r.x, y, 5 * U, r.h * (0.15 + 0.85 * bar));
-  // cartão que troca: entra depois da troca, sai antes da próxima (swapAlpha) + sobe 24 px
-  const bodyS = (V ? 50 : SQ ? 32 : 40) * U;
-  const ky = y + r.h * (V ? 0.42 : 0.40);
+  g.save(); rrect(r.x, y, r.w, r.h, outerR); g.clip();
+  g.fillStyle = side === 0 ? C.paper : C.successLight;
+  g.fillRect(r.x, y, 5 * U, r.h * (0.14 + 0.86 * bar));
+  g.restore();
+
+  const ns = fit([name], (V ? 42 : SQ ? 34 : 38) * U, r.w - pad * 2, { fam: F.serif, weight: 600 });
+  text(name, r.x + pad, y + pad + ns, { size: ns, fam: F.serif, weight: 600, color: C.paper });
+  text(role, r.x + pad, y + pad + ns + 34 * U, { size: (SQ ? 17 : 19) * U, fam: F.mono, weight: 500, color: C.stone });
+
+  const bodyS = (V ? 44 : SQ ? 30 : 36) * U;
+  const ky = y + r.h * (V ? 0.44 : 0.42);
   for (let i = 0; i < flashes.length; i++) {
     const [a, kick, body] = flashes[i];
     const b = i + 1 < flashes.length ? flashes[i + 1][0] : 10.85;
     const al = swapAlpha(t, a, b); if (al <= 0) continue;
-    const rise = (1 - sp(t - a, 'ui')) * 24 * U;
+    const rise = (1 - sp(t - a, 'ui')) * 20 * U;
     g.save(); g.globalAlpha *= al;
-    label(kick, r.x + pad, ky + rise, { size: (SQ ? 19 : 22) * U, color: C.bronzeLight, weight: 500 });
+    text(kick, r.x + pad, ky + rise, { size: (SQ ? 17 : 19) * U, fam: F.mono, weight: 500, color: C.successLight });
     const lines = wrap(body, r.w - pad * 2, { size: bodyS, fam: F.serif }).slice(0, 4);
-    lines.forEach((ln, k) => text(ln, r.x + pad, ky + 26 * U + bodyS * 1.1 + k * bodyS * 1.18 + rise, { size: bodyS, fam: F.serif, weight: 400, color: C.white }));
+    lines.forEach((ln, k) => text(ln, r.x + pad, ky + 24 * U + bodyS * 1.1 + k * bodyS * 1.18 + rise, { size: bodyS, fam: F.serif, weight: 400, color: C.paper }));
     g.restore();
   }
   g.restore();
-  return speaking;
 }
 function sceneBrain(t0) {
-  const t = t0 + 5.0;            // tempo absoluto do filme (cues ficam legíveis)
-  bg(C.ink);
-  const hl = headline(t0, ['Dois cérebros.', 'Uma só direção.'], { color: C.white, t0: 0.05, t1: 5.62 });
+  const t = t0 + 5.0;
+  bg(C.darkBg);
+  const hl = headline(t0, ['Dois especialistas', 'no seu planejamento.'], { color: C.paper, secondColor: C.mist, italicSecond: true, t0: 0.05, t1: 5.62 });
+
+  // Odômetro tabular (01 → 05 perguntas) + morph de status (Briefing → Estratégia pronta) no 16:9 e 9:16
+  if (HZ) {
+    const oy = hl.bottom + 98 * U;
+    const oIn = sp(t0 - 0.3, 'ui'), oOut = clamp((t0 - 5.55) / 0.25);
+    g.save(); g.globalAlpha = clamp(oIn * 1.4) * (1 - oOut);
+    odometer(t0, 0.35, 1, 5, L.hx, oy, { minDigits: 2, suffix: ' perguntas', size: 48 * U, fam: F.serif, weight: 700, color: C.paper });
+    pillMorph(t0, 1.4,
+      { x: L.hx, y: oy + 36 * U, w: 220 * U, h: 52 * U, r: 26 * U },
+      { x: L.hx, y: oy + 36 * U, w: 290 * U, h: 52 * U, r: 26 * U },
+      'Briefing guiado', 'Estratégia pronta',
+      { fillA: C.darkSurface, fillB: C.success, textA: C.mist, textB: C.paper, border: true, borderColor: C.darkBorder, fontSize: 19 * U }
+    );
+    g.restore();
+  }
+
   const vv = L.vis, gap = 20 * U;
-  // no 16:9 os painéis não ocupam a altura toda: bloco centrado de 600 px
-  const v = HZ ? { x: vv.x, y: vv.y + (vv.h - 600 * U) / 2, w: vv.w, h: 600 * U } : vv;
+  const v = HZ ? { x: vv.x, y: vv.y + (vv.h - 620 * U) / 2, w: vv.w, h: 620 * U } : vv;
   const r1 = V ? { x: v.x, y: v.y, w: v.w, h: (v.h - gap) / 2 } : { x: v.x, y: v.y, w: (v.w - gap) / 2, h: v.h };
   const r2 = V ? { x: v.x, y: v.y + r1.h + gap, w: v.w, h: r1.h } : { x: v.x + r1.w + gap, y: v.y, w: r1.w, h: v.h };
-  panel(t, r1, 'Diretor Criativo', 'Roteiros, ganchos e cenas', DIRETOR, 0);
-  panel(t, r2, 'Arquiteto Editorial', 'Psicologia, intenção e ordem', ARQUITETO, 1);
-  // a ponte: um pulso de bronze cruza o vão a cada troca de fala
+  specialistPanel(t, r1, 'Diretor Criativo', 'Cuida do impacto', DIRETOR, 0);
+  specialistPanel(t, r2, 'Arquiteto Editorial', 'Cuida da organização', ARQUITETO, 1);
+
+  // Pulso cruzando entre os dois especialistas nas trocas de batida
   [...DIRETOR.map(([a]) => [a, 0]), ...ARQUITETO.map(([a]) => [a, 1])].forEach(([a, from]) => {
-    const p = clamp((t - a) / 0.35); if (p <= 0 || p >= 1) return;
+    const p = clamp((t - a) / 0.34); if (p <= 0 || p >= 1) return;
     const e = easeInOut(p);
     const ax = V ? v.x + v.w * 0.5 : r1.x + r1.w, ay = V ? r1.y + r1.h : v.y + v.h * 0.5;
     const bx = V ? ax : r2.x, by = V ? r2.y : ay;
     const dir = from === 0 ? e : 1 - e;
-    g.fillStyle = C.bronzeLight; g.globalAlpha = Math.sin(p * Math.PI);
+    g.fillStyle = C.successLight; g.globalAlpha = Math.sin(p * Math.PI);
     g.beginPath(); g.arc(lerp(ax, bx, dir), lerp(ay, by, dir), 6 * U, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
   });
-  // linha de apoio no 16:9 (coluna do título tem espaço)
-  if (HZ) para(t0, wrap('Um pensa a cena. O outro pensa em quem assiste.', L.headW, { size: 30 * U, fam: F.sans, weight: 300 }),
-    L.hx, hl.bottom + 90 * U, { size: 30 * U, fam: F.sans, weight: 300, color: C.mist, t0: 1.0, t1: 5.6 });
 }
 
-// ════════ 4 — Renderização instantânea + presets (11 – 15) ════════
+// ════════ 4 — Um clique, outra identidade (whipCamera + presets reais) (11 – 15) ════════
 const PRESETS = [['doc_standard', 'Standard'], ['doc_classic_gold', 'Classic Gold'], ['doc_dark_onyx', 'Dark Onyx'], ['doc_minimal_sand', 'Minimal Sand']];
-const PT = [0, 13.0, 13.5, 14.0];                      // trocas de preset (tempo absoluto)
-cue(11.0, 'drop', 0.8); for (let i = 0; i < 6; i++) cue(11.12 + i * 0.09, 'paper', 0.25);
-cue(12.0, 'whoosh', 0.6); PT.slice(1).forEach((t) => { cue(t - 0.03, 'click', 0.8); cue(t, 'swoosh', 0.8); });
-function docView(t, r, img, camY, bands) {
-  const s = r.w / 896, rh = r.h / s, sy = camY - rh / 2;
-  if (!bands) return screen(IMG[img], r, { cx: 448, cy: camY, w: 896 }, { fill: '#fff', radius: 2 * U });
-  // montagem: a página chega em faixas, de cima para baixo (stagger de 90 ms, sobe 32 px)
+const PT = [0, 12.9, 13.45, 14.0];
+cue(11.0, 'drop', 0.75); for (let i = 0; i < 6; i++) cue(11.1 + i * 0.08, 'paper', 0.22);
+cue(12.0, 'whip', 0.7);
+PT.slice(1).forEach((t) => { cue(t - 0.08, 'press', 0.65); cue(t - 0.02, 'click', 0.75); cue(t + 0.01, 'whip', 0.6); });
+function docView(t, r, img, cam, bands) {
+  const s = r.w / cam.w, rh = r.h / s, sy = cam.cy - rh / 2;
+  if (!bands) return screen(IMG[img], r, cam, { fill: '#fff', radius: 12 * U, border: true, borderColor: C.border });
   const N = 6, bh = r.h / N;
   for (let i = 0; i < N; i++) {
-    const p = sp(t - 0.1 - i * 0.09, 'ui');
+    const p = sp(t - 0.08 - i * 0.08, 'ui');
     if (p <= 0.001) continue;
     g.save(); g.globalAlpha = clamp(p * 1.5);
-    g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip();
+    rrect(r.x, r.y, r.w, r.h, 12 * U); g.clip();
     g.fillStyle = '#fff'; g.fillRect(r.x, r.y + i * bh + (1 - p) * 32 * U, r.w, bh + 1);
-    g.drawImage(IMG[img], 0, sy + i * bh / s, 896, bh / s, r.x, r.y + i * bh + (1 - p) * 32 * U, r.w, bh + 1);
+    g.drawImage(IMG[img], 0, sy + i * bh / s, 894, bh / s, r.x, r.y + i * bh + (1 - p) * 32 * U, r.w, bh + 1);
     g.restore();
   }
 }
 function sceneRender(t0) {
   const t = t0 + 11.0;
   bg(C.paper);
-  const hl1 = headline(t0, ['Do texto bruto', 'à revista de luxo.'], { t0: 0.05, t1: 1.9 });
-  const hl2 = headline(t0, ['Presets curados.', 'Outra identidade.'], { t0: 2.0, t1: 3.72 });
-  // seletor de presets com indicador que estica (borda de ataque rígida, de fuga macia)
-  const py = Math.max(hl1.bottom, hl2.bottom) + (V ? 90 : SQ ? 62 : 90) * U;
-  const ps = (V ? 26 : SQ ? 21 : 24) * U, gapX = (V ? 34 : SQ ? 26 : 30) * U;
+  const hl1 = headline(t0, ['Responda 5 perguntas.', 'Veja o Dossiê nascer.'], { secondColor: C.graphite, italicSecond: true, t0: 0.04, t1: 1.8 });
+  const hl2 = headline(t0, ['Um clique,', 'outra identidade.'], { secondColor: C.graphite, italicSecond: true, t0: 1.9, t1: 3.72 });
+
+  // Seletor de presets com indicador elástico (borda de ataque snappy, fuga macia)
+  const py = Math.max(hl1.bottom, hl2.bottom) + (V ? 84 : SQ ? 56 : 86) * U;
+  const ps = (V ? 25 : SQ ? 20 : 23) * U, gapX = (V ? 30 : SQ ? 24 : 28) * U;
   const xs = []; let xx = L.hx;
-  PRESETS.forEach(([, n]) => { xs.push(xx); xx += measure(n, { size: ps, fam: F.sans, weight: 500 }) + gapX; });
-  const ws = PRESETS.map(([, n]) => measure(n, { size: ps, fam: F.sans, weight: 500 }));
-  const pin = sp(t0 - 1.7, 'ui'), pout = clamp((t0 - 3.75) / 0.2);
+  PRESETS.forEach(([, n]) => { xs.push(xx); xx += measure(n, { size: ps, fam: F.sans, weight: 600 }) + gapX; });
+  const ws = PRESETS.map(([, n]) => measure(n, { size: ps, fam: F.sans, weight: 600 }));
+  const pin = sp(t0 - 1.65, 'ui'), pout = clamp((t0 - 3.75) / 0.2);
   let active = 0; PT.forEach((a, i) => { if (i && t >= a) active = i; });
   if (pin > 0.01) {
     g.save(); g.globalAlpha = clamp(pin * 1.4) * (1 - pout);
-    PRESETS.forEach(([, n], i) => text(n, xs[i], py + (1 - pin) * 20 * U, { size: ps, fam: F.sans, weight: 500, color: i === active ? C.ink : C.stone }));
-    const lead = track(t, PT.map((a, i) => [Math.max(a, 0), xs[i]]), 320, 30), trail = track(t, PT.map((a, i) => [Math.max(a, 0), xs[i]]), 140, 22);
+    PRESETS.forEach(([, n], i) => text(n, xs[i], py + (1 - pin) * 18 * U, { size: ps, fam: F.sans, weight: i === active ? 700 : 500, color: i === active ? C.ink : C.stone }));
+    const lead = track(t, PT.map((a, i) => [Math.max(a, 0), xs[i]]), 320, 30);
+    const trail = track(t, PT.map((a, i) => [Math.max(a, 0), xs[i]]), 140, 22);
     const wl = track(t, PT.map((a, i) => [Math.max(a, 0), ws[i]]), 320, 30);
-    g.fillStyle = C.bronze; g.fillRect(Math.min(lead, trail), py + 16 * U, Math.max(lead, trail) - Math.min(lead, trail) + wl, 3 * U);
+    g.fillStyle = C.ink;
+    g.fillRect(Math.min(lead, trail), py + 14 * U, Math.max(lead, trail) - Math.min(lead, trail) + wl, 3 * U);
     g.restore();
   }
-  // a página real: monta em faixas e a câmera desce até o carrossel (grua, sem overshoot)
-  const v = L.vis, s = v.w / 896, rh = v.h / s;
-  const cam = camera(t0, [[0, { y: rh / 2 }], [1.05, { y: rh / 2 }], [1.15, { y: Math.min(1560, 1060 + rh / 2) }]]);
-  const pinV = sp(t0, 'heavy'), outV = clamp((t0 - 3.8) / 0.25);
-  const r = { x: v.x, y: v.y + (1 - pinV) * 60 * U - outV * outV * 200 * U, w: v.w, h: v.h };
-  if (t0 < 1.0) docView(t0, r, 'doc_standard', cam.y, true);
-  else docView(t0, r, 'doc_standard', cam.y);
-  // cada preset entra numa diagonal com mola ágil
+
+  // Câmera contínua com whipCamera descendo ao carrossel + recoil sutil nas trocas de preset
+  const v = L.vis, s = v.w / 894, rh = v.h / s;
+  const cam = whipCamera(t0, [
+    [0, { cx: 447, cy: rh / 2, w: 894 }],
+    [1.0, { cx: 447, cy: rh / 2, w: 894 }],
+    [1.12, { cx: 447, cy: Math.min(1560, 1020 + rh / 2), w: 894 }],
+  ], { k: 56 });
+  const pinV = sp(t0, 'heavy'), outV = clamp((t0 - 3.8) / 0.24);
+  const sc = pressScale(t, PT.slice(1), 0.018);
+  const r = { x: v.x, y: v.y + (1 - pinV) * 56 * U - outV * outV * 200 * U, w: v.w, h: v.h };
+
+  if (t0 < 0.95) docView(t0, r, 'doc_standard', cam, true);
+  else screen(IMG.doc_standard, r, cam, { fill: '#fff', radius: 12 * U, scale: sc, border: true, borderColor: C.border });
+
   PRESETS.slice(1).forEach(([k], i) => {
     const p = sp(t - PT[i + 1] + 0.02, 'snappy'); if (p <= 0.001) return;
-    g.save(); const d = (r.w + r.h) * p;
+    g.save();
+    const d = (r.w + r.h) * p;
     g.beginPath(); g.moveTo(r.x, r.y); g.lineTo(r.x + d, r.y); g.lineTo(r.x + d - r.h, r.y + r.h); g.lineTo(r.x, r.y + r.h); g.closePath(); g.clip();
-    docView(t0, r, k, cam.y); g.restore();
+    screen(IMG[k], r, cam, { fill: k === 'doc_dark_onyx' ? '#0a0a0a' : '#fff', radius: 12 * U, scale: sc, border: true, borderColor: C.border });
+    g.restore();
   });
 }
 
-// ════════ 5 — White-label: a marca da agência no documento (15 – 19) ════════
-cue(15.0, 'whoosh', 0.8); cue(15.75, 'swoosh'); cue(16.5, 'tick', 0.6); cue(17.5, 'tick', 0.6); cue(18.0, 'pop', 0.6);
-const WL = [[15.9, 'Seu logotipo como marca d’água'], [16.9, 'Título em Cormorant Garamond'], [17.9, 'Assinatura tripla da agência']];
+// ════════ 5 — Seu layout. Sua marca. + Aprovação em 1 clique (15 – 19) ════════
+cue(15.0, 'whip', 0.85); cue(15.72, 'paper', 0.7); cue(16.6, 'tick', 0.55); cue(17.7, 'press', 0.65); cue(17.8, 'click', 0.75); cue(17.86, 'confirm', 0.9);
+const WL = [
+  [15.85, 'Sua marca d’água no documento'],
+  [16.8, 'Assinaturas de Designer, Social Media e Agência'],
+  [17.8, 'Link de aprovação em 1 clique, sem login'],
+];
 function sceneWhite(t0) {
   const t = t0 + 15.0;
-  bg(C.ink);
-  const hl = headline(t0, ['Sua marca.', 'Não a nossa.'], { color: C.white, t0: 0.05, t1: 3.72 });
-  // legenda que troca: o que mudou no documento
-  const cy = hl.bottom + (V ? 80 : SQ ? 62 : 90) * U;
+  bg(C.darkBg);
+  const hl = headline(t0, ['Seu layout.', 'Sua marca.'], { color: C.paper, secondColor: C.mist, italicSecond: true, t0: 0.05, t1: 3.72 });
+
+  const cy = hl.bottom + (V ? 74 : SQ ? 54 : 84) * U;
   WL.forEach(([a, s], i) => {
-    const b = i + 1 < WL.length ? WL[i + 1][0] : 18.8;
+    const b = i + 1 < WL.length ? WL[i + 1][0] : 18.82;
     const al = swapAlpha(t, a, b); if (al <= 0) return;
-    const rise = (1 - sp(t - a, 'ui')) * 20 * U;
+    const rise = (1 - sp(t - a, 'ui')) * 18 * U;
     g.save(); g.globalAlpha = al;
-    g.fillStyle = C.bronze; g.fillRect(L.hx, cy - 10 * U + rise, 10 * U, 10 * U);
-    label(s, L.hx + 26 * U, cy + rise, { size: (V ? 30 : SQ ? 22 : 28) * U, color: C.mist, weight: 400 });
+    g.fillStyle = C.successLight; g.fillRect(L.hx, cy - 10 * U + rise, 8 * U, 8 * U);
+    text(s, L.hx + 22 * U, cy + rise, { size: (V ? 27 : SQ ? 21 : 24) * U, fam: F.sans, weight: 500, color: C.paper });
     g.restore();
   });
-  // a página: Runa → agência (wipe), câmera empurra até a marca d'água e desce até as assinaturas
-  const v = L.vis;
-  const aspect = v.h / v.w;
-  const cam = camera(t0, [
-    [0, { cx: 448, cy: (896 * aspect) / 2, w: 896 }],
-    [1.45, { cx: 600, cy: Math.max(200, (560 * aspect) / 2), w: 560 }],
-    [2.45, { cx: 360, cy: 160, w: 640 }],
-  ]);
-  const pin = sp(t0, 'heavy'), out = clamp((t0 - 3.8) / 0.25);
-  const r = { x: v.x, y: v.y + (1 - pin) * 60 * U - out * out * 200 * U, w: v.w, h: v.h };
-  screen(IMG.doc_standard, r, cam, { fill: '#fff', radius: 2 * U });
-  const pw = sp(t - 15.75, 'ui');
-  if (pw > 0.001) { g.save(); g.beginPath(); g.rect(r.x, r.y, r.w * pw, r.h); g.clip(); screen(IMG.doc_whitelabel, r, cam, { fill: '#fdfbf7', radius: 2 * U }); g.restore(); }
-  // assinaturas: a página sobe por baixo (sem atravessar 6 mil px de documento)
-  const ps = sp(t - 17.85, 'ui');
+
+  // No 16:9, morph real de aprovação sob a legenda
+  if (HZ) {
+    const mIn = sp(t0 - 1.7, 'ui'), mOut = clamp((t0 - 3.65) / 0.2);
+    if (mIn > 0.01) {
+      g.save(); g.globalAlpha = clamp(mIn * 1.4) * (1 - mOut);
+      pillMorph(t, 17.8,
+        { x: L.hx, y: cy + 56 * U, w: 240 * U, h: 56 * U, r: 28 * U },
+        { x: L.hx, y: cy + 56 * U, w: 320 * U, h: 56 * U, r: 28 * U },
+        'Aprovar pauta', 'Aprovado em 1 clique',
+        { fillA: C.darkSurface, fillB: C.success, textA: C.paper, textB: C.paper, border: true, borderColor: C.darkBorder, fontSize: 20 * U }
+      );
+      g.restore();
+    }
+  }
+
+  const v = L.vis, aspect = v.h / v.w;
+  const cam = whipCamera(t0, [
+    [0, { cx: 447, cy: (894 * aspect) / 2, w: 894 }],
+    [1.35, { cx: 485, cy: Math.max(210, (710 * aspect) / 2), w: 710 }],
+    [2.35, { cx: 447, cy: Math.max(200, (760 * aspect) / 2), w: 760 }],
+  ], { k: 54, maxTilt: 0.032 });
+  const pin = sp(t0, 'heavy'), out = clamp((t0 - 3.8) / 0.24);
+  const r = { x: v.x, y: v.y + (1 - pin) * 56 * U - out * out * 200 * U, w: v.w, h: v.h };
+
+  screen(IMG.doc_standard, r, cam, { fill: '#fff', radius: 12 * U });
+  const pw = sp(t - 15.72, 'ui');
+  if (pw > 0.001) {
+    g.save(); g.beginPath(); g.rect(r.x, r.y, r.w * pw, r.h); g.clip();
+    screen(IMG.doc_whitelabel, r, cam, { fill: '#fdfbf7', radius: 12 * U });
+    g.restore();
+  }
+  // Assinaturas reais (Designer, Social Media e Agência — coordenadas reais da captura Runa 2.0: y ≈ 5705)
+  const ps = sp(t - 17.75, 'ui');
   if (ps > 0.001) {
-    const sigCam = { cx: 520, cy: 5935, w: Math.min(896, Math.max(560, 560 * 0.75 / aspect)) };
+    const sigCam = { cx: 515, cy: 5685, w: Math.min(894, Math.max(580, 560 * 0.72 / aspect)) };
     g.save(); g.beginPath(); g.rect(r.x, r.y + r.h * (1 - ps), r.w, r.h * ps); g.clip();
-    screen(IMG.doc_whitelabel, { ...r, y: r.y + r.h * (1 - ps) * 0.35 }, sigCam, { fill: '#fdfbf7', radius: 2 * U }); g.restore();
+    screen(IMG.doc_whitelabel, { ...r, y: r.y + r.h * (1 - ps) * 0.32 }, sigCam, { fill: '#fdfbf7', radius: 12 * U });
+    g.restore();
   }
 }
 
-// ════════ 6 — Exportar PDF A3 (19 – 21) ════════
-cue(19.0, 'whoosh', 0.7); cue(19.5, 'click'); cue(19.55, 'impact', 0.5); cue(20.0, 'paper', 0.9);
+// ════════ 6 — Exportar Dossiê Runa (clique tátil 4 tempos + pull-back) (19 – 21) ════════
+cue(19.0, 'whip', 0.75); cue(19.42, 'press', 0.75); cue(19.5, 'click', 0.85); cue(19.56, 'confirm', 0.65); cue(19.95, 'paper', 0.9);
 function sceneExport(t0) {
   bg(C.paper);
-  headline(t0, ['PDF em A3,', 'pronto para o cliente.'], { t0: 0.05, t1: 1.75 });
+  headline(t0, ['Pronto para', 'apresentar.'], { secondColor: C.graphite, italicSecond: true, t0: 0.05, t1: 1.75 });
   const v = L.vis;
-  // botão "Exportar" do estúdio (recorte real da barra superior), clicado na batida
-  const bi = sp(t0, 'ui'), bo = clamp((t0 - 0.75) / 0.2);
-  const crop = { x: 1640, y: 120, w: 270, h: 70 };
-  const bw = Math.min(v.w * 0.8, 640 * U), bh = bw * crop.h / crop.w;
-  const bx = v.x + (v.w - bw) / 2, by = v.y + (v.h - bh) / 2 + (1 - bi) * 40 * U - bo * bo * 120 * U;
+
+  // Macro real da barra de ações enquadrando perfeitamente "SALVAR | EXPORTAR A3" (zero corte lateral)
+  const expBox = LAY.studio?.exportar || { x: 1503, y: 172, w: 128, h: 33 };
+  const salBox = LAY.studio?.salvar || { x: 1418, y: 172, w: 77, h: 33 };
+  const padX = 24, padY = 13;
+  const crop = {
+    x: salBox.x - padX,
+    y: expBox.y - padY,
+    w: (expBox.x + expBox.w) - salBox.x + padX * 2,
+    h: expBox.h + padY * 2,
+  };
+  const bi = sp(t0, 'ui'), bo = clamp((t0 - 0.76) / 0.2);
+  const bw = Math.min(v.w * 0.86, 680 * U), bh = bw * crop.h / crop.w;
+  const bx = v.x + (v.w - bw) / 2, by = v.y + (v.h - bh) / 2 + (1 - bi) * 38 * U - bo * bo * 120 * U;
+  const btnScale = pressScale(t0, [0.5], 0.032);
   if (bo < 1) {
     g.save(); g.globalAlpha = clamp(bi * 1.4) * (1 - bo);
-    g.fillStyle = '#0A0A0A'; g.fillRect(bx - 24 * U, by - 24 * U, bw + 48 * U, bh + 48 * U);
+    const cx = bx + bw / 2, cy = by + bh / 2;
+    g.translate(cx, cy); g.scale(btnScale, btnScale); g.translate(-cx, -cy);
+    rrect(bx - 18 * U, by - 18 * U, bw + 36 * U, bh + 36 * U, 18 * U);
+    g.fillStyle = C.darkBg; g.fill();
+    rrect(bx, by, bw, bh, innerRadius(18 * U, 8 * U));
+    g.save(); g.clip();
     g.drawImage(IMG.app_wl, crop.x, crop.y, crop.w, crop.h, bx, by, bw, bh);
-    const exX = bx + (1754 + 71 - crop.x) / crop.w * bw, exY = by + (137 + 18 - crop.y) / crop.h * bh;
-    const cp = cursorAt(t0, [[0, { x: v.x + v.w * 0.95, y: v.y + v.h * 0.9 }], [0.15, { x: exX, y: exY }]], [0.5]);
-    ripple(cp.x, cp.y, t0 - 0.5);
+    g.restore();
+    const exX = bx + (expBox.x + expBox.w * 0.52 - crop.x) / crop.w * bw;
+    const exY = by + (expBox.y + expBox.h * 0.55 - crop.y) / crop.h * bh;
+    const cp = cursorAt(t0, [[0, { x: v.x + v.w * 0.94, y: v.y + v.h * 0.88 }], [0.16, { x: exX, y: exY }]], [0.5]);
+    ripple(cp.x, cp.y, t0 - 0.5, C.paper);
     cursor(cp.x, cp.y, { press: cp.press, dark: true, bounds: v });
     g.restore();
   }
-  // folha A3 (paisagem, 420 × 297) assenta com mola pesada e um leve giro
+
+  // Pull-back do Dossiê Runa em duas páginas lado a lado com assentamento físico (pendulum sutil)
   const t = t0 - 0.85; if (t < 0) return;
   const aw = Math.min(v.w, v.h * 1.414) * 0.98, ah = aw / 1.414;
   const p = sp(t, 'heavy');
-  g.save(); g.translate(v.x + v.w / 2, v.y + v.h / 2 + (1 - p) * 420 * U); g.rotate((1 - p) * -0.1);
-  g.fillStyle = '#fdfbf7'; g.fillRect(-aw / 2, -ah / 2, aw, ah);
-  // espelho de revista: capa à esquerda, Sessão 01 à direita (recortes reais do PDF white-label)
-  const im = IMG.doc_whitelabel, half = aw / 2, sh = 896 * ah / half;
-  // capa só até antes da Sessão 01; o resto da página é respiro
-  const coverH = 820; g.drawImage(im, 0, 0, 896, coverH, -aw / 2, -ah / 2, half, half * coverH / 896);
-  const reveal = easeOut(clamp((t - 0.3) / 0.45));
+  const swing = pendulum(t, 0.25, 0.025, 1.4, 3.8);
+  g.save();
+  g.translate(v.x + v.w / 2, v.y + v.h / 2 + (1 - p) * 400 * U);
+  g.rotate((1 - p) * -0.09 + swing);
+  rrect(-aw / 2, -ah / 2, aw, ah, 10 * U);
+  g.fillStyle = '#fdfbf7'; g.fill();
+  g.lineWidth = 1.5 * U; g.strokeStyle = C.border; g.stroke();
+  g.save(); rrect(-aw / 2, -ah / 2, aw, ah, 10 * U); g.clip();
+  const im = IMG.doc_whitelabel, half = aw / 2, sh = 894 * ah / half;
+  const coverH = 820;
+  g.drawImage(im, 0, 0, 894, coverH, -aw / 2, -ah / 2, half, half * coverH / 894);
+  const reveal = easeOut(clamp((t - 0.28) / 0.45));
   g.save(); g.beginPath(); g.rect(0, -ah / 2, half * reveal, ah); g.clip();
-  g.drawImage(im, 0, 880, 896, sh, 0, -ah / 2, half, ah); g.restore();
-  // dobra central: degrau de tom
-  g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(-2 * U, -ah / 2, 4 * U, ah);
-  g.restore();
-  label('A3 paisagem · 420 × 297 mm · PDF', v.x, v.y + v.h / 2 + ah / 2 + 46 * U, { size: 22 * U, color: C.stone, alpha: clamp((t - 0.5) * 4) });
+  g.drawImage(im, 0, 880, 894, sh, 0, -ah / 2, half, ah); g.restore();
+  g.fillStyle = 'rgba(26,24,23,0.08)'; g.fillRect(-2 * U, -ah / 2, 4 * U, ah);
+  g.restore(); g.restore();
+  text('Dossiê Runa · PDF em alta resolução', v.x, v.y + v.h / 2 + ah / 2 + 44 * U, {
+    size: 20 * U, fam: F.mono, weight: 500, color: C.graphite, alpha: clamp((t - 0.48) * 4),
+  });
 }
 
-// ════════ 7 — Assinatura + CTA (21 – 24) — o único momento centralizado ════════
-cue(21.0, 'drop'); [21.15, 21.3, 21.45, 21.6].forEach((t) => cue(t, 'tick', 0.6)); cue(22.5, 'click'); cue(22.55, 'chime', 0.8);
+// ════════ 7 — Fechamento Pôster Runa 2.0 (único centralizado) (21 – 24) ════════
+cue(21.0, 'drop', 0.85); cue(22.42, 'press', 0.7); cue(22.5, 'click', 0.85); cue(22.56, 'confirm', 0.9); cue(22.62, 'chime', 0.7);
 function sceneEnd(t) {
-  bg(C.ink);
-  const cx = W / 2, cy = V ? H * 0.40 : SQ ? H * 0.40 : H * 0.42;
-  const rs = (V ? 170 : SQ ? 130 : 150) * U;
-  rune(cx - rs * 0.1, cy - rs * 1.05, rs, clamp((t - 0.1) / 0.7), { color: C.white, lw: rs * 0.075 });
-  const ws = (V ? 72 : 62) * U, pm = sp(t - 0.55, 'heavy');
-  g.save(); g.globalAlpha = clamp(pm * 1.3);
-  wordmark(cx + ws * 0.11, cy - rs * 0.1 + (1 - pm) * 20 * U, ws, { color: C.white, align: 'center' });
-  g.restore();
-  const hs = fit(['Do texto bruto à revista de luxo.'], (V ? 64 : SQ ? 56 : 64) * U, W - 2 * L.hx, { fam: F.serif, weight: 400 });
-  const lines = V || SQ ? ['Do texto bruto', 'à revista de luxo.'] : ['Do texto bruto à revista de luxo.'];
-  const hs2 = V || SQ ? fit(lines, (V ? 84 : 70) * U, W - 2 * L.hx, { fam: F.serif, weight: 400 }) : hs;
-  const ly = cy + rs * 0.35 + hs2;
-  kinetic(t, lines.map((w) => ({ words: w, size: hs2, weight: 400, color: C.white })), cx, ly, { t0: 0.75, align: 'center' });
-  const after = ly + hs2 * 1.06 * (lines.length - 1);
-  // CTA: o acento (bronze) mora na ação
-  const bp = sp(t - 1.15, 'ui');
-  const bs = (V ? 30 : 26) * U, cta = 'Criar meu primeiro plano  →';
-  const bw = measure(cta, { size: bs, fam: F.sans, weight: 500 }) + 96 * U, bh = bs * 2.7;
-  const bx = cx - bw / 2, by = after + (V ? 110 : 80) * U + (1 - bp) * 24 * U;
-  const press = clamp(1 - Math.abs(t - 1.5) / 0.12);
+  bg(C.paper);
+  const cx = W / 2, cy = V ? H * 0.36 : SQ ? H * 0.36 : H * 0.38;
+  const logoH = (V ? 180 : SQ ? 140 : 152) * U;
+  runaLogo(cx, cy - logoH * 0.85, logoH, { variant: 'stacked', align: 'center', color: C.ink, p: clamp((t - 0.08) / 0.72) });
+
+  const lines = V || SQ ? ['Planejamento editorial', 'pronto em minutos.'] : ['Planejamento editorial pronto em minutos.'];
+  const hs = fit(lines, (V ? 74 : SQ ? 62 : 64) * U, W - 2 * L.hx, { fam: F.serif, weight: 700 });
+  const ly = cy + logoH * 0.32 + hs;
+  kinetic(t, lines.map((w, idx) => ({
+    words: w, size: hs, fam: F.serif, weight: idx === 1 ? 400 : 700, italic: idx === 1, color: idx === 1 ? C.graphite : C.ink,
+  })), cx, ly, { t0: 0.65, align: 'center' });
+  const after = ly + hs * 1.06 * (lines.length - 1);
+
+  // Botão tátil Runa 2.0 (nanquim sólido com sombra sharp e recoil no clique)
+  const bp = sp(t - 1.08, 'ui');
+  const bs = (V ? 28 : 24) * U, cta = 'Testar grátis  →';
+  const bw = measure(cta, { size: bs, fam: F.sans, weight: 700 }) + 96 * U, bh = bs * 2.65;
+  const bx = cx - bw / 2, by = after + (V ? 96 : 72) * U + (1 - bp) * 24 * U;
+  const sc = pressScale(t, [1.5], 0.035);
   g.save(); g.globalAlpha = clamp(bp * 1.4);
-  g.fillStyle = t > 1.5 ? C.bronzeLight : C.bronze;
-  g.fillRect(bx + bw * 0.02 * press, by + bh * 0.04 * press, bw * (1 - 0.04 * press), bh * (1 - 0.08 * press));
-  text(cta, cx, by + bh / 2 + bs * 0.36, { size: bs, fam: F.sans, weight: 500, color: C.ink, align: 'center' });
+  const bcx = cx, bcy = by + bh / 2;
+  g.translate(bcx, bcy); g.scale(sc, sc); g.translate(-bcx, -bcy);
+  // Sombra editorial deslocada (assinatura Runa 2.0)
+  rrect(bx + 5 * U, by + 5 * U, bw, bh, 12 * U);
+  g.fillStyle = 'rgba(26,24,23,0.22)'; g.fill();
+  rrect(bx, by, bw, bh, 12 * U);
+  g.fillStyle = t > 1.5 ? C.success : C.ink; g.fill();
+  text(cta, cx, by + bh / 2 + bs * 0.35, { size: bs, fam: F.sans, weight: 700, color: C.paper, align: 'center' });
   g.restore();
-  label('Plataforma de arquitetura editorial para agências e estrategistas', cx, by + bh + (V ? 70 : 54) * U,
-    { size: (V ? 24 : 20) * U, color: C.mist, weight: 400, align: 'center', alpha: clamp((t - 1.6) * 3) });
-  const cp = cursorAt(t, [[0, { x: W * 0.86, y: H * 0.94 }], [1.0, { x: cx + bw * 0.3, y: by + bh * 0.62 }]], [1.5]);
-  ripple(cp.x, cp.y, t - 1.5, C.white);
-  cursor(cp.x, cp.y, { press: cp.press, dark: true, alpha: clamp((t - 0.9) * 4) * (1 - clamp((t - 2.6) * 4)) });
+
+  text('useruna.com · Sem cartão de crédito · 1 planejamento grátis', cx, by + bh + (V ? 68 : 54) * U, {
+    size: (V ? 21 : 19) * U, fam: F.mono, weight: 500, color: C.graphite, align: 'center', alpha: clamp((t - 1.45) * 3),
+  });
+
+  const cp = cursorAt(t, [[0, { x: W * 0.86, y: H * 0.94 }], [0.98, { x: cx + bw * 0.28, y: by + bh * 0.6 }]], [1.5]);
+  ripple(cp.x, cp.y, t - 1.5, C.ink);
+  cursor(cp.x, cp.y, { press: cp.press, dark: false, alpha: clamp((t - 0.88) * 4) * (1 - clamp((t - 2.35) * 4)) });
 }
 
-// ── Linha do tempo: cortes na batida; a cena nova entra numa lâmina (mola ágil) ──
+// ── Linha do tempo: lâmina com borrão físico de movimento ──
 const SCENES = [
   { from: 0, to: 3.0, draw: sceneHook },
   { from: 3.0, to: 5.0, draw: sceneReveal },
@@ -356,10 +468,7 @@ const SCENES = [
   { from: 19.0, to: 21.0, draw: sceneExport },
   { from: 21.0, to: DUR + 1, draw: sceneEnd },
 ];
-const WIPE = 0.5;
-// A cena que sai continua por baixo durante a lâmina; a nova pinta por cima através de uma máscara
-// cuja borda tem a largura do borrão de movimento real (velocidade da borda × obturador de 180°).
-// Borda dura + subquadros vira "escada" quando a lâmina anda centenas de px por quadro.
+const WIPE = 0.48;
 const OC = document.createElement('canvas'); OC.width = W; OC.height = H;
 const og = OC.getContext('2d');
 function drawOrdered(T) {
@@ -367,10 +476,8 @@ function drawOrdered(T) {
   const live = SCENES.map((s, i) => ({ s, i })).filter(({ s }) => T >= s.from && T < s.to + (s.to < DUR ? WIPE : 0));
   const inc = live.find(({ s, i }) => i > 0 && T < s.from + WIPE);
   if (inc) {
-    // 1) cena nova inteira → offscreen
     inc.s.draw(T - inc.s.from);
     og.globalCompositeOperation = 'copy'; og.drawImage(g.canvas, 0, 0); og.globalCompositeOperation = 'source-over';
-    // 2) máscara com borda de borrão
     const D = V ? H : W, p = sp(T - inc.s.from, 'ui'), p2 = sp(T - inc.s.from + 1 / 30, 'ui');
     const edge = D * (1 - p), f = Math.max(2, Math.abs(p2 - p) * D * 0.5);
     const gr = V ? og.createLinearGradient(0, edge - f / 2, 0, edge + f / 2) : og.createLinearGradient(edge - f / 2, 0, edge + f / 2, 0);
@@ -386,15 +493,21 @@ window.FILM = { dur: DUR, bpm: BPM, cues: CUES.sort((a, b) => a.t - b.t), mood: 
 
 window.READY = (async () => {
   await FILM_RT.loadImages({
-    doc_standard: '../assets/doc_standard_full.png', doc_classic_gold: '../assets/doc_classic_gold_full.png',
-    doc_dark_onyx: '../assets/doc_dark_onyx_full.png', doc_minimal_sand: '../assets/doc_minimal_sand_full.png',
-    doc_whitelabel: '../assets/doc_whitelabel_full.png', app_wl: '../assets/app_dark_whitelabel.png',
+    doc_standard: '../assets/doc_standard_full.png',
+    doc_classic_gold: '../assets/doc_classic_gold_full.png',
+    doc_dark_onyx: '../assets/doc_dark_onyx_full.png',
+    doc_minimal_sand: '../assets/doc_minimal_sand_full.png',
+    doc_whitelabel: '../assets/doc_whitelabel_full.png',
+    app_wl: '../assets/app_dark_whitelabel.png',
   });
-  await Promise.all(["500 40px 'Bodoni Moda'", "400 40px 'Bodoni Moda'", "300 40px 'Jost'", "400 40px 'Jost'", "500 40px 'Jost'"].map((f) => document.fonts.load(f)));
+  await Promise.all([
+    "700 40px 'Fraunces'", "600 40px 'Fraunces'", "italic 400 40px 'Fraunces'",
+    "400 32px 'Plus Jakarta Sans'", "500 32px 'Plus Jakarta Sans'", "600 32px 'Plus Jakarta Sans'", "700 32px 'Plus Jakarta Sans'",
+    "500 24px 'JetBrains Mono'",
+  ].map((f) => document.fonts.load(f)));
   return true;
 })();
 
-// Prévia ao vivo no navegador comum (desligada no render headless)
 if (!new URLSearchParams(location.search).get('render')) {
   window.READY.then(() => { const t0 = performance.now(); (function loop() { drawOrdered(((performance.now() - t0) / 1000) % DUR); requestAnimationFrame(loop); })(); });
 }

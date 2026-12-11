@@ -2,80 +2,78 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Runa — Como funciona</title>
+<title>Runa 2.0 — Como funciona</title>
 <link rel="stylesheet" href="../assets/fonts.css">
-<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<style>html,body{margin:0;background:#F5F0E6;overflow:hidden}canvas{display:block}</style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <script src="../lib/motion.js"></script>
+<script src="../assets/runa-logo-paths.js"></script>
 <script src="../lib/film.js"></script>
 <script src="../assets/layout.js"></script>
 <script>
 // ════════════════════════════════════════════════════════════════════
-//  RUNA — "Ver como funciona" · 50 s · 120 BPM · 16:9 (modal da landing)
-//  Uma janela do app que nunca corta: o conteúdo troca por trás de um blur curto, a câmera
-//  (mola criticamente amortecida, sem overshoot) e o cursor percorrem o fluxo real.
+//  RUNA 2.0 — "Ver como funciona" · 50 s · 120 BPM · 16:9 (modal da landing)
+//  Plano contínuo com whipCamera, foco seletivo, cliques táteis, pillMorph e odômetro tabular.
 // ════════════════════════════════════════════════════════════════════
-const { clamp, lerp, sp, track, trackObj, indicator, swapAlpha, easeOut, easeInOut } = M;
-const { W, H, U, g, C, F, IMG, bg, text, measure, label, fit, kinetic, para, wrap, rune, wordmark,
-        rrect, screen, camera, cursor, ripple, cursorAt, drawGrain } = FILM_RT;
+const { clamp, lerp, sp, track, trackObj, innerRadius, pendulum, indicator, swapAlpha, easeOut, easeInOut } = M;
+const { W, H, U, g, C, F, IMG, bg, text, measure, label, fit, kinetic, para, wrap, odometer,
+        runaLogo, rrect, pillMorph, screen, camera, whipCamera, pressScale, cursor, ripple, cursorAt, drawGrain } = FILM_RT;
 const DUR = 50, BPM = 120;
 const LAY = window.LAYOUT_DATA;
 const CUES = []; const cue = (t, type, gain = 1) => CUES.push({ t: +t.toFixed(3), type, gain });
 const ctr = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 const F_ = LAY.form, I_ = LAY.inicio, S_ = LAY.studio, E_ = LAY.estilo;
-const COL = { x: 120 * U, w: 500 * U };                     // coluna de texto
+const COL = { x: 112 * U, w: 510 * U };
 
-// ── Capítulos (trilho inferior), sem números: a posição já diz a ordem ──
+// ── Capítulos (trilho inferior com indicador elástico) ──
 const CH = [
-  { name: 'Sete pilares', from: 4, to: 19 },
-  { name: 'Motor', from: 19, to: 24 },
-  { name: 'Narrativa', from: 24, to: 32.5 },
-  { name: 'Estúdio Visual', from: 32.5, to: 42 },
+  { name: '5 perguntas', from: 4, to: 19 },
+  { name: 'Planejamento', from: 19, to: 24 },
+  { name: 'Dossiê Runa', from: 24, to: 32.5 },
+  { name: 'Identidade', from: 32.5, to: 42 },
   { name: 'Exportação', from: 42, to: 46.4 },
 ];
-// ── Passos (coluna de texto): [tIn, tOut, título, descrição] ──
+// ── Passos (coluna esquerda — copy Runa 2.0 sem jargões) ──
 const STEPS = [
-  [4.0, 19.0, 'Responda aos sete pilares.', 'Nicho, público, objetivo, dores, desejos, tom de voz e diferencial. Os atalhos preenchem em segundos.'],
-  [19.0, 24.0, 'O motor monta o plano.', 'Você não escreve prompt: a Runa traduz o briefing em estratégia, sessões e roteiros.'],
-  [24.0, 32.5, 'A narrativa ganha hierarquia.', 'Atmosfera, dor e autoridade abrem o plano. As sessões seguem a ordem da persuasão.'],
-  [32.5, 42.0, 'O Estúdio Visual.', 'Presets curados, tipografia e marca d’água, sem perder uma linha do conteúdo.'],
-  [42.0, 46.4, 'Exporte em PDF A3.', 'Um documento de agência, com a sua marca e a assinatura tripla.'],
+  [4.0, 19.0, 'Responda 5 perguntas.', 'Nicho, público, dores, objetivo e tom de voz. Sem escrever prompt e sem começar do zero.'],
+  [19.0, 24.0, 'A Runa planeja por você.', 'Cronograma, legendas, roteiros e direção de arte organizados no Dossiê Runa em minutos.'],
+  [24.0, 32.5, 'Tudo na mesma linha.', 'Estratégia base, carrossel tela a tela, cenas de Reels e legenda final prontos para apresentar.'],
+  [32.5, 42.0, 'Um clique, outra identidade.', 'Troque o preset e fonte, cores, marca d’água e assinaturas mudam juntos, sem refazer nada.'],
+  [42.0, 46.4, 'Pronto para apresentar.', 'Exporte o Dossiê Runa em alta resolução com a sua marca e assinatura de Designer, Social Media e Agência.'],
 ];
-// ── "Agora": o pilar / zona / controle em foco ──
+// ── "Em foco": elemento ativo (troca com swapAlpha) ──
 const NOW = [
-  [8.2, 'Nicho'], [9.4, 'Público-alvo'], [11.0, 'Objetivo'], [12.1, 'Dores'], [13.4, 'Desejos'], [14.8, 'Tom de voz'],
-  [15.9, 'Diferencial'], [17.6, 'Arquitetar o plano'], [19.0, null],
-  [24.0, 'Estratégia base'], [26.2, 'Sessão 01 · Carrossel'], [28.4, 'Sessão 02 · Roteiro de Reels'], [30.4, 'Sessão 03 · Manifesto'], [32.5, null],
-  [33.6, 'Presets curados'], [38.6, 'Tipografia do título'], [40.4, 'Marca d’água da agência'], [42.0, null],
+  [8.2, '01 · Nicho'], [9.4, '02 · Público'], [11.0, '03 · Objetivo'], [12.1, '04 · Dores e desejos'], [14.8, '05 · Tom de voz'],
+  [17.6, 'Gerar Dossiê Runa'], [19.0, null],
+  [24.0, 'Estratégia base'], [26.2, 'Carrossel tela a tela'], [28.4, 'Roteiro de Reels'], [30.4, 'Manifesto e legenda'], [32.5, null],
+  [33.6, '12+ presets visuais'], [38.6, 'Tipografia do título'], [40.4, 'Sua marca d’água'], [42.0, null],
 ];
 
-// ── Conteúdo da janela: trocas [t, imagem] com blur curto ──
 const SWAPS = [
   [0, 'home'], [5.35, 'inicio'], [7.4, 'form_vazio'], [19.0, 'gerando'], [23.0, 'studio'], [24.0, 'doc'],
   [32.5, 'studio'], [33.7, 'estilo'], [35.0, 'p_classic_gold'], [36.4, 'p_dark_onyx'], [37.8, 'p_minimal_sand'], [38.6, 'wl_estilo'],
 ];
-// ── Câmera em segmentos: cada troca de sistema de coordenadas começa um segmento novo ──
 const FULL = { cx: 960, cy: 540, w: 1920 };
 const CAM = [
-  [0, [[0, FULL], [4.4, { cx: 620, cy: 420, w: 1400 }]]],
-  [5.35, [[5.35, { cx: 640, cy: 560, w: 1400 }], [6.2, { cx: 560, cy: 740, w: 1050 }]]],
+  [0, [[0, FULL], [4.4, { cx: 680, cy: 380, w: 1520 }]]],
+  [5.35, [[5.35, { cx: 540, cy: 620, w: 1280 }], [6.2, { cx: 525, cy: 640, w: 1060 }]]],
   [7.4, [[7.4, { cx: 560, cy: 420, w: 900 }], [10.8, { cx: 560, cy: 560, w: 900 }], [12.0, { cx: 560, cy: 720, w: 900 }],
     [14.5, { cx: 560, cy: 900, w: 900 }], [15.8, { cx: 560, cy: 1040, w: 900 }], [17.4, { cx: 560, cy: 1130, w: 900 }]]],
-  [19.0, [[19.0, FULL], [19.6, { cx: 960, cy: 560, w: 1250 }]]],
+  [19.0, [[19.0, FULL], [19.6, { cx: 960, cy: 540, w: 1220 }]]],
   [23.0, [[23.0, FULL]]],
-  [24.0, [[24.0, { cx: 448, cy: 330, w: 896 }], [26.2, { cx: 448, cy: 1500, w: 896 }], [28.4, { cx: 448, cy: 3060, w: 896 }],
-    [30.4, { cx: 448, cy: 4220, w: 896 }]], 30],
+  [24.0, [[24.0, { cx: 447, cy: 330, w: 894 }], [26.2, { cx: 447, cy: 1500, w: 894 }], [28.4, { cx: 447, cy: 3060, w: 894 }],
+    [30.4, { cx: 447, cy: 4220, w: 894 }]], 34],
   [32.5, [[32.5, FULL], [33.0, { cx: 760, cy: 420, w: 1400 }], [34.0, { cx: 1000, cy: 500, w: 1500 }]]],
-  [38.6, [[38.6, { cx: 1000, cy: 500, w: 1500 }], [39.6, { cx: 1180, cy: 420, w: 1100 }], [40.4, { cx: 1560, cy: 350, w: 700 }],
-    [41.4, { cx: 1300, cy: 400, w: 1300 }]]],
+  [38.6, [[38.6, { cx: 1000, cy: 500, w: 1500 }], [39.6, { cx: 1180, cy: 420, w: 1100 }], [40.4, { cx: 1560, cy: 340, w: 720 }],
+    [41.4, { cx: 1320, cy: 360, w: 1240 }]]],
 ];
 function cam(T) {
   let seg = CAM[0]; for (const s of CAM) if (T >= s[0]) seg = s;
-  return camera(T, seg[1], seg[2] || 42);
+  return whipCamera(T, seg[1], { k: seg[2] || 48, maxTilt: 0.025 });
 }
-// ── Cursor (coordenadas da imagem) e cliques ──
+
 const CUR = [
   [0, { x: 1300, y: 760 }], [4.2, ctr(LAY.home.criar)], [6.3, ctr(I_.formCard)], [7.6, { x: 700, y: 300 }],
   [7.9, ctr(F_.chipNicho)], [9.1, ctr(F_.publico)], [10.7, ctr(F_.chipObjetivo)], [11.8, ctr(F_.dores)], [13.1, ctr(F_.desejos)],
@@ -84,174 +82,244 @@ const CUR = [
   [37.1, ctr(E_.minimal_sand)], [38.7, ctr(E_.fonte)], [40.2, { x: 1500, y: 420 }], [41.5, ctr(S_.exportar)],
 ];
 const CLICKS = [5.0, 7.0, 8.4, 9.6, 11.2, 12.3, 13.6, 15.0, 16.1, 18.2, 33.4, 34.8, 36.2, 37.6, 42.3];
-CLICKS.forEach((t) => cue(t, 'click'));
-// campos preenchidos: [campo, início, duração, digitado?]
-const FILLS = [['nicho', 8.45, 0.25, false], ['publico', 9.7, 1.2, true], ['objetivo', 11.25, 0.25, false],
-  ['dores', 12.4, 0.9, true], ['desejos', 13.7, 0.9, true], ['tom', 15.05, 0.25, false], ['diferencial', 16.2, 0.8, true]];
-FILLS.forEach(([, t0, d, typed]) => { if (typed) for (let k = 0; k < d; k += 0.1) cue(t0 + k, 'type', 0.5); else cue(t0 + 0.02, 'tick'); });
-SWAPS.slice(1).forEach(([t]) => cue(t, 'swoosh', 0.45));
-[4.0, 19.0, 24.0, 32.5, 42.0].forEach((t) => cue(t, 'pop', 0.5));
-cue(0.3, 'chime', 0.5); cue(18.2, 'riser'); cue(23.0, 'chime'); cue(42.6, 'whoosh'); cue(43.1, 'paper'); cue(46.4, 'drop', 0.7); cue(47.6, 'chime', 0.7);
+CLICKS.forEach((t) => { cue(t - 0.06, 'press', 0.55); cue(t, 'click', 0.8); });
 
-// ── Janela do app ──
-const WIN = { x: 700 * U, y: 160 * U, w: 1100 * U, h: 619 * U };
+const FILLS = [
+  ['nicho', 8.45, 0.25, false], ['publico', 9.7, 1.2, true], ['objetivo', 11.25, 0.25, false],
+  ['dores', 12.4, 0.9, true], ['desejos', 13.7, 0.9, true], ['tom', 15.05, 0.25, false], ['diferencial', 16.2, 0.8, true],
+];
+FILLS.forEach(([, t0, d, typed]) => { if (typed) for (let k = 0; k < d; k += 0.1) cue(t0 + k, 'type', 0.45); else cue(t0 + 0.02, 'tick', 0.6); });
+SWAPS.slice(1).forEach(([t]) => cue(t, 'whip', 0.45));
+[4.0, 19.0, 24.0, 32.5, 42.0].forEach((t) => cue(t, 'pop', 0.45));
+cue(0.3, 'confirm', 0.55); cue(18.2, 'riser', 0.85); cue(23.0, 'confirm', 0.85); cue(42.6, 'whip', 0.85); cue(43.1, 'paper', 0.9); cue(46.4, 'drop', 0.75); cue(47.4, 'confirm', 0.8);
+
+const WIN = { x: 696 * U, y: 158 * U, w: 1112 * U, h: 625 * U };
 function winRect(T) {
   const pin = sp(T - 3.3, 'heavy');
-  // na exportação a janela recua e sai para dar lugar ao A3 (saída acelera)
   const back = sp(T - 42.6, 'ui'), gone = clamp((T - 42.75) / 0.5);
   const s = 1 - 0.14 * back;
   const w = WIN.w * s, h = WIN.h * s;
-  return { x: WIN.x + (WIN.w - w) / 2 + (1 - pin) * 1300 * U + gone * gone * gone * 1400 * U, y: WIN.y + (WIN.h - h) / 2 + back * 40 * U, w, h };
+  return {
+    x: WIN.x + (WIN.w - w) / 2 + (1 - pin) * 1300 * U + gone * gone * gone * 1400 * U,
+    y: WIN.y + (WIN.h - h) / 2 + back * 36 * U,
+    w, h,
+  };
 }
 function drawWindow(T) {
   const r = winRect(T);
   if (r.x > W) return null;
-  // barra de título discreta (degrau de tom, sem semáforo colorido)
-  const bar = 30 * U;
-  g.fillStyle = '#1C1B1A'; g.fillRect(r.x, r.y - bar, r.w, r.h + bar);
-  [0, 1, 2].forEach((i) => { g.fillStyle = '#3A3936'; g.beginPath(); g.arc(r.x + (20 + i * 16) * U, r.y - bar / 2, 4.5 * U, 0, Math.PI * 2); g.fill(); });
-  text('Runa · Estúdio', r.x + r.w / 2, r.y - bar / 2 + 6 * U, { size: 16 * U, color: '#7D7A73', align: 'center', settled: r.x + r.w <= W });
-  // conteúdo com troca por blur (entra depois da troca começar, sem corte seco)
+  const bar = 34 * U, outerR = 16 * U;
+  const sc = pressScale(T, CLICKS, 0.008);
   const cm = cam(T);
+
+  g.save();
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  g.translate(cx, cy);
+  if (cm.rot) g.rotate(cm.rot * 0.45);
+  g.scale(sc, sc);
+  g.translate(-cx, -cy);
+
+  // Sombra offset editorial Runa 2.0 + moldura escura limpa
+  rrect(r.x + 6 * U, r.y - bar + 6 * U, r.w, r.h + bar, outerR);
+  g.fillStyle = 'rgba(26,24,23,0.16)'; g.fill();
+  rrect(r.x, r.y - bar, r.w, r.h + bar, outerR);
+  g.fillStyle = C.darkBg; g.fill();
+  g.lineWidth = 2 * U; g.strokeStyle = C.ink; g.stroke();
+
+  [0, 1, 2].forEach((i) => {
+    g.fillStyle = '#3A3633';
+    g.beginPath(); g.arc(r.x + (22 + i * 16) * U, r.y - bar / 2, 4.5 * U, 0, Math.PI * 2); g.fill();
+  });
+  text('useruna.com · estúdio', r.x + r.w / 2, r.y - bar / 2 + 5 * U, {
+    size: 14 * U, fam: F.mono, weight: 500, color: C.stone, align: 'center', settled: r.x + r.w <= W,
+  });
+
   let cur = 0; for (let i = 0; i < SWAPS.length; i++) if (T >= SWAPS[i][0]) cur = i;
-  const p = easeInOut(clamp((T - SWAPS[cur][0]) / 0.38));
+  const p = easeInOut(clamp((T - SWAPS[cur][0]) / 0.36));
   let map;
+  const innerR = innerRadius(outerR, 4 * U);
   if (cur > 0 && p < 1) {
     const prevCam = cam(SWAPS[cur][0] - 0.001);
-    screen(IMG[SWAPS[cur - 1][1]], r, prevCam, { radius: 0, blur: 10 * p });
-    map = screen(IMG[SWAPS[cur][1]], r, cm, { radius: 0, blur: 10 * (1 - p), alpha: p });
-  } else map = screen(IMG[SWAPS[cur][1]], r, cm, { radius: 0 });
+    screen(IMG[SWAPS[cur - 1][1]], r, prevCam, { radius: innerR, blur: 9 * p, rot: 0 });
+    map = screen(IMG[SWAPS[cur][1]], r, cm, { radius: innerR, blur: 9 * (1 - p), alpha: p, rot: 0 });
+  } else {
+    map = screen(IMG[SWAPS[cur][1]], r, cm, { radius: innerR, rot: 0 });
+  }
+  g.restore();
   return { r, map, key: SWAPS[cur][1] };
 }
 
-// ── Formulário: revela o preenchido campo a campo (digitação em degraus) ──
 function drawFills(T, w) {
   if (!w || w.key !== 'form_vazio') return;
   const { map, r } = w;
-  g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip();
+  g.save(); rrect(r.x, r.y, r.w, r.h, 12 * U); g.clip();
   for (const [f, t0, d, typed] of FILLS) {
     let p = clamp((T - t0) / d); if (p <= 0) continue;
     if (typed) p = Math.floor(p * 28) / 28;
     const b = F_[f];
     const sx = b.x + 12, sw = (b.w - 14) * p;
     g.drawImage(IMG.form_cheio, sx, b.y + 1, sw, b.h - 2, map.x(sx), map.y(b.y + 1), sw * map.s, (b.h - 2) * map.s);
-    if (typed && p < 1 && Math.floor(T * 4) % 2 === 0) { g.fillStyle = '#fff'; g.fillRect(map.x(sx + sw) + 1, map.y(b.y + b.h * 0.3), 2 * U, b.h * 0.4 * map.s); }
+    if (typed && p < 1 && Math.floor(T * 4) % 2 === 0) {
+      g.fillStyle = C.paper; g.fillRect(map.x(sx + sw) + 1, map.y(b.y + b.h * 0.3), 2 * U, b.h * 0.4 * map.s);
+    }
   }
-  // botão "Arquitetar" afunda e acende em bronze no clique
-  const gb = F_.gerar, pc = clamp((T - 18.2) / 0.1);
+  const gb = F_.gerar, pc = clamp((T - 18.2) / 0.12);
   if (pc > 0) {
-    g.fillStyle = `rgba(162,124,75,${pc})`; g.fillRect(map.x(gb.x), map.y(gb.y), gb.w * map.s, gb.h * map.s);
-    text('Arquitetando…', map.x(gb.x + gb.w / 2), map.y(gb.y + gb.h / 2 + 6), { size: 16 * map.s, weight: 500, color: '#0B0B0A', align: 'center', inUI: true });
+    g.fillStyle = C.success;
+    g.globalAlpha = pc;
+    rrect(map.x(gb.x), map.y(gb.y), gb.w * map.s, gb.h * map.s, 10 * U);
+    g.fill();
+    text('Montando Dossiê Runa…', map.x(gb.x + gb.w / 2), map.y(gb.y + gb.h / 2 + 6), {
+      size: 16 * map.s, fam: F.sans, weight: 700, color: C.paper, align: 'center', inUI: true,
+    });
   }
   g.restore();
 }
 
-// ── Foco: escurece tudo em volta do elemento que vai ser clicado (sem moldura) ──
 function spotlight(T, w) {
   if (!w) return;
-  const targets = [[4.5, 5.25, LAY.home.criar, 'home'], [6.4, 7.2, I_.formCard, 'inicio'], [17.6, 18.5, F_.gerar, 'form_vazio'],
-    [33.0, 33.6, S_.tabEstilo, 'studio'], [41.6, 42.5, S_.exportar, 'wl_estilo']];
+  const targets = [
+    [4.5, 5.25, LAY.home.criar, 'home'],
+    [6.4, 7.2, I_.formCard, 'inicio'],
+    [17.6, 18.5, F_.gerar, 'form_vazio'],
+    [33.0, 33.6, S_.tabEstilo, 'studio'],
+    [41.6, 42.5, S_.exportar, 'wl_estilo'],
+  ];
   for (const [a, b, bx, key] of targets) {
     if (w.key !== key) continue;
     const al = Math.min(easeInOut(clamp((T - a) / 0.25)), easeInOut(clamp((b - T) / 0.2))); if (al <= 0) continue;
     const pad = 10;
-    g.save(); g.beginPath(); g.rect(w.r.x, w.r.y, w.r.w, w.r.h);
+    g.save();
+    g.beginPath();
+    g.rect(w.r.x, w.r.y, w.r.w, w.r.h);
     g.rect(w.map.x(bx.x - pad), w.map.y(bx.y - pad), (bx.w + pad * 2) * w.map.s, (bx.h + pad * 2) * w.map.s);
-    g.fillStyle = `rgba(0,0,0,${0.5 * al})`; g.fill('evenodd'); g.restore();
+    g.fillStyle = `rgba(22,20,19,${0.36 * al})`;
+    g.fill('evenodd');
+    g.restore();
   }
 }
 
-// ── Coluna de texto ──
 function drawSteps(T) {
   for (const [a, b, title, desc] of STEPS) {
     if (T < a - 0.1 || T > b + 0.5) continue;
     const t = T - a, out = b - a - 0.35;
-    // título em no máximo duas linhas, quebra equilibrada (sem viúva), depois fit na coluna
-    const words = title.split(' '), st = { size: 64 * U, fam: F.serif, weight: 500 };
+    const words = title.split(' '), st = { size: 58 * U, fam: F.serif, weight: 700 };
     let lines = [title], best = measure(title, st);
     for (let k = 1; k < words.length; k++) {
       const l1 = words.slice(0, k).join(' '), l2 = words.slice(k).join(' ');
       const m = Math.max(measure(l1, st), measure(l2, st));
       if (measure(title, st) > COL.w && m < best) { best = m; lines = [l1, l2]; }
     }
-    const ts = fit(lines, 64 * U, COL.w, { fam: F.serif, weight: 500 });
-    const y0 = 300 * U;
-    kinetic(t, lines.map((l) => ({ words: l, size: ts, weight: 500 })), COL.x, y0, { t0: 0, t1: out });
-    const dy = y0 + ts * 1.06 * (lines.length - 1) + 64 * U;
-    para(t, wrap(desc, COL.w, { size: 25 * U, fam: F.sans, weight: 300 }), COL.x, dy,
-      { size: 25 * U, fam: F.sans, weight: 300, color: C.graphite, t0: 0.25, t1: out, lh: 38 * U });
+    const ts = fit(lines, 58 * U, COL.w, { fam: F.serif, weight: 700 });
+    const y0 = 285 * U;
+    kinetic(t, lines.map((l) => ({ words: l, size: ts, fam: F.serif, weight: 700, color: C.ink })), COL.x, y0, { t0: 0, t1: out });
+    const dy = y0 + ts * 1.06 * (lines.length - 1) + 58 * U;
+    para(t, wrap(desc, COL.w, { size: 24 * U, fam: F.sans, weight: 400 }), COL.x, dy,
+      { size: 24 * U, fam: F.sans, weight: 400, color: C.graphite, t0: 0.25, t1: out, lh: 37 * U });
   }
-  // "Agora": o que está em foco, troca com swapAlpha
+
+  // Morph de status durante a geração (19 – 23.6s)
+  if (T >= 19.2 && T <= 23.8) {
+    const aIn = clamp((T - 19.2) / 0.25), aOut = clamp((23.8 - T) / 0.25);
+    g.save(); g.globalAlpha = Math.min(aIn, aOut);
+    pillMorph(T, 22.85,
+      { x: COL.x, y: 660 * U, w: 250 * U, h: 52 * U, r: 26 * U },
+      { x: COL.x, y: 660 * U, w: 290 * U, h: 52 * U, r: 26 * U },
+      'Montando pauta…', 'Dossiê Runa pronto',
+      { fillA: C.elevated, fillB: C.success, textA: C.ink, textB: C.paper, border: true, borderColor: C.ink, fontSize: 19 * U }
+    );
+    g.restore();
+  }
+
+  // "Em foco": troca com swapAlpha
   for (let i = 0; i < NOW.length; i++) {
     const [a, name] = NOW[i]; if (!name) continue;
     const b = NOW[i + 1] ? NOW[i + 1][0] : DUR;
     const al = swapAlpha(T, a, b); if (al <= 0) continue;
-    const rise = (1 - sp(T - a, 'ui')) * 20 * U, y = 700 * U + rise;
+    const rise = (1 - sp(T - a, 'ui')) * 18 * U, y = 700 * U + rise;
     g.save(); g.globalAlpha = al;
-    g.fillStyle = C.bronze; g.fillRect(COL.x, y - 34 * U, 4 * U, 46 * U);
-    label('Agora', COL.x + 22 * U, y - 14 * U, { size: 19 * U, color: C.stone, weight: 400 });
-    text(name, COL.x + 22 * U, y + 16 * U, { size: 30 * U, fam: F.serif, weight: 500, color: C.ink });
+    g.fillStyle = C.ink; g.fillRect(COL.x, y - 34 * U, 4 * U, 48 * U);
+    text('EM FOCO', COL.x + 20 * U, y - 16 * U, { size: 14 * U, fam: F.mono, weight: 600, color: C.stone });
+    text(name, COL.x + 20 * U, y + 16 * U, { size: 28 * U, fam: F.serif, weight: 600, color: C.ink });
     g.restore();
   }
 }
 
-// ── Trilho de capítulos: indicador de bronze que estica entre capítulos ──
 function drawRail(T) {
   const al = Math.min(clamp((T - 3.6) / 0.3), clamp((46.3 - T) / 0.3)); if (al <= 0) return;
-  const x0 = 120 * U, x1 = W - 120 * U, y = 930 * U, seg = (x1 - x0) / CH.length;
+  const x0 = 112 * U, x1 = W - 112 * U, y = 930 * U, seg = (x1 - x0) / CH.length;
   g.save(); g.globalAlpha = al;
-  g.fillStyle = C.tone; g.fillRect(x0, y, x1 - x0, 3 * U);
+  g.fillStyle = C.border; g.fillRect(x0, y, x1 - x0, 3 * U);
   const ind = indicator(T, CH.map((c, i) => [c.from, i * seg]), seg);
-  // o indicador enche conforme o capítulo avança
   let prog = 0; CH.forEach((c) => { if (T >= c.from && T < c.to) prog = clamp((T - c.from) / (c.to - c.from)); });
-  g.fillStyle = 'rgba(162,124,75,0.35)'; g.fillRect(x0 + ind.left, y, ind.right - ind.left, 3 * U);
-  g.fillStyle = C.bronze; g.fillRect(x0 + ind.left, y, (ind.right - ind.left) * prog, 3 * U);
-  CH.forEach((c, i) => label(c.name, x0 + i * seg, y + 42 * U, { size: 21 * U, weight: T >= c.from && T < c.to ? 500 : 400, color: T >= c.from && T < c.to ? C.ink : C.mist }));
+  g.fillStyle = 'rgba(26,24,23,0.22)'; g.fillRect(x0 + ind.left, y, ind.right - ind.left, 3 * U);
+  g.fillStyle = C.ink; g.fillRect(x0 + ind.left, y, (ind.right - ind.left) * prog, 3 * U);
+  CH.forEach((c, i) => text(c.name, x0 + i * seg, y + 40 * U, {
+    size: 19 * U, fam: F.sans, weight: T >= c.from && T < c.to ? 700 : 400, color: T >= c.from && T < c.to ? C.ink : C.stone,
+  }));
   g.restore();
 }
 
-// ── Abertura e final ──
 function drawIntro(T) {
   if (T > 3.8) return;
-  kinetic(T, [{ words: 'Veja a Runa', size: 120 * U, weight: 500 }, { words: 'trabalhar por você.', size: 120 * U, weight: 500 }], 120 * U, 420 * U, { t0: 0.25, t1: 3.05 });
-  para(T, ['Do briefing ao PDF A3, em cinquenta segundos.'], 120 * U, 640 * U, { size: 30 * U, fam: F.sans, weight: 300, color: C.graphite, t0: 0.9, t1: 3.0 });
+  const aOut = 1 - clamp((T - 2.95) / 0.3);
+  runaLogo(112 * U, 140 * U, 64 * U, { variant: 'horizontal', color: C.ink, p: clamp(T / 0.7), alpha: aOut });
+  kinetic(T, [
+    { words: 'Veja a Runa montar', size: 108 * U, fam: F.serif, weight: 700, color: C.ink },
+    { words: 'um Dossiê completo.', size: 108 * U, fam: F.serif, weight: 400, italic: true, color: C.graphite },
+  ], 112 * U, 410 * U, { t0: 0.2, t1: 3.0 });
+  para(T, ['5 perguntas, 1 clique na identidade e PDF pronto em menos de 1 minuto.'], 112 * U, 620 * U, {
+    size: 28 * U, fam: F.sans, weight: 400, color: C.graphite, t0: 0.85, t1: 2.95,
+  });
 }
+
 function drawA3(T) {
   const t = T - 42.9; if (t < 0 || T > 46.9) return;
-  const aw = 1060 * U, ah = aw / 1.414, cx = 1250 * U, cy = 470 * U;
+  const aw = 1040 * U, ah = aw / 1.414, cx = 1252 * U, cy = 470 * U;
   const p = sp(t, 'heavy');
-  g.save(); g.translate(cx + (1 - p) * 300 * U, cy + (1 - p) * 520 * U); g.rotate((1 - p) * 0.18 - 0.01);
-  g.fillStyle = '#fdfbf7'; g.fillRect(-aw / 2, -ah / 2, aw, ah);
-  // espelho de revista: capa (marca da agência) e Sessão 01
-  const im = IMG.doc_wl, half = aw / 2, sh = 896 * ah / half, coverH = 820;
-  g.drawImage(im, 0, 0, 896, coverH, -aw / 2, -ah / 2, half, half * coverH / 896);
-  const rv = easeOut(clamp((t - 0.35) / 0.45));
-  g.save(); g.beginPath(); g.rect(0, -ah / 2, half * rv, ah); g.clip(); g.drawImage(im, 0, 880, 896, sh, 0, -ah / 2, half, ah); g.restore();
-  // assinatura tripla real do PDF, no pé da capa
-  const sa = sp(t - 0.8, 'ui');
+  const swing = pendulum(t, 0.25, 0.022, 1.3, 3.6);
+  g.save();
+  g.translate(cx + (1 - p) * 280 * U, cy + (1 - p) * 500 * U);
+  g.rotate((1 - p) * 0.14 + swing);
+  rrect(-aw / 2, -ah / 2, aw, ah, 12 * U);
+  g.fillStyle = '#fdfbf7'; g.fill();
+  g.lineWidth = 1.5 * U; g.strokeStyle = C.border; g.stroke();
+  g.save(); rrect(-aw / 2, -ah / 2, aw, ah, 12 * U); g.clip();
+  const im = IMG.doc_wl, half = aw / 2, sh = 894 * ah / half, coverH = 820;
+  g.drawImage(im, 0, 0, 894, coverH, -aw / 2, -ah / 2, half, half * coverH / 894);
+  const rv = easeOut(clamp((t - 0.32) / 0.45));
+  g.save(); g.beginPath(); g.rect(0, -ah / 2, half * rv, ah); g.clip();
+  g.drawImage(im, 0, 880, 894, sh, 0, -ah / 2, half, ah); g.restore();
+  // Assinaturas reais capturadas no Runa 2.0 (y = 5650..5760)
+  const sa = sp(t - 0.78, 'ui');
   g.save(); g.globalAlpha = clamp(sa * 1.3);
-  g.drawImage(im, 250, 5880, 560, 110, -aw / 2 + half * 0.08, ah / 2 - half * 0.84 * 110 / 560 - 30 * U + (1 - sa) * 16 * U, half * 0.84, half * 0.84 * 110 / 560);
+  g.drawImage(im, 240, 5645, 595, 115, -aw / 2 + half * 0.06, ah / 2 - half * 0.88 * 115 / 595 - 26 * U + (1 - sa) * 16 * U, half * 0.88, half * 0.88 * 115 / 595);
   g.restore();
-  g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(-2 * U, -ah / 2, 4 * U, ah);
-  g.restore();
-  label('A3 paisagem · 420 × 297 mm · PDF', cx - aw / 2, cy + ah / 2 + 46 * U, { size: 21 * U, color: C.stone, alpha: clamp((t - 0.6) * 3) });
+  g.fillStyle = 'rgba(26,24,23,0.08)'; g.fillRect(-2 * U, -ah / 2, 4 * U, ah);
+  g.restore(); g.restore();
+  text('Dossiê Runa · PDF em alta resolução · Sua marca e assinaturas', cx - aw / 2, cy + ah / 2 + 44 * U, {
+    size: 19 * U, fam: F.mono, weight: 500, color: C.graphite, alpha: clamp((t - 0.58) * 3),
+  });
 }
+
 function drawEnd(T) {
   const t = T - 46.4; if (t < 0) return;
   const p = sp(t, 'heavy');
   g.save(); g.beginPath(); g.rect(0, H * (1 - p), W, H * p + 2); g.clip();
-  bg(C.ink);
-  const cx = W / 2, cy = 430 * U, rs = 130 * U;
-  rune(cx - rs * 0.1, cy - rs * 1.0, rs, clamp((t - 0.2) / 0.7), { color: C.white });
-  const pm = sp(t - 0.6, 'heavy');
-  g.save(); g.globalAlpha = clamp(pm * 1.3); wordmark(cx + 6 * U, cy - rs * 0.12 + (1 - pm) * 16 * U, 54 * U, { color: C.white, align: 'center' }); g.restore();
-  kinetic(t, [{ words: 'Comece seu primeiro plano.', size: 76 * U, weight: 400, color: C.white }], cx, cy + 150 * U, { t0: 0.75, align: 'center' });
-  const bp = sp(t - 1.2, 'ui'), bs = 26 * U, cta = 'Criar meu primeiro plano  →';
-  const bw = measure(cta, { size: bs, fam: F.sans, weight: 500 }) + 96 * U, bh = bs * 2.7, by = cy + 250 * U + (1 - bp) * 24 * U;
-  g.save(); g.globalAlpha = clamp(bp * 1.4); g.fillStyle = C.bronze; g.fillRect(cx - bw / 2, by, bw, bh);
-  text(cta, cx, by + bh / 2 + bs * 0.36, { size: bs, fam: F.sans, weight: 500, color: C.ink, align: 'center' });
+  bg(C.darkBg);
+  const cx = W / 2, cy = 390 * U, logoH = 148 * U;
+  runaLogo(cx, cy - logoH * 0.85, logoH, { variant: 'stacked', align: 'center', color: C.paper, p: clamp((t - 0.14) / 0.7) });
+  kinetic(t, [{ words: 'Comece seu primeiro Dossiê Runa.', size: 70 * U, fam: F.serif, weight: 600, color: C.paper }], cx, cy + 128 * U, { t0: 0.65, align: 'center' });
+  const bp = sp(t - 1.12, 'ui'), bs = 25 * U, cta = 'Testar grátis  →';
+  const bw = measure(cta, { size: bs, fam: F.sans, weight: 700 }) + 96 * U, bh = bs * 2.65, by = cy + 220 * U + (1 - bp) * 24 * U;
+  g.save(); g.globalAlpha = clamp(bp * 1.4);
+  rrect(cx - bw / 2, by, bw, bh, 12 * U);
+  g.fillStyle = C.paper; g.fill();
+  text(cta, cx, by + bh / 2 + bs * 0.35, { size: bs, fam: F.sans, weight: 700, color: C.ink, align: 'center' });
   g.restore();
-  label('Arquitetura editorial e direção criativa para agências', cx, by + bh + 60 * U, { size: 21 * U, color: C.mist, weight: 400, align: 'center', alpha: clamp((t - 1.6) * 3) });
+  text('useruna.com · Sem cartão de crédito · Para social medias e designers', cx, by + bh + 56 * U, {
+    size: 19 * U, fam: F.mono, weight: 500, color: C.mist, align: 'center', alpha: clamp((t - 1.45) * 3),
+  });
   g.restore();
 }
 
@@ -264,11 +332,10 @@ function draw(T) {
   const w = drawWindow(T);
   drawFills(T, w);
   spotlight(T, w);
-  // cursor: só sobre telas do app, sempre dentro da janela
   if (w && !['doc', 'gerando'].includes(w.key) && T > 3.8 && T < 42.9) {
     const cp = cursorAt(T, CUR, CLICKS);
     const x = w.map.x(cp.x), y = w.map.y(cp.y);
-    CLICKS.forEach((ct) => ripple(clamp(x, w.r.x, w.r.x + w.r.w), clamp(y, w.r.y, w.r.y + w.r.h), T - ct));
+    CLICKS.forEach((ct) => ripple(clamp(x, w.r.x, w.r.x + w.r.w), clamp(y, w.r.y, w.r.y + w.r.h), T - ct, C.paper));
     cursor(x, y, { press: cp.press, dark: true, bounds: w.r, alpha: Math.min(clamp((T - 3.8) * 4), clamp((42.9 - T) * 4)) });
   }
   drawA3(T);
@@ -280,14 +347,25 @@ window.FILM = { dur: DUR, bpm: BPM, cues: CUES.sort((a, b) => a.t - b.t), mood: 
 
 window.READY = (async () => {
   await FILM_RT.loadImages({
-    home: '../assets/app_dark_home.png', inicio: '../assets/app_dark_criar_inicio.png',
-    form_vazio: '../assets/app_dark_form_vazio.png', form_cheio: '../assets/app_dark_form_cheio.png',
-    gerando: '../assets/app_dark_gerando.png', studio: '../assets/app_dark_studio.png', estilo: '../assets/app_dark_personalizacao.png',
-    p_classic_gold: '../assets/app_dark_preset_classic_gold.png', p_dark_onyx: '../assets/app_dark_preset_dark_onyx.png',
-    p_minimal_sand: '../assets/app_dark_preset_minimal_sand.png', wl_estilo: '../assets/app_dark_whitelabel_estilo.png',
-    doc: '../assets/doc_standard_full.png', doc_wl: '../assets/doc_whitelabel_full.png',
+    home: '../assets/app_dark_home.png',
+    inicio: '../assets/app_dark_criar_inicio.png',
+    form_vazio: '../assets/app_dark_form_vazio.png',
+    form_cheio: '../assets/app_dark_form_cheio.png',
+    gerando: '../assets/app_dark_gerando.png',
+    studio: '../assets/app_dark_studio.png',
+    estilo: '../assets/app_dark_personalizacao.png',
+    p_classic_gold: '../assets/app_dark_preset_classic_gold.png',
+    p_dark_onyx: '../assets/app_dark_preset_dark_onyx.png',
+    p_minimal_sand: '../assets/app_dark_preset_minimal_sand.png',
+    wl_estilo: '../assets/app_dark_whitelabel_estilo.png',
+    doc: '../assets/doc_standard_full.png',
+    doc_wl: '../assets/doc_whitelabel_full.png',
   });
-  await Promise.all(["500 40px 'Bodoni Moda'", "400 40px 'Bodoni Moda'", "300 40px 'Jost'", "400 40px 'Jost'", "500 40px 'Jost'"].map((f) => document.fonts.load(f)));
+  await Promise.all([
+    "700 40px 'Fraunces'", "600 40px 'Fraunces'", "italic 400 40px 'Fraunces'",
+    "400 32px 'Plus Jakarta Sans'", "500 32px 'Plus Jakarta Sans'", "700 32px 'Plus Jakarta Sans'",
+    "500 24px 'JetBrains Mono'", "600 24px 'JetBrains Mono'",
+  ].map((f) => document.fonts.load(f)));
   return true;
 })();
 if (!new URLSearchParams(location.search).get('render')) {

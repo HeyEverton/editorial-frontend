@@ -8,9 +8,16 @@ const OUT = 'assets';
 mkdirSync(OUT, { recursive: true });
 
 const user = {
-  id: 1, email: 'camila@studioforma.com.br', nome: 'Camila Rodrigues', tokens: 999,
-  role: 'user', plan: { id: 'elite', name: 'Elite', slug: 'elite', hasA3Export: true },
-  generationsThisMonth: 12, totalProjects: 4,
+  id: '01DEMOUSER0000000000000001',
+  email: 'camila@studioforma.com.br',
+  nome: 'Camila Rodrigues',
+  tokens: 999,
+  role: 'Admin System',
+  isSystemAdmin: true,
+  subscriptionStatus: 'ACTIVE',
+  plan: { id: 'master', name: 'Boutique', slug: 'master', hasA3Export: true, hasWhiteLabel: true },
+  generationsThisMonth: 12,
+  totalProjects: 4,
 };
 
 const doc = {
@@ -102,6 +109,7 @@ async function mockApi(page, { generateDelay = 0 } = {}) {
     if (url.includes('/auth/verify')) return json({ user });
     if (url.includes('/auth/login')) return json({ message: 'ok', token: 'demo', user });
     if (url.includes('/ai/generate')) { if (generateDelay) await new Promise(r => setTimeout(r, generateDelay)); return json(doc); }
+    if (url.includes('/clients')) return json({ clients: [], limits: { maxClients: -1, currentCount: 0, planName: 'Boutique' } });
     if (url.includes('/dashboard')) return json({ totalProjects: 4, lastUpdatedProject: projects[0] });
     if (url.match(/\/projects\/\d+/)) return json(projects.find((p) => url.includes(`/projects/${p.id}`)) || projects[0]);
     if (url.includes('/projects')) return m === 'GET' ? json(projects) : json(projects[0]);
