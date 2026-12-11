@@ -2860,30 +2860,28 @@ const CreateProject: React.FC = () => {
         </div>
 
         {/* Preview Area — Canvas Papel com SketchDotGrid */}
-        <section className="flex-1 bg-paper dark:bg-charcoal-bg overflow-y-auto p-6 sm:p-12 transition-colors duration-300 relative scroll-smooth">
+        <section className="flex-1 min-w-0 bg-paper dark:bg-charcoal-bg overflow-y-auto p-3 sm:p-8 md:p-12 transition-colors duration-300 relative scroll-smooth">
             <SketchDotGrid opacity={0.07} />
 
             {/* Header Flutuante de Projeto — Glass com blur sincronizado ao tema e alto contraste garantido */}
-            <div className="sticky top-0 -mt-6 sm:-mt-12 -mx-6 sm:-mx-12 mb-8 px-6 py-4 z-30 bg-paper/75 dark:bg-charcoal-bg/75 backdrop-blur-md border-b-[1.5px] border-border-subtle dark:border-charcoal-border flex flex-wrap justify-between items-center gap-4 transition-colors duration-200">
-                <div className="flex items-center gap-3.5 min-w-0">
-                    {/* Apenas no mobile caso o painel seja ocultado */}
-                    {isPanelCollapsed && (
-                      <button
-                        type="button"
-                        onClick={() => setIsPanelCollapsed(false)}
-                        className="md:hidden btn-runa-primary flex items-center gap-1.5 px-3 py-1.5 font-mono text-[10px] font-semibold tracking-[0.12em] uppercase shrink-0 cursor-pointer"
-                        title="Exibir formulário"
-                      >
-                        <PanelLeftOpen size={13} />
-                        <span>FORMULÁRIO</span>
-                      </button>
-                    )}
-                    <span className="font-mono text-[10px] font-semibold tracking-[0.22em] uppercase shrink-0 text-ink-secondary dark:text-paper/65">
+            <div className="sticky top-0 -mt-3 sm:-mt-8 md:-mt-12 -mx-3 sm:-mx-8 md:-mx-12 mb-6 sm:mb-8 px-3 sm:px-6 py-3 sm:py-4 z-30 bg-paper/75 dark:bg-charcoal-bg/75 backdrop-blur-md border-b-[1.5px] border-border-subtle dark:border-charcoal-border flex flex-wrap justify-between items-center gap-2.5 sm:gap-4 transition-colors duration-200">
+                <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 max-w-full">
+                    {/* No mobile: alternar formulário / visualização */}
+                    <button
+                      type="button"
+                      onClick={() => setIsPanelCollapsed((prev) => !prev)}
+                      className="md:hidden btn-runa-primary flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[10px] font-semibold tracking-[0.12em] uppercase shrink-0 cursor-pointer"
+                      title={isPanelCollapsed ? 'Exibir formulário' : 'Ocultar formulário'}
+                    >
+                      {isPanelCollapsed ? <PanelLeftOpen size={13} /> : <PanelLeftClose size={13} />}
+                      <span>{isPanelCollapsed ? 'FORMULÁRIO' : 'OCULTAR'}</span>
+                    </button>
+                    <span className="hidden sm:inline font-mono text-[10px] font-semibold tracking-[0.22em] uppercase shrink-0 text-ink-secondary dark:text-paper/65">
                       PROJETO ATIVO
                     </span>
                     {doc && (
                       <h3
-                        className="font-display text-lg italic font-semibold text-ink-primary dark:text-paper truncate max-w-xs md:max-w-md"
+                        className="font-display text-base sm:text-lg italic font-semibold text-ink-primary dark:text-paper truncate max-w-[180px] sm:max-w-xs md:max-w-md"
                         title={doc.title}
                       >
                         {doc.title}
@@ -2891,7 +2889,7 @@ const CreateProject: React.FC = () => {
                     )}
                 </div>
                 {doc && (
-                    <div className="flex items-center gap-2 flex-wrap shrink-0">
+                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                         <button
                             onClick={resetAll}
                             className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] cursor-pointer"

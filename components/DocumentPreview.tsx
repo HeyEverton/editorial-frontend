@@ -173,7 +173,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
       id="editorial-doc" 
       className={`shadow-2xl min-h-screen max-w-5xl mx-auto border transition-all duration-500 overflow-hidden relative ${densityClasses[settings.contentDensity] || densityClasses.elegant} ${exportClasses}`}
       style={{ 
-        padding: exportMode === 'mobile' ? '10mm' : exportMode === 'a3' ? '18mm' : '20mm', 
+        padding: exportMode === 'mobile' ? '10mm' : exportMode === 'a3' ? '18mm' : 'clamp(20px, 5.5vw, 75px)', 
         backgroundColor: settings.colorBackground,
         color: settings.colorText,
         fontFamily: resolvedBodyFont,

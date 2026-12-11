@@ -31,7 +31,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({
 
   return (
     <div
-      className={`flex h-screen w-screen overflow-hidden relative transition-colors duration-200 ease-atelier ${
+      className={`flex h-[100dvh] w-full overflow-hidden relative transition-colors duration-200 ease-atelier ${
         isDarkMode
           ? 'bg-charcoal-bg text-paper dark'
           : 'bg-paper text-ink-primary'
@@ -80,7 +80,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({
         </div>
       )}
 
-      <main className="flex-1 flex flex-col overflow-hidden h-screen relative z-10">
+      <main className="flex-1 min-w-0 flex flex-col overflow-hidden h-[100dvh] relative z-10">
         {/* Global Header */}
         <header
           className={`no-print h-16 border-b-[1.5px] flex items-center justify-between px-4 sm:px-8 z-40 transition-colors duration-200 ${

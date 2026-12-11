@@ -575,7 +575,7 @@ const DualBrain = () => (
         { icon: Eye, name: "Diretor Criativo", sub: "Cuida do impacto", items: ["Ganchos que seguram o scroll", "Legendas que vendem sem parecer venda", "Direção de arte para cada peça", "CTA certo para cada etapa do funil"] },
         { icon: Layers, name: "Arquiteto Editorial", sub: "Cuida da organização", items: ["Ordem e hierarquia do conteúdo", "Sequência clara de publicações", "Coerência entre formatos e plataformas", "Jornada que constrói autoridade"] },
       ].map((b, i) => (
-        <R key={i} delay={i * 0.14} style={{ flex: "1 1 380px", maxWidth: 440, display: "flex" }}>
+        <R key={i} delay={i * 0.14} style={{ flex: "1 1 280px", maxWidth: 440, width: "100%", display: "flex" }}>
           <div
             style={{
               width: "100%",
@@ -583,7 +583,7 @@ const DualBrain = () => (
               border: `1.5px solid ${T.darkBorder}`,
               borderRadius: 14,
               boxShadow: "0 2px 0 #0A0908",
-              padding: "44px 38px",
+              padding: "clamp(26px, 5vw, 44px) clamp(22px, 5vw, 38px)",
               transition: `transform 200ms ${EASE}, box-shadow 200ms ${EASE}, border-color 200ms ${EASE}, background 200ms ${EASE}`,
             }}
             onMouseEnter={e => {
@@ -784,7 +784,7 @@ const PresetsSection = () => {
             backgroundSize: p.patternSize,
             border: `2px solid ${T.ink}`,
             borderRadius: 14,
-            padding: "48px 50px",
+            padding: "clamp(26px, 5vw, 48px) clamp(20px, 5vw, 50px)",
             position: "relative",
             overflow: "hidden",
             boxShadow: "4px 4px 0 #1A1817",
@@ -942,7 +942,7 @@ const MultiFormat = () => (
         Cada peça sai alinhada à mesma estratégia e pronta para passar direto para o design ou gravação.
       </p>
     </R>
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 20, maxWidth: 1120, margin: "0 auto" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%, 250px),1fr))", gap: 20, maxWidth: 1120, margin: "0 auto" }}>
       {formats.map((f, i) => {
         const Icon = f.icon;
         return (
@@ -1020,8 +1020,7 @@ const A3Showcase = () => (
     <R delay={0.14} style={{ maxWidth: 740, margin: "0 auto 72px", position: "relative", zIndex: 2 }}>
       <div style={{
         background: T.elevated,
-        aspectRatio: "1.41 / 1",
-        padding: "44px 52px",
+        padding: "clamp(24px, 5vw, 44px) clamp(18px, 5vw, 52px)",
         position: "relative",
         overflow: "hidden",
         borderRadius: 20,
@@ -1030,23 +1029,23 @@ const A3Showcase = () => (
       }}>
         <SketchDotGrid opacity={0.05} className="!text-ink-primary" />
         <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 4, background: T.ink }} />
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 30, position: "relative" }}>
-          <div style={{ textAlign: "left" }}>
-            <div style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.24em", textTransform: "uppercase", color: T.muted, marginBottom: 8 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 14, marginBottom: "clamp(20px, 4vw, 30px)", position: "relative" }}>
+          <div style={{ textAlign: "left", flex: "1 1 200px", minWidth: 0 }}>
+            <div style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.22em", textTransform: "uppercase", color: T.muted, marginBottom: 8 }}>
               Dossiê Runa · Planejamento Editorial
             </div>
-            <h3 style={{ fontFamily: FONT.display, fontSize: 28, fontWeight: 700, color: T.ink }}>Planejamento Estratégico</h3>
+            <h3 style={{ fontFamily: FONT.display, fontSize: "clamp(21px, 4.5vw, 28px)", fontWeight: 700, color: T.ink, lineHeight: 1.12 }}>Planejamento Estratégico</h3>
           </div>
-          <div style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.14em", color: T.muted, textAlign: "right", lineHeight: 1.7 }}>
+          <div style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.14em", color: T.muted, textAlign: "right", lineHeight: 1.7, flexShrink: 0 }}>
             <div>Layout editorial</div>
             <div>PDF alta resolução</div>
             <div style={{ color: T.ink, marginTop: 2, fontWeight: 700 }}>Sua marca</div>
           </div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 12, position: "relative" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10, marginBottom: 12, position: "relative" }}>
           {[...Array(6)].map((_, i) => (
             <div key={i} style={{
-              height: i < 3 ? 56 : 38,
+              height: i < 3 ? 52 : 36,
               background: i === 0 ? T.subtle : T.paper,
               border: `1.5px solid ${i === 0 ? T.ink : T.border}`,
               borderRadius: 8,
@@ -1058,13 +1057,13 @@ const A3Showcase = () => (
         </div>
         <div style={{ display: "flex", gap: 10, position: "relative" }}>
           {[70, 30].map((w, i) => (
-            <div key={i} style={{ flex: w, height: 68, background: T.paper, border: `1.5px solid ${T.border}`, borderRadius: 8 }} />
+            <div key={i} style={{ flex: w, height: 64, background: T.paper, border: `1.5px solid ${T.border}`, borderRadius: 8 }} />
           ))}
         </div>
-        <div style={{ position: "absolute", bottom: 24, right: 48, display: "flex", gap: 22, alignItems: "center" }}>
+        <div style={{ marginTop: 26, display: "flex", justifyContent: "flex-end", flexWrap: "wrap", gap: "12px 22px", alignItems: "center", position: "relative" }}>
           {["Designer", "Social Media", "Agência"].map(r => (
             <div key={r} style={{ textAlign: "center" }}>
-              <div style={{ width: 44, height: 1.5, background: T.border, marginBottom: 5 }} />
+              <div style={{ width: 44, height: 1.5, background: T.border, margin: "0 auto 5px" }} />
               <span style={{ fontFamily: FONT.mono, fontSize: 8, letterSpacing: "0.14em", textTransform: "uppercase", color: T.muted }}>{r}</span>
             </div>
           ))}
@@ -1080,17 +1079,17 @@ const A3Showcase = () => (
       ].map((b, i) => {
         const Icon = b.icon;
         return (
-          <R key={i} delay={i * 0.07}>
+          <R key={i} delay={i * 0.07} style={{ maxWidth: "100%" }}>
             <div
               style={{
                 background: T.darkSurface,
                 border: `1.5px solid ${T.darkBorder}`,
                 borderRadius: 14,
-                padding: "20px 24px",
+                padding: "16px 20px",
                 display: "flex",
                 alignItems: "center",
                 gap: 12,
-                minWidth: 220,
+                textAlign: "left",
                 transition: `all 200ms ${EASE}`,
               }}
               onMouseEnter={e => {
@@ -1144,7 +1143,7 @@ const Social = () => (
         A diferença entre enviar uma lista de pautas e apresentar um Dossiê Runa com cara de agência.
       </p>
     </R>
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 22, maxWidth: 980, margin: "0 auto" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))", gap: 22, maxWidth: 980, margin: "0 auto" }}>
       <R delay={0.05} style={{ display: "flex" }}>
         <div style={{
           width: "100%",
@@ -1152,7 +1151,7 @@ const Social = () => (
           border: `1.5px solid ${T.border}`,
           borderRadius: 14,
           boxShadow: "0 2px 0 #DDD5C7",
-          padding: "38px 34px",
+          padding: "clamp(24px, 5vw, 38px) clamp(20px, 5vw, 34px)",
           textAlign: "left",
         }}>
           <div style={{ fontFamily: FONT.mono, fontSize: 10, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: T.muted, marginBottom: 10 }}>
@@ -1179,7 +1178,7 @@ const Social = () => (
           border: `2px solid ${T.borderStrong}`,
           borderRadius: 14,
           boxShadow: "4px 4px 0 #1A1817",
-          padding: "38px 34px",
+          padding: "clamp(24px, 5vw, 38px) clamp(20px, 5vw, 34px)",
           textAlign: "left",
           position: "relative",
           overflow: "hidden",
@@ -1323,7 +1322,7 @@ const PricingCard = ({ plan, index, cycle }) => {
   const period = isAnual ? plan.periodAnual : plan.periodMensal;
 
   return (
-    <R delay={index * 0.1} style={{ flex: "1 1 290px", maxWidth: 360, display: "flex" }}>
+    <R delay={index * 0.1} style={{ flex: "1 1 280px", maxWidth: 360, width: "100%", display: "flex" }}>
       <div
         onMouseEnter={() => setHov(true)}
         onMouseLeave={() => setHov(false)}
@@ -1332,7 +1331,7 @@ const PricingCard = ({ plan, index, cycle }) => {
           background: f ? T.darkBg : T.elevated,
           border: f ? `2px solid ${T.borderStrong}` : `1.5px solid ${hov ? T.borderStrong : T.border}`,
           borderRadius: 14,
-          padding: "46px 34px 38px",
+          padding: "clamp(32px, 5vw, 46px) clamp(22px, 5vw, 34px) 36px",
           display: "flex",
           flexDirection: "column",
           position: "relative",
