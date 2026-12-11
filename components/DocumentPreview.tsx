@@ -1,19 +1,157 @@
 
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { EditorialDocument, LayoutSettings } from '../types';
 import { RunaLogo } from './RunaLogo';
 import { RunaCarouselPreview } from './ui/RunaCarouselPreview';
+import { RunaCanvasCursor } from './ui/RunaCanvasCursor';
+import { RunaSectionHoverCard } from './ui/RunaHoverCard';
+import {
+  DocumentCanvasActions,
+  DocumentEditDrawer,
+  EditableTarget,
+  InteractiveBlock,
+  SessionActionsDropdown,
+} from './DocumentInteractiveLayer';
+import { refineEditorialBlock, RefineFieldType } from '../services/geminiService';
 import { LayoutList, GalleryHorizontalEnd } from 'lucide-react';
 
-interface DocumentPreviewProps {
+interface DocumentPreviewProps extends DocumentCanvasActions {
   doc: EditorialDocument;
   settings: LayoutSettings;
   exportMode?: 'a3' | 'mobile' | null;
+  interactiveCanvas?: boolean;
 }
 
-const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSettings, exportMode = null }) => {
+const DocumentPreview: React.FC<DocumentPreviewProps> = ({
+  doc,
+  settings: rawSettings,
+  exportMode = null,
+  interactiveCanvas = false,
+  onUpdateDoc,
+  onUpdateSession,
+  onDuplicateSession,
+  onRemoveSession,
+  onNotify,
+  canUsePro = true,
+  clientId = null,
+  toneOfVoice,
+}) => {
+  const isInteractive = Boolean(interactiveCanvas && !exportMode && (onUpdateDoc || onUpdateSession));
+
   // Interactive Carousel mode per session index (ignored automatically when exportMode is active for PDF)
   const [carouselViewMode, setCarouselViewMode] = useState<Record<number, 'carousel' | 'list'>>({});
+
+  // Custom Cursor floating section badge state
+  const [cursorBadge, setCursorBadge] = useState<{ label: string; sublabel: string }>({
+    label: 'Dossiê Runa',
+    sublabel: 'Passe o mouse nas seções · Botão direito para IA',
+  });
+
+  // Quick-Edit Drawer state
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerTarget, setDrawerTarget] = useState<EditableTarget | null>(null);
+  const [drawerFocusAi, setDrawerFocusAi] = useState(false);
+
+  // Active AI refining key (for inline shimmer feedback on the exact block)
+  const [refiningKey, setRefiningKey] = useState<string | null>(null);
+
+  const handleHoverSection = useCallback((label: string, sublabel: string) => {
+    setCursorBadge((prev) => (prev.label === label && prev.sublabel === sublabel ? prev : { label, sublabel }));
+  }, []);
+
+  const handleOpenDrawer = useCallback((target: EditableTarget, focusAi = false) => {
+    setDrawerTarget(target);
+    setDrawerFocusAi(focusAi);
+    setDrawerOpen(true);
+  }, []);
+
+  const handleCopyText = useCallback(
+    async (text: string) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        onNotify?.('Texto copiado para a área de transferência.', 'success');
+      } catch {
+        onNotify?.('Não foi possível copiar o texto.', 'error');
+      }
+    },
+    [onNotify]
+  );
+
+  const getTargetKey = (t: EditableTarget) =>
+    'sessionIndex' in t ? `${t.kind}-${t.sessionIndex}` : t.kind;
+
+  const handleQuickAiRefine = useCallback(
+    async (target: EditableTarget, fieldType: RefineFieldType, instruction: string) => {
+      if (!canUsePro) {
+        onNotify?.('Melhoria com IA por bloco disponível nos planos Estrategista e Boutique.', 'error');
+        return;
+      }
+
+      const session = 'sessionIndex' in target ? doc.sessions[target.sessionIndex] : undefined;
+      let currentText = '';
+      if (target.kind === 'observation') currentText = doc.observation || '';
+      else if (session) {
+        if (target.kind === 'session-theme') currentText = session.theme || '';
+        else if (target.kind === 'session-briefing') currentText = session.creativeDirection || '';
+        else if (target.kind === 'session-stories') currentText = (session.storySuggestions || []).join('\n');
+        else if (target.kind === 'session-hook') currentText = session.reelsScript?.hook || '';
+        else if (target.kind === 'session-headline') currentText = session.staticPostInfo?.headlineOnCard || '';
+        else if (target.kind === 'session-caption') currentText = session.caption || '';
+      }
+
+      if (!currentText.trim()) {
+        onNotify?.('Este bloco está vazio. Adicione um texto antes de melhorar com IA.', 'error');
+        return;
+      }
+
+      const key = getTargetKey(target);
+      try {
+        setRefiningKey(key);
+        const refined = await refineEditorialBlock({
+          fieldType,
+          currentText,
+          instruction,
+          clientId,
+          context: {
+            projectTitle: doc.title,
+            format: session?.format,
+            theme: session?.theme,
+            toneOfVoice,
+          },
+        });
+
+        if (target.kind === 'observation') {
+          onUpdateDoc?.('observation', refined);
+        } else if (session && 'sessionIndex' in target) {
+          const idx = target.sessionIndex;
+          if (target.kind === 'session-theme') onUpdateSession?.(idx, 'theme', refined);
+          else if (target.kind === 'session-briefing') onUpdateSession?.(idx, 'creativeDirection', refined);
+          else if (target.kind === 'session-stories') {
+            onUpdateSession?.(
+              idx,
+              'storySuggestions',
+              refined
+                .split('\n')
+                .map((l) => l.replace(/^[-•*\d.)\s]+/, '').trim())
+                .filter(Boolean)
+            );
+          } else if (target.kind === 'session-hook' && session.reelsScript) {
+            onUpdateSession?.(idx, 'reelsScript', { ...session.reelsScript, hook: refined });
+          } else if (target.kind === 'session-headline' && session.staticPostInfo) {
+            onUpdateSession?.(idx, 'staticPostInfo', { ...session.staticPostInfo, headlineOnCard: refined });
+          } else if (target.kind === 'session-caption') {
+            onUpdateSession?.(idx, 'caption', refined);
+          }
+        }
+        onNotify?.('Texto melhorado com IA.', 'success');
+      } catch (err: any) {
+        onNotify?.(err?.message || 'Erro ao melhorar texto com IA.', 'error');
+      } finally {
+        setRefiningKey(null);
+      }
+    },
+    [canUsePro, clientId, doc, onNotify, onUpdateDoc, onUpdateSession, toneOfVoice]
+  );
   // Check background lightness for border contrast
   const isDarkColor = (color: string) => {
     if (!color) return false;
@@ -173,18 +311,23 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
       : '';
 
   return (
-    <div 
-      id="editorial-doc" 
-      className={`shadow-2xl min-h-screen max-w-5xl mx-auto border transition-all duration-500 overflow-hidden relative ${densityClasses[settings.contentDensity] || densityClasses.elegant} ${exportClasses}`}
-      style={{ 
-        padding: exportMode === 'mobile' ? '10mm' : exportMode === 'a3' ? '18mm' : 'clamp(20px, 5.5vw, 75px)', 
-        backgroundColor: settings.colorBackground,
-        color: settings.colorText,
-        fontFamily: resolvedBodyFont,
-        backgroundImage: getBackgroundPattern(),
-        borderColor: isBgDark ? '#333' : '#eee'
-      }}
+    <RunaCanvasCursor
+      enabled={isInteractive}
+      activeLabel={cursorBadge.label}
+      activeSublabel={cursorBadge.sublabel}
     >
+      <div 
+        id="editorial-doc" 
+        className={`shadow-2xl min-h-screen max-w-5xl mx-auto border transition-colors duration-300 overflow-hidden relative ${densityClasses[settings.contentDensity] || densityClasses.elegant} ${exportClasses}`}
+        style={{ 
+          padding: exportMode === 'mobile' ? '10mm' : exportMode === 'a3' ? '18mm' : 'clamp(20px, 5.5vw, 75px)', 
+          backgroundColor: settings.colorBackground,
+          color: settings.colorText,
+          fontFamily: resolvedBodyFont,
+          backgroundImage: getBackgroundPattern(),
+          borderColor: isBgDark ? '#333' : '#eee'
+        }}
+      >
       <style>{`
         #editorial-doc {
           --doc-scale: ${globalScale};
@@ -206,47 +349,79 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
       `}</style>
       {/* 1. CAPA DO PLANEJAMENTO */}
       {settings.showCover && (
-        <header className={`mb-24 page-break-avoid relative z-10 ${currentStyle.border}`} style={{ borderColor: settings.colorTitle }}>
-          {settings.watermarkImage && (
-            <img 
-              src={settings.watermarkImage} 
-              alt="Brand Header"
-              className="absolute top-0 right-0 w-40 object-contain"
-              style={{ 
-                opacity: settings.watermarkOpacity || 0.12,
-                filter: settings.watermarkGrayscale === false ? 'none' : 'grayscale(100%)'
-              }}
-            />
-          )}
-          <h1 className={`${currentStyle.heading} text-3xl md:text-5xl lg:text-6xl mb-4 leading-tight font-bold break-words max-w-full`} style={{ color: settings.colorTitle }}>
-            {doc.title}
-          </h1>
-          <p className={`text-lg md:text-xl font-light mb-12 tracking-wide uppercase italic opacity-80 break-words max-w-full`} style={{ color: settings.colorText }}>
-            {doc.subtitle}
-          </p>
-          {currentStyle.decoration && <div className="h-px w-24 mb-6" style={{ backgroundColor: settings.colorTitle }}></div>}
-          <p className={`text-xs md:text-sm tracking-[0.3em] font-bold uppercase break-words max-w-full`} style={{ color: settings.colorTitle }}>
-            {doc.positionPhrase}
-          </p>
-        </header>
+        <InteractiveBlock
+          interactive={isInteractive}
+          label="Capa do Dossiê"
+          sublabel="Título, subtítulo e posicionamento · Duplo clique ou botão direito"
+          target={{ kind: 'cover' }}
+          textForCopy={`${doc.title}\n${doc.subtitle || ''}\n${doc.positionPhrase || ''}`.trim()}
+          onHoverChange={handleHoverSection}
+          onOpenDrawer={handleOpenDrawer}
+          onCopyText={handleCopyText}
+        >
+          <header className={`mb-24 page-break-avoid relative z-10 ${currentStyle.border}`} style={{ borderColor: settings.colorTitle }}>
+            {settings.watermarkImage && (
+              <img 
+                src={settings.watermarkImage} 
+                alt="Brand Header"
+                className="absolute top-0 right-0 w-40 object-contain"
+                style={{ 
+                  opacity: settings.watermarkOpacity || 0.12,
+                  filter: settings.watermarkGrayscale === false ? 'none' : 'grayscale(100%)'
+                }}
+              />
+            )}
+            <h1 className={`${currentStyle.heading} text-3xl md:text-5xl lg:text-6xl mb-4 leading-tight font-bold break-words max-w-full`} style={{ color: settings.colorTitle }}>
+              {doc.title}
+            </h1>
+            <p className={`text-lg md:text-xl font-light mb-12 tracking-wide uppercase italic opacity-80 break-words max-w-full`} style={{ color: settings.colorText }}>
+              {doc.subtitle}
+            </p>
+            {currentStyle.decoration && <div className="h-px w-24 mb-6" style={{ backgroundColor: settings.colorTitle }}></div>}
+            <p className={`text-xs md:text-sm tracking-[0.3em] font-bold uppercase break-words max-w-full`} style={{ color: settings.colorTitle }}>
+              {doc.positionPhrase}
+            </p>
+          </header>
+        </InteractiveBlock>
       )}
       {/* 2. ARQUITETURA ESTRATÉGICA */}
       {settings.showArchitecture && (
-        <section className="mb-24 page-break-avoid">
-          <h2 className={`text-[10px] font-bold tracking-[0.4em] uppercase mb-8 flex items-center gap-4`} style={{ color: settings.colorTitle }}>
-            ESTRATÉGIA BASE <span className={`h-px flex-1`} style={{ backgroundColor: docBorderColor }}></span>
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {['Atmosfera', 'Foco de Dor', 'Autoridade'].map((key, i) => (
-              <div key={i} className={`${currentStyle.cardPadding} border break-words overflow-hidden`} style={{ backgroundColor: settings.colorCard, borderColor: cardBorderColor, color: settings.colorCardText }}>
-                <span className={`text-[9px] uppercase tracking-widest block mb-3 font-bold`} style={{ color: settings.colorTitle }}>{key}</span>
-                <p className="text-base font-medium leading-relaxed break-words">
-                  {i === 0 ? doc.architecture.feeling : i === 1 ? doc.architecture.pain : doc.architecture.authority}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
+        <InteractiveBlock
+          interactive={isInteractive}
+          label="Estratégia Base"
+          sublabel="Atmosfera, Foco de Dor e Autoridade da marca"
+          target={{ kind: 'architecture' }}
+          textForCopy={`Atmosfera: ${doc.architecture.feeling}\nFoco de Dor: ${doc.architecture.pain}\nAutoridade: ${doc.architecture.authority}`}
+          onHoverChange={handleHoverSection}
+          onOpenDrawer={handleOpenDrawer}
+          onCopyText={handleCopyText}
+        >
+          <section className="mb-24 page-break-avoid">
+            <h2 className={`text-[10px] font-bold tracking-[0.4em] uppercase mb-8 flex items-center gap-4`} style={{ color: settings.colorTitle }}>
+              <RunaSectionHoverCard
+                disabled={!isInteractive}
+                eyebrow="SEÇÃO 02 · FUNDAÇÃO"
+                title="Estratégia Base"
+                description="Resume os 3 pilares que guiam toda a linha editorial: a sensação da marca, a dor principal do público e a prova de autoridade."
+              >
+                <span className={isInteractive ? 'underline decoration-dotted underline-offset-4 cursor-help' : ''}>
+                  ESTRATÉGIA BASE
+                </span>
+              </RunaSectionHoverCard>
+              <span className={`h-px flex-1`} style={{ backgroundColor: docBorderColor }}></span>
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {['Atmosfera', 'Foco de Dor', 'Autoridade'].map((key, i) => (
+                <div key={i} className={`${currentStyle.cardPadding} border break-words overflow-hidden`} style={{ backgroundColor: settings.colorCard, borderColor: cardBorderColor, color: settings.colorCardText }}>
+                  <span className={`text-[9px] uppercase tracking-widest block mb-3 font-bold`} style={{ color: settings.colorTitle }}>{key}</span>
+                  <p className="text-base font-medium leading-relaxed break-words">
+                    {i === 0 ? doc.architecture.feeling : i === 1 ? doc.architecture.pain : doc.architecture.authority}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </InteractiveBlock>
       )}
 
       {/* 3. CALENDÁRIO DIÁRIO */}
@@ -274,16 +449,39 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                 <h3 className={`${currentStyle.heading} text-3xl md:text-5xl font-bold break-words`} style={{ color: settings.colorTitle }}>
                   {settings.sessionLabelType.toUpperCase()} {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
                 </h3>
-                <div className="flex gap-4 items-center">
-                  <span
-                    className="px-5 py-2 text-[10px] font-bold uppercase tracking-[0.3em]"
-                    style={{
-                      backgroundColor: settings.colorCardAccent,
-                      color: getSafeColor(settings.colorCardAccent, '#ffffff'),
-                    }}
+                <div className="flex gap-2.5 items-center">
+                  <RunaSectionHoverCard
+                    disabled={!isInteractive}
+                    eyebrow="FORMATO DA PEÇA"
+                    title={sessionPlan.format}
+                    description="Define a estrutura visual e narrativa desta publicação. Você pode alternar entre Reels, Carrossel, Post, Foto, Meme ou Stories a qualquer momento."
+                    tip="Use o menu ⋯ ao lado para trocar o formato ou duplicar esta sessão."
+                    align="end"
                   >
-                    {sessionPlan.format}
-                  </span>
+                    <span
+                      className="px-5 py-2 text-[10px] font-bold uppercase tracking-[0.3em]"
+                      style={{
+                        backgroundColor: settings.colorCardAccent,
+                        color: getSafeColor(settings.colorCardAccent, '#ffffff'),
+                      }}
+                    >
+                      {sessionPlan.format}
+                    </span>
+                  </RunaSectionHoverCard>
+
+                  {isInteractive && (
+                    <SessionActionsDropdown
+                      sessionIndex={idx}
+                      session={sessionPlan}
+                      canRemove={doc.sessions.length > 1}
+                      canUsePro={canUsePro}
+                      onOpenDrawer={handleOpenDrawer}
+                      onQuickAiRefine={handleQuickAiRefine}
+                      onDuplicateSession={onDuplicateSession}
+                      onRemoveSession={onRemoveSession}
+                      onCopyText={handleCopyText}
+                    />
+                  )}
                 </div>
               </div>
               
@@ -291,28 +489,89 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                 {/* LADO ESQUERDO: ESTRATÉGIA */}
                 <div className="lg:col-span-4 space-y-10">
                   <div className="space-y-8">
-                    <div>
-                      <p className={`text-[10px] font-bold uppercase tracking-widest mb-2`} style={{ color: settings.colorTitle }}>Tema Principal</p>
-                      <p className="text-sm font-bold leading-relaxed break-words">{sessionPlan.theme}</p>
-                    </div>
-                    <div className={`p-6 border-l-4 break-words`} style={{ backgroundColor: settings.colorCard, color: settings.colorCardText, borderColor: settings.colorCardAccent }}>
-                      <p className={`text-[9px] font-bold uppercase tracking-widest mb-2`} style={{ color: settings.colorTitle }}>Briefing Criativo</p>
-                      <p className={`text-[11px] font-medium leading-relaxed opacity-80 break-words`}>{sessionPlan.creativeDirection}</p>
-                    </div>
+                    <InteractiveBlock
+                      interactive={isInteractive}
+                      label={`Tema Principal · Sessão 0${idx + 1}`}
+                      sublabel="Ideia central da peça · Botão direito para melhorar com IA"
+                      target={{ kind: 'session-theme', sessionIndex: idx }}
+                      aiFieldType="theme"
+                      sessionIndex={idx}
+                      textForCopy={sessionPlan.theme}
+                      canUsePro={canUsePro}
+                      isRefining={refiningKey === `session-theme-${idx}`}
+                      onHoverChange={handleHoverSection}
+                      onOpenDrawer={handleOpenDrawer}
+                      onQuickAiRefine={handleQuickAiRefine}
+                      onDuplicateSession={onDuplicateSession}
+                      onCopyText={handleCopyText}
+                    >
+                      <div>
+                        <p className={`text-[10px] font-bold uppercase tracking-widest mb-2`} style={{ color: settings.colorTitle }}>Tema Principal</p>
+                        <p className="text-sm font-bold leading-relaxed break-words">{sessionPlan.theme}</p>
+                      </div>
+                    </InteractiveBlock>
+
+                    <InteractiveBlock
+                      interactive={isInteractive}
+                      label={`Briefing Criativo · Sessão 0${idx + 1}`}
+                      sublabel="Direção de arte para o designer · Botão direito: IA"
+                      target={{ kind: 'session-briefing', sessionIndex: idx }}
+                      aiFieldType="creativeDirection"
+                      sessionIndex={idx}
+                      textForCopy={sessionPlan.creativeDirection}
+                      canUsePro={canUsePro}
+                      isRefining={refiningKey === `session-briefing-${idx}`}
+                      onHoverChange={handleHoverSection}
+                      onOpenDrawer={handleOpenDrawer}
+                      onQuickAiRefine={handleQuickAiRefine}
+                      onDuplicateSession={onDuplicateSession}
+                      onCopyText={handleCopyText}
+                    >
+                      <div className={`p-6 border-l-4 break-words`} style={{ backgroundColor: settings.colorCard, color: settings.colorCardText, borderColor: settings.colorCardAccent }}>
+                        <RunaSectionHoverCard
+                          disabled={!isInteractive}
+                          eyebrow="DIREÇÃO DE ARTE"
+                          title="Briefing Criativo"
+                          description="Orienta o designer ou fotógrafo sobre iluminação, enquadramento, paleta e atmosfera visual antes de produzir a peça."
+                        >
+                          <p className={`text-[9px] font-bold uppercase tracking-widest mb-2 inline-block ${isInteractive ? 'underline decoration-dotted underline-offset-4 cursor-help' : ''}`} style={{ color: settings.colorTitle }}>
+                            Briefing Criativo
+                          </p>
+                        </RunaSectionHoverCard>
+                        <p className={`text-[11px] font-medium leading-relaxed opacity-80 break-words`}>{sessionPlan.creativeDirection}</p>
+                      </div>
+                    </InteractiveBlock>
                   </div>
 
-                  <div className={`p-8 shadow-2xl break-words page-break-avoid`} style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
-                    <p className={`text-[9px] font-bold uppercase tracking-[0.4em] mb-6 border-b pb-2`} style={{ borderColor: settings.colorBackground }}>
-                      STORIES SUGERIDOS
-                    </p>
-                    <ul className="space-y-5 list-none p-0 m-0">
-                      {sessionPlan.storySuggestions.map((story, sIdx) => (
-                        <li key={sIdx} className={`text-[11px] leading-relaxed relative pl-4 border-l break-words`} style={{ borderColor: settings.colorBackground }}>
-                          {story}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <InteractiveBlock
+                    interactive={isInteractive}
+                    label={`Stories Sugeridos · Sessão 0${idx + 1}`}
+                    sublabel="Sequência complementar de Stories · Botão direito: IA"
+                    target={{ kind: 'session-stories', sessionIndex: idx }}
+                    aiFieldType="story"
+                    sessionIndex={idx}
+                    textForCopy={(sessionPlan.storySuggestions || []).join('\n')}
+                    canUsePro={canUsePro}
+                    isRefining={refiningKey === `session-stories-${idx}`}
+                    onHoverChange={handleHoverSection}
+                    onOpenDrawer={handleOpenDrawer}
+                    onQuickAiRefine={handleQuickAiRefine}
+                    onDuplicateSession={onDuplicateSession}
+                    onCopyText={handleCopyText}
+                  >
+                    <div className={`p-8 shadow-2xl break-words page-break-avoid`} style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
+                      <p className={`text-[9px] font-bold uppercase tracking-[0.4em] mb-6 border-b pb-2`} style={{ borderColor: settings.colorBackground }}>
+                        STORIES SUGERIDOS
+                      </p>
+                      <ul className="space-y-5 list-none p-0 m-0">
+                        {sessionPlan.storySuggestions.map((story, sIdx) => (
+                          <li key={sIdx} className={`text-[11px] leading-relaxed relative pl-4 border-l break-words`} style={{ borderColor: settings.colorBackground }}>
+                            {story}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </InteractiveBlock>
                 </div>
 
                 {/* LADO DIREITO: DESIGN E CONTEÚDO */}
@@ -325,12 +584,29 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                         <span className="text-[9px] font-mono opacity-50">ID: {idx+1}</span>
                       </div>
                       
-                      <div className="mb-10 p-6 border-l-4 break-words" style={{ backgroundColor: settings.colorBackground, borderColor: settings.colorTitle }}>
-                        <p className="text-[9px] uppercase font-bold mb-2 tracking-[0.2em] opacity-60">GANCHO (0-3s)</p>
-                        <p className={`doc-heading text-xl md:text-2xl italic tracking-tight break-words`}>
-                          "{sessionPlan.reelsScript.hook}"
-                        </p>
-                      </div>
+                      <InteractiveBlock
+                        interactive={isInteractive}
+                        label={`Gancho de Reels · Sessão 0${idx + 1}`}
+                        sublabel="Primeiros 3 segundos que retêm o scroll · Botão direito: IA"
+                        target={{ kind: 'session-hook', sessionIndex: idx }}
+                        aiFieldType="hook"
+                        sessionIndex={idx}
+                        textForCopy={sessionPlan.reelsScript.hook}
+                        canUsePro={canUsePro}
+                        isRefining={refiningKey === `session-hook-${idx}`}
+                        onHoverChange={handleHoverSection}
+                        onOpenDrawer={handleOpenDrawer}
+                        onQuickAiRefine={handleQuickAiRefine}
+                        onDuplicateSession={onDuplicateSession}
+                        onCopyText={handleCopyText}
+                      >
+                        <div className="mb-10 p-6 border-l-4 break-words" style={{ backgroundColor: settings.colorBackground, borderColor: settings.colorTitle }}>
+                          <p className="text-[9px] uppercase font-bold mb-2 tracking-[0.2em] opacity-60">GANCHO (0-3s)</p>
+                          <p className={`doc-heading text-xl md:text-2xl italic tracking-tight break-words`}>
+                            "{sessionPlan.reelsScript.hook}"
+                          </p>
+                        </div>
+                      </InteractiveBlock>
                       
                       <div className="space-y-10">
                         {sessionPlan.reelsScript.scenes.map((scene) => (
@@ -450,30 +726,73 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
                       )}
                     </div>
                   ) : sessionPlan.staticPostInfo ? (
-                    <div className={`border shadow-2xl page-break-avoid overflow-hidden border-t-8`} style={{ backgroundColor: settings.colorCard, borderColor: settings.colorTitle, color: settings.colorCardText }}>
-                      <div className="p-8 md:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-stretch">
-                        <div className="md:col-span-5 space-y-6 flex flex-col justify-center">
-                           <p className={`text-[10px] uppercase font-bold opacity-50`}>VISUAL CONCEPT</p>
-                           <p className="text-[13px] md:text-[14px] font-bold leading-snug break-words">{sessionPlan.staticPostInfo.visualComposition}</p>
-                        </div>
-                        <div className="md:col-span-7 overflow-hidden">
-                          <div className="flex-1 p-8 md:p-12 flex flex-col items-center justify-center text-center shadow-2xl text-white relative min-h-[260px] overflow-hidden break-words max-w-full" style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
-                              <p className={`${currentStyle.heading} text-xl md:text-2xl lg:text-3xl italic leading-snug z-10 drop-shadow-2xl break-words max-w-full uppercase`}>
-                                  {sessionPlan.staticPostInfo.headlineOnCard}
-                              </p>
+                    <InteractiveBlock
+                      interactive={isInteractive}
+                      label={`Conceito Visual & Headline · Sessão 0${idx + 1}`}
+                      sublabel="Arte principal do post estático · Botão direito: IA"
+                      target={{ kind: 'session-headline', sessionIndex: idx }}
+                      aiFieldType="headline"
+                      sessionIndex={idx}
+                      textForCopy={sessionPlan.staticPostInfo.headlineOnCard}
+                      canUsePro={canUsePro}
+                      isRefining={refiningKey === `session-headline-${idx}`}
+                      onHoverChange={handleHoverSection}
+                      onOpenDrawer={handleOpenDrawer}
+                      onQuickAiRefine={handleQuickAiRefine}
+                      onDuplicateSession={onDuplicateSession}
+                      onCopyText={handleCopyText}
+                    >
+                      <div className={`border shadow-2xl page-break-avoid overflow-hidden border-t-8`} style={{ backgroundColor: settings.colorCard, borderColor: settings.colorTitle, color: settings.colorCardText }}>
+                        <div className="p-8 md:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-stretch">
+                          <div className="md:col-span-5 space-y-6 flex flex-col justify-center">
+                             <p className={`text-[10px] uppercase font-bold opacity-50`}>VISUAL CONCEPT</p>
+                             <p className="text-[13px] md:text-[14px] font-bold leading-snug break-words">{sessionPlan.staticPostInfo.visualComposition}</p>
+                          </div>
+                          <div className="md:col-span-7 overflow-hidden">
+                            <div className="flex-1 p-8 md:p-12 flex flex-col items-center justify-center text-center shadow-2xl text-white relative min-h-[260px] overflow-hidden break-words max-w-full" style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
+                                <p className={`${currentStyle.heading} text-xl md:text-2xl lg:text-3xl italic leading-snug z-10 drop-shadow-2xl break-words max-w-full uppercase`}>
+                                    {sessionPlan.staticPostInfo.headlineOnCard}
+                                </p>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </InteractiveBlock>
                   ) : null}
 
                   {/* LEGENDA */}
-                  <div className="page-break-avoid pt-12 border-t mt-12 border-gray-100">
-                    <p className={`text-[10px] font-bold uppercase tracking-widest mb-6`} style={{ color: settings.colorTitle }}>LEGENDA FINAL</p>
-                    <div className={`border p-10 text-[16px] font-light leading-relaxed whitespace-pre-wrap italic`} style={{ backgroundColor: settings.colorBackground, borderColor: docBorderColor, color: settings.colorText }}>
-                      {sessionPlan.caption}
+                  <InteractiveBlock
+                    interactive={isInteractive}
+                    label={`Legenda Final · Sessão 0${idx + 1}`}
+                    sublabel="Copy pronta para publicar · Botão direito: Melhorar com IA"
+                    target={{ kind: 'session-caption', sessionIndex: idx }}
+                    aiFieldType="caption"
+                    sessionIndex={idx}
+                    textForCopy={sessionPlan.caption}
+                    canUsePro={canUsePro}
+                    isRefining={refiningKey === `session-caption-${idx}`}
+                    onHoverChange={handleHoverSection}
+                    onOpenDrawer={handleOpenDrawer}
+                    onQuickAiRefine={handleQuickAiRefine}
+                    onDuplicateSession={onDuplicateSession}
+                    onCopyText={handleCopyText}
+                  >
+                    <div className="page-break-avoid pt-12 border-t mt-12 border-gray-100">
+                      <RunaSectionHoverCard
+                        disabled={!isInteractive}
+                        eyebrow="COPY DA PUBLICAÇÃO"
+                        title="Legenda Final"
+                        description="Texto completo para acompanhar o post no feed, estruturado com gancho, desenvolvimento e CTA."
+                      >
+                        <p className={`text-[10px] font-bold uppercase tracking-widest mb-6 inline-block ${isInteractive ? 'underline decoration-dotted underline-offset-4 cursor-help' : ''}`} style={{ color: settings.colorTitle }}>
+                          LEGENDA FINAL
+                        </p>
+                      </RunaSectionHoverCard>
+                      <div className={`border p-10 text-[16px] font-light leading-relaxed whitespace-pre-wrap italic`} style={{ backgroundColor: settings.colorBackground, borderColor: docBorderColor, color: settings.colorText }}>
+                        {sessionPlan.caption}
+                      </div>
                     </div>
-                  </div>
+                  </InteractiveBlock>
                 </div>
               </div>
             </div>
@@ -483,58 +802,94 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({ doc, settings: rawSet
 
       {/* 5. VEREDITO */}
       {settings.showFooter && (
-        <footer className={`mt-40 pt-12 border-t page-break-avoid relative z-10`} style={{ borderColor: docBorderColor, color: settings.colorText }}>
-          <div className="flex flex-col md:flex-row gap-8 items-end justify-between">
-              {doc.observation && settings.showObservation && (
-                <p className={`${currentStyle.heading} text-2xl leading-snug flex-1 italic font-medium tracking-tight opacity-80`}>
-                "{doc.observation}"
-                </p>
-              )}
-              
-              <div className="flex flex-row flex-wrap gap-8 md:gap-12 items-end">
-                {settings.socialMediaSignature && (
-                  <div className="flex flex-col items-end">
-                     <span className={`text-[7px] uppercase tracking-[0.4em] opacity-50 mb-1 block`}>SOCIAL MEDIA</span>
-                     <span className={`doc-heading text-lg italic tracking-tighter block mb-2 text-right`}>{settings.socialMediaSignature}</span>
-                     <div className={`w-16 h-px ${isBgDark ? 'bg-white/20' : 'bg-black/20'}`}></div>
-                  </div>
+        <InteractiveBlock
+          interactive={isInteractive}
+          label="Veredito & Assinaturas"
+          sublabel="Nota editorial final e assinaturas · Botão direito: IA"
+          target={{ kind: 'observation' }}
+          aiFieldType="observation"
+          textForCopy={doc.observation || ''}
+          canUsePro={canUsePro}
+          isRefining={refiningKey === 'observation'}
+          onHoverChange={handleHoverSection}
+          onOpenDrawer={handleOpenDrawer}
+          onQuickAiRefine={handleQuickAiRefine}
+          onCopyText={handleCopyText}
+        >
+          <footer className={`mt-40 pt-12 border-t page-break-avoid relative z-10`} style={{ borderColor: docBorderColor, color: settings.colorText }}>
+            <div className="flex flex-col md:flex-row gap-8 items-end justify-between">
+                {doc.observation && settings.showObservation && (
+                  <p className={`${currentStyle.heading} text-2xl leading-snug flex-1 italic font-medium tracking-tight opacity-80`}>
+                  "{doc.observation}"
+                  </p>
                 )}
                 
-                {settings.designerSignature && (
-                  <div className="flex flex-col items-end">
-                     <span className={`text-[7px] uppercase tracking-[0.4em] opacity-50 mb-1 block`}>DESIGNER</span>
-                     <span className={`doc-heading text-lg italic tracking-tighter block mb-2 text-right`}>{settings.designerSignature}</span>
-                     <div className={`w-16 h-px ${isBgDark ? 'bg-white/20' : 'bg-black/20'}`}></div>
-                  </div>
-                )}
-
-                {settings.agencySignature && (
-                  <div className="flex flex-col items-end">
-                     <span className={`text-[7px] uppercase tracking-[0.4em] opacity-50 mb-1 block`}>AGÊNCIA</span>
-                     <span className={`doc-heading text-lg italic tracking-tighter block mb-2 text-right font-bold`}>{settings.agencySignature}</span>
-                     <div className={`w-16 h-px ${isBgDark ? 'bg-white/20' : 'bg-black/20'}`}></div>
-                  </div>
-                )}
-
-                <div
-                  className="flex flex-col items-end pl-8 border-l shrink-0"
-                  style={{ borderColor: docBorderColor, color: settings.colorText }}
-                >
-                  {!settings.companyName || settings.companyName.trim().toUpperCase() === 'RUNA' ? (
-                    <div className="opacity-90">
-                      <RunaLogo variant="stacked" size={48} color={settings.colorText} />
-                    </div>
-                  ) : (
-                    <div className="text-[9px] font-bold uppercase tracking-[0.5em] opacity-85 mb-2">
-                      {settings.companyName}
+                <div className="flex flex-row flex-wrap gap-8 md:gap-12 items-end">
+                  {settings.socialMediaSignature && (
+                    <div className="flex flex-col items-end">
+                       <span className={`text-[7px] uppercase tracking-[0.4em] opacity-50 mb-1 block`}>SOCIAL MEDIA</span>
+                       <span className={`doc-heading text-lg italic tracking-tighter block mb-2 text-right`}>{settings.socialMediaSignature}</span>
+                       <div className={`w-16 h-px ${isBgDark ? 'bg-white/20' : 'bg-black/20'}`}></div>
                     </div>
                   )}
+                  
+                  {settings.designerSignature && (
+                    <div className="flex flex-col items-end">
+                       <span className={`text-[7px] uppercase tracking-[0.4em] opacity-50 mb-1 block`}>DESIGNER</span>
+                       <span className={`doc-heading text-lg italic tracking-tighter block mb-2 text-right`}>{settings.designerSignature}</span>
+                       <div className={`w-16 h-px ${isBgDark ? 'bg-white/20' : 'bg-black/20'}`}></div>
+                    </div>
+                  )}
+
+                  {settings.agencySignature && (
+                    <div className="flex flex-col items-end">
+                       <span className={`text-[7px] uppercase tracking-[0.4em] opacity-50 mb-1 block`}>AGÊNCIA</span>
+                       <span className={`doc-heading text-lg italic tracking-tighter block mb-2 text-right font-bold`}>{settings.agencySignature}</span>
+                       <div className={`w-16 h-px ${isBgDark ? 'bg-white/20' : 'bg-black/20'}`}></div>
+                    </div>
+                  )}
+
+                  <div
+                    className="flex flex-col items-end pl-8 border-l shrink-0"
+                    style={{ borderColor: docBorderColor, color: settings.colorText }}
+                  >
+                    {!settings.companyName || settings.companyName.trim().toUpperCase() === 'RUNA' ? (
+                      <div className="opacity-90">
+                        <RunaLogo variant="stacked" size={48} color={settings.colorText} />
+                      </div>
+                    ) : (
+                      <div className="text-[9px] font-bold uppercase tracking-[0.5em] opacity-85 mb-2">
+                        {settings.companyName}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-          </div>
-        </footer>
+            </div>
+          </footer>
+        </InteractiveBlock>
       )}
-    </div>
+      </div>
+
+      {isInteractive && (
+        <DocumentEditDrawer
+          open={drawerOpen}
+          onOpenChange={setDrawerOpen}
+          target={drawerTarget}
+          focusAi={drawerFocusAi}
+          doc={doc}
+          actions={{
+            onUpdateDoc,
+            onUpdateSession,
+            onDuplicateSession,
+            onRemoveSession,
+            onNotify,
+            canUsePro,
+            clientId,
+            toneOfVoice,
+          }}
+        />
+      )}
+    </RunaCanvasCursor>
   );
 };
 

@@ -3003,6 +3003,25 @@ const CreateProject: React.FC = () => {
                       doc={doc}
                       settings={layoutSettings}
                       exportMode={exporting ? pdfFormat : null}
+                      interactiveCanvas={!exporting}
+                      onUpdateDoc={updateDoc}
+                      onUpdateSession={updateSession}
+                      onDuplicateSession={(idx) => {
+                        if (!doc) return;
+                        const source = doc.sessions[idx];
+                        if (!source) return;
+                        const copy: SessionPlan = JSON.parse(JSON.stringify(source));
+                        copy.session = `${layoutSettings.sessionLabelType.toUpperCase()} ${String(doc.sessions.length + 1).padStart(2, '0')}`;
+                        const next = [...doc.sessions];
+                        next.splice(idx + 1, 0, copy);
+                        setDoc({ ...doc, sessions: next });
+                        showToast('Sessão duplicada com sucesso.');
+                      }}
+                      onRemoveSession={removeSession}
+                      onNotify={(msg, type = 'success') => showToast(msg, type)}
+                      canUsePro={canUseProFeatures}
+                      clientId={selectedClientId}
+                      toneOfVoice={activeClient?.toneOfVoice || guidedForm.tomVoz || undefined}
                     />
                 </div>
             ) : (
