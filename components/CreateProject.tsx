@@ -1031,14 +1031,26 @@ const CreateProject: React.FC = () => {
   };
 
   const exportAsPDF = async () => {
-    const element = document.getElementById('editorial-doc');
-    if (!element || !doc) return;
+    if (!doc) return;
     const activeFormat: 'a3' | 'mobile' = pdfFormat === 'mobile' ? 'mobile' : 'a3';
 
     setExporting(true);
     try {
-      // Aguarda React aplicar exportMode + reflow do layout A3/Mobile
-      await new Promise((resolve) => setTimeout(resolve, 350));
+      // Aguarda React aplicar exportMode (desativa modo interativo e alterna carrossel para lista completa) + reflow A3/Mobile
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            window.setTimeout(resolve, 350);
+          })
+        )
+      );
+
+      // Reconsulta #editorial-doc APÓS o re-render em exportMode para nunca capturar um nó desmontado
+      const element = document.getElementById('editorial-doc');
+      if (!element) {
+        throw new Error('Documento não encontrado para exportação.');
+      }
+
       await exportEditorialToPdf({
         element,
         doc,
