@@ -24,12 +24,20 @@ const UTM_KEYS: Array<keyof UtmAttribution> = [
 let initialized = false;
 const firedPurchases = new Set<string>();
 
+// Acesso estático literal a import.meta.env.VITE_* (obrigatório para o Vite injetar os valores no build de produção)
+const STATIC_ENV: Record<string, string | undefined> = {
+  VITE_META_PIXEL_ID: typeof import.meta.env !== 'undefined' ? import.meta.env.VITE_META_PIXEL_ID : undefined,
+  VITE_GA_MEASUREMENT_ID: typeof import.meta.env !== 'undefined' ? import.meta.env.VITE_GA_MEASUREMENT_ID : undefined,
+  VITE_GOOGLE_ADS_ID: typeof import.meta.env !== 'undefined' ? import.meta.env.VITE_GOOGLE_ADS_ID : undefined,
+  VITE_GOOGLE_ADS_SIGNUP_LABEL:
+    typeof import.meta.env !== 'undefined' ? import.meta.env.VITE_GOOGLE_ADS_SIGNUP_LABEL : undefined,
+  VITE_GOOGLE_ADS_PURCHASE_LABEL:
+    typeof import.meta.env !== 'undefined' ? import.meta.env.VITE_GOOGLE_ADS_PURCHASE_LABEL : undefined,
+  VITE_CLARITY_ID: typeof import.meta.env !== 'undefined' ? import.meta.env.VITE_CLARITY_ID : undefined,
+};
+
 function getEnv(key: string): string {
-  try {
-    return ((import.meta as any)?.env?.[key] || '').trim();
-  } catch {
-    return '';
-  }
+  return String(STATIC_ENV[key] || '').trim();
 }
 
 export function parseUtmFromSearch(search: string, pathname = '/'): UtmAttribution | null {
@@ -146,6 +154,10 @@ export function initAnalytics(): void {
       (win.clarity.q = win.clarity.q || []).push(args);
     };
     injectScript('runa-clarity-js', `https://www.clarity.ms/tag/${encodeURIComponent(clarityId)}`);
+    const utm = getStoredUtmParams();
+    if (utm?.utm_source) win.clarity('set', 'utm_source', utm.utm_source);
+    if (utm?.utm_campaign) win.clarity('set', 'utm_campaign', utm.utm_campaign);
+    if (utm?.utm_medium) win.clarity('set', 'utm_medium', utm.utm_medium);
   }
 }
 
@@ -201,6 +213,9 @@ export function trackCompleteRegistration(method = 'email'): void {
       win.gtag('event', 'conversion', { send_to: `${googleAdsId}/${signupLabel}` });
     }
   }
+  if (typeof win.clarity === 'function') {
+    win.clarity('event', 'signup');
+  }
 }
 
 export function trackStartTrial(mode = 'generative'): void {
@@ -212,6 +227,9 @@ export function trackStartTrial(mode = 'generative'): void {
   }
   if (typeof win.gtag === 'function') {
     win.gtag('event', 'generate_lead', { event_category: 'activation', mode });
+  }
+  if (typeof win.clarity === 'function') {
+    win.clarity('event', 'start_trial');
   }
 }
 
@@ -239,6 +257,10 @@ export function trackInitiateCheckout(params: {
       value: params.value,
       items: [{ item_id: params.planId, item_name: `${params.planName} (${params.cycle})`, price: params.value, quantity: 1 }],
     });
+  }
+  if (typeof win.clarity === 'function') {
+    win.clarity('set', 'checkout_plan', `${params.planId}_${params.cycle}`);
+    win.clarity('event', 'initiate_checkout');
   }
 }
 
@@ -287,6 +309,10 @@ export function trackPurchase(params: {
         transaction_id: dedupKey,
       });
     }
+  }
+  if (typeof win.clarity === 'function') {
+    win.clarity('set', 'purchased_plan', `${params.planId}_${params.cycle}`);
+    win.clarity('event', 'purchase');
   }
   return true;
 }
