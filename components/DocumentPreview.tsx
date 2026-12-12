@@ -2,6 +2,7 @@
 import React, { useState, useCallback } from 'react';
 import { EditorialDocument, LayoutSettings } from '../types';
 import { RunaLogo } from './RunaLogo';
+import { RunaEditedSeal } from './RunaEditedSeal';
 import { RunaCarouselPreview } from './ui/RunaCarouselPreview';
 import { RunaCanvasCursor } from './ui/RunaCanvasCursor';
 import { RunaSectionHoverCard } from './ui/RunaHoverCard';
@@ -20,6 +21,8 @@ interface DocumentPreviewProps extends DocumentCanvasActions {
   settings: LayoutSettings;
   exportMode?: 'a3' | 'mobile' | null;
   interactiveCanvas?: boolean;
+  isEdited?: boolean;
+  editedAt?: string | null;
 }
 
 const DocumentPreview: React.FC<DocumentPreviewProps> = ({
@@ -27,6 +30,8 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   settings: rawSettings,
   exportMode = null,
   interactiveCanvas = false,
+  isEdited = false,
+  editedAt = null,
   onUpdateDoc,
   onUpdateSession,
   onDuplicateSession,
@@ -857,9 +862,17 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                   )}
 
                   <div
-                    className="flex flex-col items-end pl-8 border-l shrink-0"
+                    className="flex flex-row items-end gap-4 pl-8 border-l shrink-0"
                     style={{ borderColor: docBorderColor, color: settings.colorText }}
                   >
+                    {isEdited && (
+                      <RunaEditedSeal
+                        size={28}
+                        color={settings.colorText}
+                        editedAt={editedAt}
+                        className="opacity-80 pb-0.5"
+                      />
+                    )}
                     {!settings.companyName || settings.companyName.trim().toUpperCase() === 'RUNA' ? (
                       <div className="opacity-90">
                         <RunaLogo variant="stacked" size={48} color={settings.colorText} />

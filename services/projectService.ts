@@ -47,6 +47,8 @@ export interface Project {
     proposalLastViewedAt?: string | null;
     productionToken?: string | null;
     productionEnabled?: boolean;
+    isEdited?: boolean;
+    editedAt?: string | null;
     sessionFeedbacks?: SessionFeedback[];
     createdAt: string;
     updatedAt: string;
@@ -79,7 +81,8 @@ export async function createProject(
     name: string,
     doc: EditorialDocument,
     settings: LayoutSettings,
-    clientId?: string | null
+    clientId?: string | null,
+    isEdited?: boolean
 ): Promise<Project> {
     try {
         const response = await api.post<Project>('/projects', {
@@ -87,6 +90,7 @@ export async function createProject(
             shortDescription: doc.subtitle || '',
             content: { doc, settings },
             clientId: clientId || undefined,
+            ...(isEdited !== undefined ? { isEdited } : {}),
         });
         return response.data;
     } catch (error: any) {
@@ -99,7 +103,8 @@ export async function updateProject(
     name: string,
     doc: EditorialDocument,
     settings: LayoutSettings,
-    clientId?: string | null
+    clientId?: string | null,
+    isEdited?: boolean
 ): Promise<Project> {
     try {
         const response = await api.put<Project>(`/projects/${id}`, {
@@ -107,6 +112,7 @@ export async function updateProject(
             shortDescription: doc.subtitle || '',
             content: { doc, settings },
             ...(clientId !== undefined ? { clientId } : {}),
+            ...(isEdited !== undefined ? { isEdited } : {}),
         });
         return response.data;
     } catch (error: any) {

@@ -297,6 +297,8 @@ const CreateProject: React.FC = () => {
   const [editingSessionIdx, setEditingSessionIdx] = useState<number | null>(null);
   const [history, setHistory] = useState<BackendProject[]>([]);
   const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
+  const [isDocEdited, setIsDocEdited] = useState<boolean>(false);
+  const [docEditedAt, setDocEditedAt] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [pdfFormat, setPdfFormat] = useState<'a3' | 'mobile'>('a3');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -805,19 +807,23 @@ const CreateProject: React.FC = () => {
   const saveToBackend = useCallback(async (
     newDoc: EditorialDocument,
     settings: LayoutSettings,
-    projectIdOverride?: string | null
+    projectIdOverride?: string | null,
+    isEditedOverride?: boolean
   ) => {
     const targetId = projectIdOverride !== undefined ? projectIdOverride : currentProjectId;
+    const effectiveIsEdited = isEditedOverride !== undefined ? isEditedOverride : isDocEdited;
     try {
       let savedProject: BackendProject;
       if (targetId) {
-        savedProject = await updateProject(targetId, newDoc.title, newDoc, settings, selectedClientId);
+        savedProject = await updateProject(targetId, newDoc.title, newDoc, settings, selectedClientId, true);
         showToast('Projeto atualizado com sucesso');
       } else {
-        savedProject = await createProject(newDoc.title, newDoc, settings, selectedClientId);
+        savedProject = await createProject(newDoc.title, newDoc, settings, selectedClientId, effectiveIsEdited);
         setCurrentProjectId(String(savedProject.id));
         showToast('Projeto salvo com sucesso');
       }
+      setIsDocEdited(Boolean(savedProject.isEdited));
+      setDocEditedAt(savedProject.editedAt || null);
       setLoadedProjectClientWhatsapp(savedProject.client?.whatsapp || null);
       setShareInfo({
         shareToken: savedProject.shareToken || null,
@@ -851,7 +857,7 @@ const CreateProject: React.FC = () => {
     } catch (e: any) {
       setError(`Erro ao salvar no backend: ${e.message}`);
     }
-  }, [currentProjectId, selectedClientId, showToast]);
+  }, [currentProjectId, selectedClientId, showToast, isDocEdited]);
 
   const [deleteConfirmState, setDeleteConfirmState] = useState<{
     isOpen: boolean;
@@ -890,6 +896,8 @@ const CreateProject: React.FC = () => {
       ...(project.content.settings || {}),
     }));
     setCurrentProjectId(String(project.id));
+    setIsDocEdited(Boolean(project.isEdited));
+    setDocEditedAt(project.editedAt || null);
     setSelectedClientId(project.clientId || null);
     setLoadedProjectClientWhatsapp(project.client?.whatsapp || null);
     setShareInfo({
@@ -934,8 +942,10 @@ const CreateProject: React.FC = () => {
         seasonalDates: selectedSeasonalLabels,
       });
       setDoc(structuredDoc);
+      setIsDocEdited(false);
+      setDocEditedAt(null);
       trackStartTrial(mode);
-      await saveToBackend(structuredDoc, layoutSettings, currentProjectId);
+      await saveToBackend(structuredDoc, layoutSettings, null, false);
       setStep('studio');
     } catch (err: any) {
       setError(`Erro no processamento: ${err.message}`);
@@ -997,6 +1007,8 @@ const CreateProject: React.FC = () => {
   const updateDoc = (key: keyof EditorialDocument, value: any) => {
     if (!doc) return;
     setDoc(prev => prev ? ({ ...prev, [key]: value }) : null);
+    setIsDocEdited(true);
+    setDocEditedAt(new Date().toISOString());
   };
 
   const updateSession = (idx: number, key: keyof SessionPlan, value: any) => {
@@ -1004,6 +1016,8 @@ const CreateProject: React.FC = () => {
     const newSessions = [...doc.sessions];
     newSessions[idx] = { ...newSessions[idx], [key]: value };
     setDoc({ ...doc, sessions: newSessions });
+    setIsDocEdited(true);
+    setDocEditedAt(new Date().toISOString());
   };
 
   const addSession = () => {
@@ -1021,6 +1035,8 @@ const CreateProject: React.FC = () => {
       visualElements: {}
     };
     setDoc({ ...doc, sessions: [...doc.sessions, newSession] });
+    setIsDocEdited(true);
+    setDocEditedAt(new Date().toISOString());
   };
 
   const removeSession = (idx: number) => {
@@ -1028,6 +1044,8 @@ const CreateProject: React.FC = () => {
     const newSessions = doc.sessions.filter((_, i) => i !== idx);
     setDoc({ ...doc, sessions: newSessions });
     if (editingSessionIdx === idx) setEditingSessionIdx(null);
+    setIsDocEdited(true);
+    setDocEditedAt(new Date().toISOString());
   };
 
   const exportAsPDF = async () => {
@@ -1306,6 +1324,8 @@ const CreateProject: React.FC = () => {
   const resetAll = () => {
     setDoc(null);
     setCurrentProjectId(null);
+    setIsDocEdited(false);
+    setDocEditedAt(null);
     setSelectedClientId(null);
     setLoadedProjectClientWhatsapp(null);
     setSelectedSeasonalIds([]);
@@ -3016,6 +3036,8 @@ const CreateProject: React.FC = () => {
                       settings={layoutSettings}
                       exportMode={exporting ? pdfFormat : null}
                       interactiveCanvas={!exporting}
+                      isEdited={isDocEdited}
+                      editedAt={docEditedAt}
                       onUpdateDoc={updateDoc}
                       onUpdateSession={updateSession}
                       onDuplicateSession={(idx) => {
@@ -3027,6 +3049,8 @@ const CreateProject: React.FC = () => {
                         const next = [...doc.sessions];
                         next.splice(idx + 1, 0, copy);
                         setDoc({ ...doc, sessions: next });
+                        setIsDocEdited(true);
+                        setDocEditedAt(new Date().toISOString());
                         showToast('Sessão duplicada com sucesso.');
                       }}
                       onRemoveSession={removeSession}
