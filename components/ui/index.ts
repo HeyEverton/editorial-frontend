@@ -61,7 +61,9 @@ export {
   RunaSlidingNumber,
   RunaRotatingText,
   RunaMorphingText,
+  RunaAiMorphText,
   type RunaRotatingTextProps,
+  type RunaAiMorphTextProps,
 } from './RunaAnimatedText';
 
 export {

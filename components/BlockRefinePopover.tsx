@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Sparkles, Loader2, X, Lock } from 'lucide-react';
 import { refineEditorialBlockStream, RefineFieldType } from '../services/geminiService';
+import { RunaMorphingText } from './ui/RunaAnimatedText';
 
 const QUICK_INSTRUCTIONS = [
   'Mais provocativo e magnético',
@@ -94,7 +95,15 @@ const BlockRefinePopover: React.FC<BlockRefinePopoverProps> = ({
         ) : (
           <Lock size={9} />
         )}
-        <span>Refinar IA</span>
+        {loading ? (
+          <RunaMorphingText
+            text={['Refinando...', 'Polindo copy...']}
+            loop
+            holdDelay={850}
+          />
+        ) : (
+          <span>Refinar IA</span>
+        )}
       </button>
 
       {open && (

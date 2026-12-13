@@ -1,11 +1,12 @@
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { EditorialDocument, LayoutSettings } from '../types';
 import { RunaLogo } from './RunaLogo';
 import { RunaEditedSeal } from './RunaEditedSeal';
 import { RunaCarouselPreview } from './ui/RunaCarouselPreview';
 import { RunaCanvasCursor } from './ui/RunaCanvasCursor';
 import { RunaSectionHoverCard } from './ui/RunaHoverCard';
+import { RunaAiMorphText } from './ui/RunaAnimatedText';
 import {
   DocumentCanvasActions,
   DocumentEditDrawer,
@@ -82,6 +83,28 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
     [onNotify]
   );
 
+  const [morphState, setMorphState] = useState<{
+    key: string;
+    previousText: string;
+    newText: string;
+  } | null>(null);
+  const morphTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (morphTimerRef.current) window.clearTimeout(morphTimerRef.current);
+    };
+  }, []);
+
+  const triggerMorph = useCallback((key: string, previousText: string, newText: string) => {
+    if (!previousText || !newText || previousText === newText) return;
+    if (morphTimerRef.current) window.clearTimeout(morphTimerRef.current);
+    setMorphState({ key, previousText, newText });
+    morphTimerRef.current = window.setTimeout(() => {
+      setMorphState((curr) => (curr?.key === key ? null : curr));
+    }, 2600);
+  }, []);
+
   const getTargetKey = (t: EditableTarget) =>
     'sessionIndex' in t ? `${t.kind}-${t.sessionIndex}` : t.kind;
 
@@ -150,11 +173,11 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
               theme: session?.theme,
               toneOfVoice,
             },
-          },
-          (partialText) => applyText(partialText)
+          }
         );
 
         applyText(refined);
+        triggerMorph(key, currentText, refined);
         onNotify?.('Texto melhorado com IA.', 'success');
       } catch (err: any) {
         onNotify?.(err?.message || 'Erro ao melhorar texto com IA.', 'error');
@@ -523,7 +546,13 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                     >
                       <div>
                         <p className={`text-[10px] font-bold uppercase tracking-widest mb-2`} style={{ color: settings.colorTitle }}>Tema Principal</p>
-                        <p className="text-sm font-bold leading-relaxed break-words">{sessionPlan.theme}</p>
+                        <p className="text-sm font-bold leading-relaxed break-words">
+                          <RunaAiMorphText
+                            text={sessionPlan.theme}
+                            previousText={morphState?.key === `session-theme-${idx}` ? morphState.previousText : null}
+                            active={morphState?.key === `session-theme-${idx}`}
+                          />
+                        </p>
                       </div>
                     </InteractiveBlock>
 
@@ -554,7 +583,13 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                             Briefing Criativo
                           </p>
                         </RunaSectionHoverCard>
-                        <p className={`text-[11px] font-medium leading-relaxed opacity-80 break-words`}>{sessionPlan.creativeDirection}</p>
+                        <p className={`text-[11px] font-medium leading-relaxed opacity-80 break-words`}>
+                          <RunaAiMorphText
+                            text={sessionPlan.creativeDirection}
+                            previousText={morphState?.key === `session-briefing-${idx}` ? morphState.previousText : null}
+                            active={morphState?.key === `session-briefing-${idx}`}
+                          />
+                        </p>
                       </div>
                     </InteractiveBlock>
                   </div>
@@ -619,7 +654,13 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                         <div className="mb-10 p-6 border-l-4 break-words" style={{ backgroundColor: settings.colorBackground, borderColor: settings.colorTitle }}>
                           <p className="text-[9px] uppercase font-bold mb-2 tracking-[0.2em] opacity-60">GANCHO (0-3s)</p>
                           <p className={`doc-heading text-xl md:text-2xl italic tracking-tight break-words`}>
-                            "{sessionPlan.reelsScript.hook}"
+                            "
+                            <RunaAiMorphText
+                              text={sessionPlan.reelsScript.hook}
+                              previousText={morphState?.key === `session-hook-${idx}` ? morphState.previousText : null}
+                              active={morphState?.key === `session-hook-${idx}`}
+                            />
+                            "
                           </p>
                         </div>
                       </InteractiveBlock>
@@ -767,7 +808,11 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                           <div className="md:col-span-7 overflow-hidden">
                             <div className="flex-1 p-8 md:p-12 flex flex-col items-center justify-center text-center shadow-2xl text-white relative min-h-[260px] overflow-hidden break-words max-w-full" style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
                                 <p className={`${currentStyle.heading} text-xl md:text-2xl lg:text-3xl italic leading-snug z-10 drop-shadow-2xl break-words max-w-full uppercase`}>
-                                    {sessionPlan.staticPostInfo.headlineOnCard}
+                                  <RunaAiMorphText
+                                    text={sessionPlan.staticPostInfo.headlineOnCard}
+                                    previousText={morphState?.key === `session-headline-${idx}` ? morphState.previousText : null}
+                                    active={morphState?.key === `session-headline-${idx}`}
+                                  />
                                 </p>
                             </div>
                           </div>
@@ -806,7 +851,11 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                         </p>
                       </RunaSectionHoverCard>
                       <div className={`border p-10 text-[16px] font-light leading-relaxed whitespace-pre-wrap italic`} style={{ backgroundColor: settings.colorBackground, borderColor: docBorderColor, color: settings.colorText }}>
-                        {sessionPlan.caption}
+                        <RunaAiMorphText
+                          text={sessionPlan.caption}
+                          previousText={morphState?.key === `session-caption-${idx}` ? morphState.previousText : null}
+                          active={morphState?.key === `session-caption-${idx}`}
+                        />
                       </div>
                     </div>
                   </InteractiveBlock>
@@ -839,7 +888,13 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
             <div className="flex flex-col md:flex-row gap-8 items-end justify-between">
                 {doc.observation && settings.showObservation && (
                   <p className={`${currentStyle.heading} text-2xl leading-snug flex-1 italic font-medium tracking-tight opacity-80`}>
-                  "{doc.observation}"
+                    "
+                    <RunaAiMorphText
+                      text={doc.observation}
+                      previousText={morphState?.key === 'observation' ? morphState.previousText : null}
+                      active={morphState?.key === 'observation'}
+                    />
+                    "
                   </p>
                 )}
                 
@@ -911,6 +966,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
             onDuplicateSession,
             onRemoveSession,
             onNotify,
+            onBlockAiRefined: (t, prev, next) => triggerMorph(getTargetKey(t), prev, next),
             canUsePro,
             clientId,
             toneOfVoice,

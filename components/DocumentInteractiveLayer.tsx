@@ -35,6 +35,7 @@ import {
   RunaDropdownMenuSubTrigger,
   RunaDropdownMenuTrigger,
   RunaIconButton,
+  RunaMorphingText,
   RunaRadioGroup,
 } from './ui';
 
@@ -100,6 +101,7 @@ export interface DocumentCanvasActions {
   onDuplicateSession?: (idx: number) => void;
   onRemoveSession?: (idx: number) => void;
   onNotify?: (message: string, type?: 'success' | 'error') => void;
+  onBlockAiRefined?: (target: EditableTarget, previousText: string, newText: string) => void;
   canUsePro?: boolean;
   clientId?: string | null;
   toneOfVoice?: string;
@@ -540,6 +542,9 @@ export const DocumentEditDrawer: React.FC<DocumentEditDrawerProps> = ({
         }
       );
       applyRefinedText(refined);
+      if (target) {
+        actions.onBlockAiRefined?.(target, currentText, refined);
+      }
       setCustomInstruction('');
       actions.onNotify?.('Bloco melhorado com IA com sucesso.', 'success');
     } catch (err: any) {
@@ -867,8 +872,12 @@ export const DocumentEditDrawer: React.FC<DocumentEditDrawerProps> = ({
           >
             {aiLoading ? (
               <>
-                <Loader2 size={14} className="animate-spin" />
-                <span>Refinando com IA...</span>
+                <Loader2 size={14} className="animate-spin shrink-0" />
+                <RunaMorphingText
+                  text={['Analisando contexto...', 'Reescrevendo com IA...', 'Polindo ritmo...']}
+                  loop
+                  holdDelay={900}
+                />
               </>
             ) : (
               <>
