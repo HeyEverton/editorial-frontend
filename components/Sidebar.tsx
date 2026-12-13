@@ -7,6 +7,7 @@ import {
   Users,
   Shield,
   KeyRound,
+  Activity,
   Settings,
   LogOut,
   ChevronsLeft,
@@ -65,6 +66,14 @@ const Sidebar: React.FC<SidebarProps> = ({
       id: 'permissoes',
       label: 'PERMISSÕES',
       icon: <Shield size={18} strokeWidth={1.6} />,
+    });
+  }
+
+  if (ability.can('manage', 'all') || ability.can('list', 'roles')) {
+    menuItems.push({
+      id: 'telescope',
+      label: 'TELESCOPE',
+      icon: <Activity size={18} strokeWidth={1.6} />,
     });
   }
 

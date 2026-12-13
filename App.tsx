@@ -17,6 +17,7 @@ import { RolesManagement } from './components/admin/RolesManagement';
 import { PermissionsManagement } from './components/admin/PermissionsManagement';
 import { UsersManagement } from './components/admin/UsersManagement';
 import { AnalyticsDashboard } from './components/admin/AnalyticsDashboard';
+import { TelescopeDashboard } from './components/admin/TelescopeDashboard';
 import { AbilityProvider } from './context/AbilityContext';
 // @ts-ignore
 import ArquiteturaEditorialV16 from './components/ArquiteturaEditorialV16';
@@ -122,6 +123,14 @@ const EliteApp: React.FC<{
             } 
           />
           <Route path="analytics" element={<AnalyticsDashboard currentUser={user} />} />
+          <Route
+            path="telescope"
+            element={
+              <ProtectedRoute user={user} requireAdmin>
+                <TelescopeDashboard />
+              </ProtectedRoute>
+            }
+          />
           <Route 
             path="perfis" 
             element={
