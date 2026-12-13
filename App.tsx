@@ -18,6 +18,7 @@ import { PermissionsManagement } from './components/admin/PermissionsManagement'
 import { UsersManagement } from './components/admin/UsersManagement';
 import { AnalyticsDashboard } from './components/admin/AnalyticsDashboard';
 import { TelescopeDashboard } from './components/admin/TelescopeDashboard';
+import { VersionUpdateToast } from './components/VersionUpdateToast';
 import { AbilityProvider } from './context/AbilityContext';
 // @ts-ignore
 import ArquiteturaEditorialV16 from './components/ArquiteturaEditorialV16';
@@ -237,6 +238,7 @@ const App: React.FC = () => {
         <BrowserRouter>
       <RouteAnalyticsEffect />
       <AuthSyncEffect authenticated={authenticated} setAuthenticated={setAuthenticated} />
+      <VersionUpdateToast />
       <Routes>
         <Route path="/" element={<ArquiteturaEditorialV16 />} />
         <Route path="/checkout" element={<Checkout />} />
