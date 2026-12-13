@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Copy, Check, KeyRound } from 'lucide-react';
 import api from '../auth/authService';
 import IdeaSparkLoader from '../projects/IdeaSparkLoader';
 import { RunaButton, RunaCountingNumber, RunaDialog, RunaSelect } from '../../shared/ui';
@@ -54,17 +55,41 @@ export const UserModal: React.FC<UserModalProps> = ({
   const [isSaving, setIsSaving] = useState(false);
 
   // Form State
+  const isCreateMode = !userId;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [copiedAccess, setCopiedAccess] = useState(false);
   const [phone, setPhone] = useState('');
   const [cpf, setCpf] = useState('');
   const [roleId, setRoleId] = useState('');
   const [planId, setPlanId] = useState('');
+  const [subscriptionStatus, setSubscriptionStatus] = useState('ACTIVE');
   const [tokens, setTokens] = useState<number>(40);
   const [billingCycle, setBillingCycle] = useState('mensal');
 
+  const generateQuickPassword = () => {
+    const digits = Math.floor(1000 + Math.random() * 9000);
+    setPassword(`Runa#${digits}`);
+    setCopiedAccess(false);
+  };
+
+  const handleCopyCredentials = async () => {
+    if (!email.trim() || !password) return;
+    const text = `Acesso Runa:\nLink: ${window.location.origin}/elite/auth/login\nE-mail: ${email.trim()}\nSenha: ${password}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedAccess(true);
+      window.setTimeout(() => setCopiedAccess(false), 2000);
+    } catch {
+      // ignora se clipboard não permitido
+    }
+  };
+
   useEffect(() => {
-    if (isOpen && userId) {
+    if (!isOpen) return;
+
+    if (userId) {
       setIsLoading(true);
       api
         .get(`/admin/users/${userId}`)
@@ -73,40 +98,80 @@ export const UserModal: React.FC<UserModalProps> = ({
           setUserData(data);
           setName(data.name || '');
           setEmail(data.email || '');
+          setPassword('');
           setPhone(data.phone || '');
           setCpf(data.cpf || '');
           setRoleId(data.roleId || '');
           setPlanId(data.planId || '');
+          setSubscriptionStatus(data.subscriptionStatus || 'INACTIVE');
           setTokens(data.tokens || 0);
           setBillingCycle(data.billingCycle || 'mensal');
         })
         .catch((err) => console.error('Erro ao buscar perfil do usuário:', err))
         .finally(() => setIsLoading(false));
+    } else {
+      // Modo criação: limpa campos e seleciona cargo/plano padrão úteis para testes
+      setUserData(null);
+      setIsLoading(false);
+      setName('');
+      setEmail('');
+      setPassword(`Runa#${Math.floor(1000 + Math.random() * 9000)}`);
+      setCopiedAccess(false);
+      setPhone('');
+      setCpf('');
+      const defaultRole = availableRoles.find((r) => !/admin/i.test(r.name)) || availableRoles[0];
+      setRoleId(defaultRole?.id || '');
+      const defaultPlan =
+        availablePlans.find((p) => /estrategista|elite|boutique|master/i.test(p.name)) ||
+        availablePlans[0];
+      setPlanId(defaultPlan?.id || '');
+      setSubscriptionStatus('ACTIVE');
+      setTokens(40);
+      setBillingCycle('mensal');
     }
-  }, [isOpen, userId]);
+  }, [isOpen, userId, availableRoles, availablePlans]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userId) return;
 
     setIsSaving(true);
     try {
-      await api.put(`/admin/users/${userId}`, {
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        cpf: cpf.trim(),
-        roleId,
-        planId,
-        tokens: Number(tokens),
-        billingCycle,
-      });
+      if (isCreateMode) {
+        await api.post('/admin/users', {
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          phone: phone.trim(),
+          cpf: cpf.trim(),
+          roleId,
+          planId,
+          subscriptionStatus,
+          tokens: Number(tokens),
+          billingCycle,
+        });
+      } else {
+        await api.put(`/admin/users/${userId}`, {
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          cpf: cpf.trim(),
+          roleId,
+          planId,
+          subscriptionStatus,
+          tokens: Number(tokens),
+          billingCycle,
+        });
+      }
 
       onSaveSuccess();
       onClose();
     } catch (err: any) {
       console.error(err);
-      alert(err.response?.data?.error || err.response?.data?.message || 'Erro ao atualizar dados do usuário.');
+      alert(
+        err.response?.data?.error ||
+          err.response?.data?.message ||
+          (isCreateMode ? 'Erro ao criar usuário.' : 'Erro ao atualizar dados do usuário.')
+      );
     } finally {
       setIsSaving(false);
     }
@@ -127,9 +192,17 @@ export const UserModal: React.FC<UserModalProps> = ({
       onOpenChange={(nextOpen) => {
         if (!nextOpen) onClose();
       }}
-      eyebrow="FICHA COMPLETA DO ASSINANTE"
-      title={<span className="italic font-normal">{userData?.name || 'Detalhes do Usuário'}</span>}
-      description="Visualize o histórico de acervo, limites do plano e edite as credenciais cadastrais."
+      eyebrow={isCreateMode ? 'CADASTRO ADMINISTRATIVO' : 'FICHA COMPLETA DO ASSINANTE'}
+      title={
+        <span className="italic font-normal">
+          {isCreateMode ? 'Novo Usuário' : userData?.name || 'Detalhes do Usuário'}
+        </span>
+      }
+      description={
+        isCreateMode
+          ? 'Crie uma conta pronta para acesso imediato com cargo, plano e status definidos.'
+          : 'Visualize o histórico de acervo, limites do plano e edite as credenciais cadastrais.'
+      }
       maxWidthClass="max-w-4xl"
     >
       {isLoading ? (
@@ -141,7 +214,8 @@ export const UserModal: React.FC<UserModalProps> = ({
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-8">
-          {/* Métricas Rápidas */}
+          {/* Métricas Rápidas (apenas em edição) */}
+          {!isCreateMode && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="p-4 rounded-[12px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper dark:bg-charcoal-bg">
               <span className="font-mono text-[9px] font-semibold text-ink-muted dark:text-paper/45 tracking-[0.16em] uppercase block mb-1">
@@ -176,6 +250,7 @@ export const UserModal: React.FC<UserModalProps> = ({
               </span>
             </div>
           </div>
+          )}
 
           {/* Formulário de Edição */}
           <div className="space-y-4">
@@ -209,6 +284,45 @@ export const UserModal: React.FC<UserModalProps> = ({
                   className="ui-input w-full px-3.5 py-2.5 text-sm"
                 />
               </div>
+
+              {isCreateMode && (
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                    SENHA INICIAL DE ACESSO
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      minLength={6}
+                      placeholder="Mínimo 6 caracteres"
+                      className="ui-input flex-1 px-3.5 py-2.5 text-sm font-mono"
+                    />
+                    <RunaButton
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={generateQuickPassword}
+                      className="uppercase tracking-[0.12em] text-[10px] shrink-0"
+                    >
+                      <KeyRound size={13} /> GERAR SENHA
+                    </RunaButton>
+                    <RunaButton
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      disabled={!email.trim() || !password}
+                      onClick={handleCopyCredentials}
+                      className="uppercase tracking-[0.12em] text-[10px] shrink-0"
+                    >
+                      {copiedAccess ? <Check size={13} /> : <Copy size={13} />}
+                      {copiedAccess ? 'COPIADO' : 'COPIAR ACESSO'}
+                    </RunaButton>
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
@@ -244,7 +358,7 @@ export const UserModal: React.FC<UserModalProps> = ({
               Plano, Cargo &amp; Limites
             </h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               <div>
                 <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
                   CARGO / PERFIL
@@ -289,6 +403,23 @@ export const UserModal: React.FC<UserModalProps> = ({
 
               <div>
                 <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
+                  STATUS ASSINATURA
+                </label>
+                <RunaSelect
+                  value={subscriptionStatus}
+                  onValueChange={setSubscriptionStatus}
+                  size="sm"
+                  className="font-mono uppercase text-xs"
+                  options={[
+                    { value: 'ACTIVE', label: 'Ativo (Liberado)' },
+                    { value: 'INACTIVE', label: 'Inativo (Degustação)' },
+                    { value: 'PENDING', label: 'Pendente' },
+                  ]}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-ink-secondary dark:text-paper/70 tracking-[0.12em] uppercase mb-1.5">
                   AJUSTE DE TOKENS
                 </label>
                 <input
@@ -318,7 +449,13 @@ export const UserModal: React.FC<UserModalProps> = ({
               disabled={isSaving}
               className="uppercase tracking-[0.12em] text-[11px] px-7"
             >
-              {isSaving ? 'SALVANDO...' : 'SALVAR ALTERAÇÕES'}
+              {isSaving
+                ? isCreateMode
+                  ? 'CRIANDO...'
+                  : 'SALVANDO...'
+                : isCreateMode
+                ? 'CRIAR USUÁRIO'
+                : 'SALVAR ALTERAÇÕES'}
             </RunaButton>
           </div>
         </form>

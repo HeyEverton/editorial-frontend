@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Eye } from 'lucide-react';
+import { Search, Eye, UserPlus } from 'lucide-react';
 import { UserModal } from './UserModal';
 import api from '../auth/authService';
 import IdeaSparkLoader from '../projects/IdeaSparkLoader';
@@ -58,7 +58,7 @@ export const UsersManagement: React.FC = () => {
     fetchData();
   }, []);
 
-  const handleOpenUserModal = (userId: string) => {
+  const handleOpenUserModal = (userId?: string) => {
     setSelectedUserId(userId);
     setIsModalOpen(true);
   };
@@ -90,14 +90,24 @@ export const UsersManagement: React.FC = () => {
             </span>
             <div className="h-[1.5px] w-16 bg-border-subtle dark:bg-charcoal-border" />
           </div>
-          <div className="space-y-2">
-            <h1 className="font-display text-4xl sm:text-6xl italic font-normal tracking-tight text-ink-primary dark:text-paper leading-tight">
-              Gestão de Usuários
-            </h1>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-2">
+              <h1 className="font-display text-4xl sm:text-6xl italic font-normal tracking-tight text-ink-primary dark:text-paper leading-tight">
+                Gestão de Usuários
+              </h1>
+              <p className="text-xs font-medium text-ink-secondary dark:text-paper/65 leading-relaxed max-w-2xl">
+                Pesquise, crie contas para testes, consulte fichas de assinantes, edite dados cadastrais, modifique planos e acompanhe o saldo de tokens.
+              </p>
+            </div>
+            <RunaButton
+              variant="primary"
+              size="md"
+              onClick={() => handleOpenUserModal(undefined)}
+              className="uppercase tracking-[0.14em] text-[11px] shrink-0"
+            >
+              <UserPlus size={15} /> NOVO USUÁRIO
+            </RunaButton>
           </div>
-          <p className="text-xs font-medium text-ink-secondary dark:text-paper/65 leading-relaxed max-w-2xl">
-            Pesquise, consulte as fichas de assinantes, edite dados cadastrais (telefone, CPF), modifique planos e acompanhe o saldo de tokens.
-          </p>
           <div className="h-[1.5px] w-32 bg-border-subtle dark:bg-charcoal-border mt-6" />
         </header>
 
