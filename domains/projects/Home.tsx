@@ -5,6 +5,30 @@ import { getClients, ClientBrandKit } from '../clients/clientService';
 import { getCurrentUser, User } from '../auth/authService';
 import { RotateCw, Briefcase } from 'lucide-react';
 import { RunaAvatarGroup, RunaButton, RunaCountingNumber } from '../../shared/ui';
+import { RunaTour, RunaTourTrigger, RunaTourStep } from '../../shared/components/RunaTour';
+
+const HOME_TOUR_STEPS: RunaTourStep[] = [
+    {
+        eyebrow: 'BEM-VINDO AO RUNA',
+        title: 'Seu ateliê editorial com IA',
+        description:
+            'Aqui você cria planejamentos editoriais completos, gerencia o DNA de voz dos seus clientes e entrega dossiês prontos para aprovação em poucos minutos.',
+    },
+    {
+        target: '[data-tour="home-kpis"]',
+        eyebrow: 'PAINEL RÁPIDO',
+        title: 'Acompanhe seu acervo e saldo',
+        description:
+            'Veja rapidamente quantos projetos ativos você tem, volte ao último documento editado em um clique e acompanhe seus créditos disponíveis.',
+    },
+    {
+        target: '[data-tour="home-recent"]',
+        eyebrow: 'FLUXO DE TRABALHO',
+        title: 'Projetos recentes e Cofre de Clientes',
+        description:
+            'Retome manuscritos recentes ou acesse o Cofre de Clientes para salvar a identidade visual e o tom de voz de cada marca antes de gerar novas pautas.',
+    },
+];
 
 const CURATOR_NOTES_PACKS = [
   {
@@ -68,6 +92,7 @@ const Home: React.FC = () => {
     const [clients, setClients] = useState<ClientBrandKit[]>([]);
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
+    const [tourOpen, setTourOpen] = useState(false);
 
     const [curatorNote, setCuratorNote] = useState(() => {
         const randomIndex = Math.floor(Math.random() * CURATOR_NOTES_PACKS.length);
@@ -129,11 +154,14 @@ const Home: React.FC = () => {
             <div className="p-6 sm:p-12 space-y-12 sm:space-y-16 max-w-7xl mx-auto">
                 {/* Boas-Vindas */}
                 <header className="space-y-6 page-unfold">
-                    <div className="flex items-center gap-4">
-                        <span className="font-mono text-[10px] font-medium text-ink-muted dark:text-paper/45 tracking-[0.28em] uppercase">
-                            VISÃO GERAL DO ATELIÊ
-                        </span>
-                        <div className="h-[1.5px] w-16 bg-border-subtle dark:bg-charcoal-border" />
+                    <div className="flex items-center justify-between gap-4 flex-wrap">
+                        <div className="flex items-center gap-4">
+                            <span className="font-mono text-[10px] font-medium text-ink-muted dark:text-paper/45 tracking-[0.28em] uppercase">
+                                VISÃO GERAL DO ATELIÊ
+                            </span>
+                            <div className="h-[1.5px] w-16 bg-border-subtle dark:bg-charcoal-border" />
+                        </div>
+                        <RunaTourTrigger onClick={() => setTourOpen(true)} />
                     </div>
                     <div className="space-y-1.5">
                         <h1 className="font-display italic text-4xl sm:text-7xl font-normal tracking-tight text-ink-primary dark:text-paper leading-[1.05]">
@@ -147,7 +175,7 @@ const Home: React.FC = () => {
                 </header>
 
                 {/* Grid de Métricas — 4 KPI Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+                <div data-tour="home-kpis" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
                     {[
                       {
                         label: "TOTAL DE PROJETOS",
@@ -254,7 +282,7 @@ const Home: React.FC = () => {
 
                 {/* Seção Central - Manuscritos Recentes + Notas do Curador */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                    <div className="lg:col-span-2 space-y-8 page-unfold unfold-stagger-2">
+                    <div data-tour="home-recent" className="lg:col-span-2 space-y-8 page-unfold unfold-stagger-2">
                         <div className="flex flex-wrap justify-between items-end gap-4 border-b-[1.5px] border-border-subtle dark:border-charcoal-border pb-5">
                             <h3 className="font-display text-3xl italic font-medium text-ink-primary dark:text-paper">
                                 Manuscritos Recentes
@@ -444,6 +472,13 @@ const Home: React.FC = () => {
                         RUNA LABS · v2.0 • ATELIÊ ATIVO
                     </div>
                 </footer>
+                <RunaTour
+                    tourId="home"
+                    steps={HOME_TOUR_STEPS}
+                    ready={!loading}
+                    open={tourOpen}
+                    onOpenChange={setTourOpen}
+                />
             </div>
         </div>
     );

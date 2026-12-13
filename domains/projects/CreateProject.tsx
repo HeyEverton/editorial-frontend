@@ -52,6 +52,55 @@ import {
   RunaSlidingNumber,
 } from '../../shared/ui';
 import BlockRefinePopover from './BlockRefinePopover';
+import { RunaTour, RunaTourTrigger, RunaTourStep } from '../../shared/components/RunaTour';
+
+const NEW_PROJECT_TOUR_STEPS: RunaTourStep[] = [
+  {
+    target: '[data-tour="create-flows"]',
+    eyebrow: 'NOVO PROJETO',
+    title: 'Escolha como prefere criar',
+    description:
+      'Use o Formulário Estratégico para um briefing guiado ou Texto Livre para colar uma ideia solta e deixar a IA estruturar o plano em segundos.',
+  },
+  {
+    target: '[data-tour="create-diagnostico"]',
+    eyebrow: 'FECHAR CONTRATOS',
+    title: 'Diagnóstico Pré-Venda',
+    description:
+      'Gere um mini-dossiê executivo com 3 pautas demonstrativas para impressionar novos clientes na reunião comercial.',
+  },
+  {
+    target: '[data-tour="create-manual"]',
+    eyebrow: 'CONTROLE TOTAL',
+    title: 'Criar do Zero',
+    description:
+      'Se preferir escrever manualmente desde o início, abra o editor direto mantendo toda a diagramação profissional do Runa.',
+  },
+];
+
+const PROJECT_STUDIO_TOUR_STEPS: RunaTourStep[] = [
+  {
+    target: '[data-tour="studio-tabs"]',
+    eyebrow: 'ESTÚDIO EDITORIAL',
+    title: 'Edite conteúdo e identidade visual',
+    description:
+      'Alterne entre Conteúdo (títulos, sessões, roteiros e legendas) e Estilo (paleta, tipografia e presets visuais).',
+  },
+  {
+    target: '[data-tour="studio-actions"]',
+    eyebrow: 'ENTREGA AO CLIENTE',
+    title: 'Aprove, apresente e produza',
+    description:
+      'Abra o Teleprompter, envie link de Aprovação, gere Proposta Comercial, compartilhe o Modo Produção ou exporte em PDF.',
+  },
+  {
+    target: '[data-tour="studio-preview"]',
+    eyebrow: 'EDIÇÃO CIRÚRGICA COM IA',
+    title: 'Melhore qualquer bloco em segundos',
+    description:
+      'Clique ou use o botão direito em qualquer bloco do dossiê ao lado para reescrever só aquele trecho com IA sem perder o resto do documento.',
+  },
+];
 import TeleprompterModal from './TeleprompterModal';
 import {
   PanelLeftClose,
@@ -293,6 +342,8 @@ const CreateProject: React.FC = () => {
   const [doc, setDoc] = useState<EditorialDocument | null>(null);
   const [loading, setLoading] = useState(false);
   const [generationProgress, setGenerationProgress] = useState<AIGenerationProgress | null>(null);
+  const [newProjectTourOpen, setNewProjectTourOpen] = useState(false);
+  const [studioTourOpen, setStudioTourOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingSessionIdx, setEditingSessionIdx] = useState<number | null>(null);
@@ -1675,9 +1726,12 @@ const CreateProject: React.FC = () => {
           {step === 'inicio' && (
             <div className="p-7 sm:p-9 space-y-10 page-unfold">
                <div className="space-y-3">
-                 <span className="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-ink-muted dark:text-paper/45 block">
-                   ATELIÊ DE CRIAÇÃO
-                 </span>
+                 <div className="flex items-center justify-between gap-2">
+                   <span className="font-mono text-[10px] font-medium uppercase tracking-[0.24em] text-ink-muted dark:text-paper/45 block">
+                     ATELIÊ DE CRIAÇÃO
+                   </span>
+                   <RunaTourTrigger onClick={() => setNewProjectTourOpen(true)} label="Tour" />
+                 </div>
                  <h2 className="font-display text-5xl sm:text-6xl font-normal italic text-ink-primary dark:text-paper leading-[1.04]">
                    Seja bem-vindo.
                  </h2>
@@ -1767,7 +1821,7 @@ const CreateProject: React.FC = () => {
                  </div>
                )}
 
-              <div className="grid grid-cols-1 gap-4 pb-16">
+              <div data-tour="create-flows" className="grid grid-cols-1 gap-4 pb-16">
                 {[
                     { id: 'entrada-guiada', label: '01 · FLUXO GUIADO', title: 'FORMULÁRIO ESTRATÉGICO', desc: 'Preencha o briefing estratégico guiado e deixe a engenharia de prompt invisível agir.' },
                     { id: 'entrada-livre', label: '02 · FLUXO CRIATIVO', title: 'GERAR COM TEXTO LIVRE', desc: 'Explique sua ideia em um texto solto e a IA arquiteta o plano.' },
@@ -1791,6 +1845,7 @@ const CreateProject: React.FC = () => {
 
                 {/* 03 · Diagnóstico Pré-Venda (Fechar Contratos) */}
                 <button
+                  data-tour="create-diagnostico"
                   onClick={() => {
                     if (!canUseProFeatures) {
                       showToast('Modo Diagnóstico Pré-Venda disponível nos planos Estrategista e Boutique.', 'error');
@@ -1819,6 +1874,7 @@ const CreateProject: React.FC = () => {
                 </button>
 
                 <button
+                  data-tour="create-manual"
                   onClick={handleStartManual}
                   className="ui-card-hover rounded-[14px] group p-7 border-[1.5px] border-dashed border-border-input dark:border-charcoal-border bg-paper/70 dark:bg-charcoal-bg/50 text-left cursor-pointer"
                 >
@@ -1838,7 +1894,7 @@ const CreateProject: React.FC = () => {
 
           {step === 'studio' && doc && (
             <div className="flex flex-col h-full bg-paper-elevated dark:bg-charcoal-surface transition-colors duration-300">
-              <nav className="flex border-b-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-subtle dark:bg-charcoal-bg p-2 gap-2">
+              <nav data-tour="studio-tabs" className="flex border-b-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-subtle dark:bg-charcoal-bg p-2 gap-2">
                 <button
                   onClick={() => setStudioTab('conteudo')}
                   className={`flex-1 py-3 px-3 rounded-[10px] font-mono text-[10px] font-semibold uppercase tracking-[0.16em] transition-all cursor-pointer ${
@@ -2952,7 +3008,8 @@ const CreateProject: React.FC = () => {
                     )}
                 </div>
                 {doc && (
-                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                    <div data-tour="studio-actions" className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                        <RunaTourTrigger onClick={() => setStudioTourOpen(true)} label="Tour" />
                         <button
                             onClick={resetAll}
                             className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] cursor-pointer"
@@ -3047,6 +3104,7 @@ const CreateProject: React.FC = () => {
                   className={`relative z-10 mx-auto shadow-ink-lg dark:shadow-ink-lg-dark border-[1.5px] border-border-subtle dark:border-charcoal-border bg-white rounded-[6px] ${
                     exporting ? 'max-w-none overflow-visible w-fit' : 'max-w-4xl overflow-hidden'
                   }`}
+                  data-tour="studio-preview"
                 >
                     <DocumentPreview
                       doc={doc}
@@ -3865,6 +3923,21 @@ const CreateProject: React.FC = () => {
         }}
         position="bottom-center"
       />
+        <RunaTour
+          tourId="new-project"
+          steps={NEW_PROJECT_TOUR_STEPS}
+          ready={step === 'inicio' && !loading}
+          open={newProjectTourOpen}
+          onOpenChange={setNewProjectTourOpen}
+        />
+
+        <RunaTour
+          tourId="project-studio"
+          steps={PROJECT_STUDIO_TOUR_STEPS}
+          ready={step === 'studio' && Boolean(doc) && !loading}
+          open={studioTourOpen}
+          onOpenChange={setStudioTourOpen}
+        />
     </div>
   );
 };

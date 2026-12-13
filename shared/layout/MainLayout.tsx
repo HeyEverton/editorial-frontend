@@ -30,13 +30,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div
-      className={`flex h-[100dvh] w-full overflow-hidden relative transition-colors duration-200 ease-atelier ${
-        isDarkMode
-          ? 'bg-charcoal-bg text-paper dark'
-          : 'bg-paper text-ink-primary'
-      }`}
-    >
+    <div className="flex h-[100dvh] w-full overflow-hidden relative transition-colors duration-200 ease-atelier bg-paper text-ink-primary dark:bg-charcoal-bg dark:text-paper">
       {/* Textura sutil de Papel Algodão (feTurbulence 4%) */}
       <PaperTexture />
 

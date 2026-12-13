@@ -48,6 +48,55 @@ import {
   RunaDialog,
   RunaToast,
 } from '../../shared/ui';
+import { RunaTour, RunaTourTrigger, RunaTourStep } from '../../shared/components/RunaTour';
+
+const CLIENTS_TOUR_STEPS: RunaTourStep[] = [
+  {
+    target: '[data-tour="clients-new"]',
+    eyebrow: 'COFRE DE CLIENTES',
+    title: 'Cadastre cada marca uma única vez',
+    description:
+      'Crie o Brand Kit com nicho, cores, tipografia e DNA de voz. Depois basta selecionar o cliente no Estúdio para carregar tudo automaticamente.',
+  },
+  {
+    target: '[data-tour="clients-grid"]',
+    eyebrow: 'SEUS CLIENTES',
+    title: 'Ações rápidas por marca',
+    description:
+      'Gere novos planejamentos já no tom de voz do cliente, envie links de briefing por WhatsApp ou edite o Brand Kit quando precisar.',
+  },
+  {
+    target: '[data-tour="clients-briefings"]',
+    eyebrow: 'PORTAL DE BRIEFINGS',
+    title: 'Receba respostas e áudios do cliente',
+    description:
+      'Envie um link público de onboarding ou check-in mensal. Áudios são transcritos por IA e você converte o briefing em projeto com 1 clique.',
+  },
+];
+
+const CLIENT_MODAL_TOUR_STEPS: RunaTourStep[] = [
+  {
+    target: '[data-tour="client-modal-dna"]',
+    eyebrow: 'PASSO 01 · ESTRATÉGIA',
+    title: 'DNA Estratégico da Marca',
+    description:
+      'Preencha nicho, público, dores e diferencial. A IA consulta esses campos em toda geração para criar pautas sob medida.',
+  },
+  {
+    target: '[data-tour="client-modal-brand"]',
+    eyebrow: 'PASSO 02 · IDENTIDADE VISUAL',
+    title: 'Cores, fontes e assinaturas',
+    description:
+      'Defina a paleta e a marca d’água do cliente para que todos os dossiês e PDFs já nasçam com o visual da marca.',
+  },
+  {
+    target: '[data-tour="client-modal-voice"]',
+    eyebrow: 'PASSO 03 · BRAND VOICE',
+    title: 'Escrita natural sem “cheiro de IA”',
+    description:
+      'Cole 2 ou 3 textos reais da marca e liste termos proibidos. A IA extrai o DNA de Voz para emular o ritmo autêntico do cliente.',
+  },
+];
 
 const PRESET_DEFAULTS: Record<
   string,
@@ -226,6 +275,8 @@ const ClientVault: React.FC = () => {
   const [sendingWhatsApp, setSendingWhatsApp] = useState(false);
   const [convertingBriefingId, setConvertingBriefingId] = useState<string | null>(null);
   const [deleteBriefingTarget, setDeleteBriefingTarget] = useState<ClientBriefing | null>(null);
+  const [clientsTourOpen, setClientsTourOpen] = useState(false);
+  const [modalTourOpen, setModalTourOpen] = useState(false);
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, type });
@@ -565,15 +616,18 @@ const ClientVault: React.FC = () => {
               ? `${limits.currentCount} clientes · Ilimitado (${limits.planName})`
               : `${limits.currentCount} / ${limits.maxClients} clientes (${limits.planName})`}
           </div>
-          <RunaButton
-            variant="primary"
-            size="md"
-            onClick={openCreateModal}
-            className="uppercase tracking-[0.14em]"
-          >
-            <Plus size={15} />
-            <span>Novo Cliente</span>
-          </RunaButton>
+          <RunaTourTrigger onClick={() => setClientsTourOpen(true)} />
+          <div data-tour="clients-new">
+            <RunaButton
+              variant="primary"
+              size="md"
+              onClick={openCreateModal}
+              className="uppercase tracking-[0.14em]"
+            >
+              <Plus size={15} />
+              <span>Novo Cliente</span>
+            </RunaButton>
+          </div>
         </div>
       </div>
 
@@ -593,6 +647,7 @@ const ClientVault: React.FC = () => {
       )}
 
       {/* Grid de Clientes */}
+      <div data-tour="clients-grid">
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {[1, 2, 3].map((n) => (
@@ -762,9 +817,10 @@ const ClientVault: React.FC = () => {
           })}
         </div>
       )}
+      </div>
 
       {/* Seção: Briefings & Check-ins Recebidos */}
-      <section className="pt-4 border-t-[1.5px] border-border-subtle dark:border-charcoal-border space-y-5">
+      <section data-tour="clients-briefings" className="pt-4 border-t-[1.5px] border-border-subtle dark:border-charcoal-border space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-ink-muted dark:text-paper/50">
@@ -941,14 +997,17 @@ const ClientVault: React.FC = () => {
           {/* Corpo */}
           <div className="px-6 sm:px-8 py-6 space-y-7">
                 {/* Bloco 1: DNA Estratégico */}
-                <div className="p-5 sm:p-6 rounded-[14px] bg-paper/80 dark:bg-charcoal-bg/60 border-[1.5px] border-border-subtle dark:border-charcoal-border space-y-4">
-                  <div className="flex items-center justify-between border-b border-border-subtle/80 dark:border-charcoal-border pb-2.5">
+                <div data-tour="client-modal-dna" className="p-5 sm:p-6 rounded-[14px] bg-paper/80 dark:bg-charcoal-bg/60 border-[1.5px] border-border-subtle dark:border-charcoal-border space-y-4">
+                  <div className="flex items-center justify-between gap-2 border-b border-border-subtle/80 dark:border-charcoal-border pb-2.5">
                     <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-primary dark:text-paper">
                       01 · DNA ESTRATÉGICO
                     </h3>
-                    <span className="font-mono text-[9px] uppercase tracking-wider text-ink-muted dark:text-paper/45">
-                      Preenchido 1 vez · Reutilizado todo mês
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[9px] uppercase tracking-wider text-ink-muted dark:text-paper/45 hidden sm:inline">
+                        Preenchido 1 vez · Reutilizado todo mês
+                      </span>
+                      <RunaTourTrigger onClick={() => setModalTourOpen(true)} label="Guia" />
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1062,7 +1121,7 @@ const ClientVault: React.FC = () => {
                 </div>
 
                 {/* Bloco 2: Identidade Visual Padrão */}
-                <div className="p-5 sm:p-6 rounded-[14px] bg-paper/80 dark:bg-charcoal-bg/60 border-[1.5px] border-border-subtle dark:border-charcoal-border space-y-5">
+                <div data-tour="client-modal-brand" className="p-5 sm:p-6 rounded-[14px] bg-paper/80 dark:bg-charcoal-bg/60 border-[1.5px] border-border-subtle dark:border-charcoal-border space-y-5">
                   <div className="flex items-center justify-between border-b border-border-subtle/80 dark:border-charcoal-border pb-2.5">
                     <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-primary dark:text-paper">
                       02 · IDENTIDADE VISUAL & BRANDING DO DOCUMENTO
@@ -1184,7 +1243,7 @@ const ClientVault: React.FC = () => {
                 </div>
 
                 {/* Bloco 3: Banco de Voz Real da Marca (Brand Voice RAG) */}
-                <div className="p-5 sm:p-6 rounded-[14px] bg-paper/80 dark:bg-charcoal-bg/60 border-[1.5px] border-border-subtle dark:border-charcoal-border space-y-4">
+                <div data-tour="client-modal-voice" className="p-5 sm:p-6 rounded-[14px] bg-paper/80 dark:bg-charcoal-bg/60 border-[1.5px] border-border-subtle dark:border-charcoal-border space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle/80 dark:border-charcoal-border pb-2.5">
                     <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-primary dark:text-paper">
                       03 · BANCO DE VOZ REAL DA MARCA (BRAND VOICE RAG)
@@ -1400,6 +1459,21 @@ const ClientVault: React.FC = () => {
         danger
         onConfirm={handleConfirmDeleteBriefing}
         onClose={() => setDeleteBriefingTarget(null)}
+      />
+      <RunaTour
+        tourId="clients"
+        steps={CLIENTS_TOUR_STEPS}
+        ready={!loading && !modalOpen}
+        open={clientsTourOpen}
+        onOpenChange={setClientsTourOpen}
+      />
+
+      <RunaTour
+        tourId="client-modal"
+        steps={CLIENT_MODAL_TOUR_STEPS}
+        ready={modalOpen}
+        open={modalTourOpen}
+        onOpenChange={setModalTourOpen}
       />
     </div>
   );
