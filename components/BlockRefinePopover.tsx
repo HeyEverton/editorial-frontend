@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Sparkles, Loader2, X, Lock } from 'lucide-react';
-import { refineEditorialBlock, RefineFieldType } from '../services/geminiService';
+import { refineEditorialBlockStream, RefineFieldType } from '../services/geminiService';
 
 const QUICK_INSTRUCTIONS = [
   'Mais provocativo e magnético',
@@ -48,12 +48,17 @@ const BlockRefinePopover: React.FC<BlockRefinePopoverProps> = ({
 
     try {
       setLoading(true);
-      const refined = await refineEditorialBlock({
-        fieldType,
-        currentText,
-        instruction,
-        context,
-      });
+      const refined = await refineEditorialBlockStream(
+        {
+          fieldType,
+          currentText,
+          instruction,
+          context,
+        },
+        (partialText) => {
+          onRefined(partialText);
+        }
+      );
       onRefined(refined);
       setCustomInstruction('');
       setOpen(false);

@@ -13,7 +13,7 @@ import {
   InteractiveBlock,
   SessionActionsDropdown,
 } from './DocumentInteractiveLayer';
-import { refineEditorialBlock, RefineFieldType } from '../services/geminiService';
+import { refineEditorialBlockStream, RefineFieldType } from '../services/geminiService';
 import { LayoutList, GalleryHorizontalEnd } from 'lucide-react';
 
 interface DocumentPreviewProps extends DocumentCanvasActions {
@@ -112,42 +112,49 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
       const key = getTargetKey(target);
       try {
         setRefiningKey(key);
-        const refined = await refineEditorialBlock({
-          fieldType,
-          currentText,
-          instruction,
-          clientId,
-          context: {
-            projectTitle: doc.title,
-            format: session?.format,
-            theme: session?.theme,
-            toneOfVoice,
-          },
-        });
-
-        if (target.kind === 'observation') {
-          onUpdateDoc?.('observation', refined);
-        } else if (session && 'sessionIndex' in target) {
-          const idx = target.sessionIndex;
-          if (target.kind === 'session-theme') onUpdateSession?.(idx, 'theme', refined);
-          else if (target.kind === 'session-briefing') onUpdateSession?.(idx, 'creativeDirection', refined);
-          else if (target.kind === 'session-stories') {
-            onUpdateSession?.(
-              idx,
-              'storySuggestions',
-              refined
-                .split('\n')
-                .map((l) => l.replace(/^[-•*\d.)\s]+/, '').trim())
-                .filter(Boolean)
-            );
-          } else if (target.kind === 'session-hook' && session.reelsScript) {
-            onUpdateSession?.(idx, 'reelsScript', { ...session.reelsScript, hook: refined });
-          } else if (target.kind === 'session-headline' && session.staticPostInfo) {
-            onUpdateSession?.(idx, 'staticPostInfo', { ...session.staticPostInfo, headlineOnCard: refined });
-          } else if (target.kind === 'session-caption') {
-            onUpdateSession?.(idx, 'caption', refined);
+        const applyText = (value: string) => {
+          if (target.kind === 'observation') {
+            onUpdateDoc?.('observation', value);
+          } else if (session && 'sessionIndex' in target) {
+            const idx = target.sessionIndex;
+            if (target.kind === 'session-theme') onUpdateSession?.(idx, 'theme', value);
+            else if (target.kind === 'session-briefing') onUpdateSession?.(idx, 'creativeDirection', value);
+            else if (target.kind === 'session-stories') {
+              onUpdateSession?.(
+                idx,
+                'storySuggestions',
+                value
+                  .split('\n')
+                  .map((l) => l.replace(/^[-•*\d.)\s]+/, '').trim())
+                  .filter(Boolean)
+              );
+            } else if (target.kind === 'session-hook' && session.reelsScript) {
+              onUpdateSession?.(idx, 'reelsScript', { ...session.reelsScript, hook: value });
+            } else if (target.kind === 'session-headline' && session.staticPostInfo) {
+              onUpdateSession?.(idx, 'staticPostInfo', { ...session.staticPostInfo, headlineOnCard: value });
+            } else if (target.kind === 'session-caption') {
+              onUpdateSession?.(idx, 'caption', value);
+            }
           }
-        }
+        };
+
+        const refined = await refineEditorialBlockStream(
+          {
+            fieldType,
+            currentText,
+            instruction,
+            clientId,
+            context: {
+              projectTitle: doc.title,
+              format: session?.format,
+              theme: session?.theme,
+              toneOfVoice,
+            },
+          },
+          (partialText) => applyText(partialText)
+        );
+
+        applyText(refined);
         onNotify?.('Texto melhorado com IA.', 'success');
       } catch (err: any) {
         onNotify?.(err?.message || 'Erro ao melhorar texto com IA.', 'error');

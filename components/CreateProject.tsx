@@ -2,7 +2,7 @@ import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams, Link } from 'react-router-dom';
 import { EditorialDocument, LayoutSettings, SessionPlan } from '../types';
-import { structureContent, AIWorkflowMode } from '../services/geminiService';
+import { structureContentStream, AIWorkflowMode, AIGenerationProgress } from '../services/geminiService';
 import { 
   getProjects, 
   createProject, 
@@ -292,6 +292,7 @@ const CreateProject: React.FC = () => {
   const [reference, setReference] = useState('');
   const [doc, setDoc] = useState<EditorialDocument | null>(null);
   const [loading, setLoading] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState<AIGenerationProgress | null>(null);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingSessionIdx, setEditingSessionIdx] = useState<number | null>(null);
@@ -934,23 +935,37 @@ const CreateProject: React.FC = () => {
     const textToProcess = customInput || input;
     if (!textToProcess.trim()) return;
     setLoading(true);
+    setGenerationProgress({
+      stage: 'starting',
+      message: 'CONECTANDO AO ATELIÊ DE IA...',
+      percent: 6,
+    });
     setError(null);
     try {
-      const structuredDoc = await structureContent(textToProcess, reference, mode, {
-        clientId: selectedClientId,
-        avoidThemes: avoidPreviousThemes ? previousThemes : [],
-        seasonalDates: selectedSeasonalLabels,
-      });
+      const structuredDoc = await structureContentStream(
+        textToProcess,
+        reference,
+        mode,
+        {
+          clientId: selectedClientId,
+          avoidThemes: avoidPreviousThemes ? previousThemes : [],
+          seasonalDates: selectedSeasonalLabels,
+        },
+        (progress) => setGenerationProgress(progress)
+      );
       setDoc(structuredDoc);
       setIsDocEdited(false);
       setDocEditedAt(null);
       trackStartTrial(mode);
-      await saveToBackend(structuredDoc, layoutSettings, null, false);
+      // Abre o estúdio imediatamente e persiste no backend em segundo plano
       setStep('studio');
+      setLoading(false);
+      setGenerationProgress(null);
+      void saveToBackend(structuredDoc, layoutSettings, null, false);
     } catch (err: any) {
       setError(`Erro no processamento: ${err.message}`);
-    } finally {
       setLoading(false);
+      setGenerationProgress(null);
     }
   }, [
     input,
@@ -1641,6 +1656,8 @@ const CreateProject: React.FC = () => {
                 'POLINDO ARTE...',
                 'FINALIZANDO POST...',
               ]}
+              statusMessage={generationProgress?.message || null}
+              progressPercent={generationProgress?.percent ?? null}
               size={84}
             />
           </div>

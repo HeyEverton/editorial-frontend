@@ -12,7 +12,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { EditorialDocument, SessionPlan } from '../types';
-import { refineEditorialBlock, RefineFieldType } from '../services/geminiService';
+import { refineEditorialBlockStream, RefineFieldType } from '../services/geminiService';
 import {
   RunaButton,
   RunaContextMenu,
@@ -522,18 +522,23 @@ export const DocumentEditDrawer: React.FC<DocumentEditDrawerProps> = ({
 
     try {
       setAiLoading(true);
-      const refined = await refineEditorialBlock({
-        fieldType: meta.aiFieldType,
-        currentText,
-        instruction,
-        clientId: actions.clientId,
-        context: {
-          projectTitle: doc.title,
-          format: session?.format,
-          theme: session?.theme,
-          toneOfVoice: actions.toneOfVoice,
+      const refined = await refineEditorialBlockStream(
+        {
+          fieldType: meta.aiFieldType,
+          currentText,
+          instruction,
+          clientId: actions.clientId,
+          context: {
+            projectTitle: doc.title,
+            format: session?.format,
+            theme: session?.theme,
+            toneOfVoice: actions.toneOfVoice,
+          },
         },
-      });
+        (partialText) => {
+          applyRefinedText(partialText);
+        }
+      );
       applyRefinedText(refined);
       setCustomInstruction('');
       actions.onNotify?.('Bloco melhorado com IA com sucesso.', 'success');

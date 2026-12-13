@@ -10,6 +10,8 @@ import RotatingText from './RotatingText';
 interface IdeaSparkLoaderProps {
   messages?: string[];
   subtitle?: string;
+  statusMessage?: string | null;
+  progressPercent?: number | null;
   size?: number;
   compact?: boolean;
   className?: string;
@@ -30,6 +32,8 @@ const DEFAULT_MESSAGES = [
 export const IdeaSparkLoader: React.FC<IdeaSparkLoaderProps> = ({
   messages = DEFAULT_MESSAGES,
   subtitle = 'Sintetizando inteligência editorial em nanquim e papel...',
+  statusMessage = null,
+  progressPercent = null,
   size = 84,
   compact = false,
   className = '',
@@ -83,21 +87,41 @@ export const IdeaSparkLoader: React.FC<IdeaSparkLoaderProps> = ({
             RUNA LABS · ATELIÊ EDITORIAL
           </p>
 
-          <RotatingText
-            texts={messages}
-            mainClassName="px-4 py-2 bg-ink-primary dark:bg-paper text-paper dark:text-ink-primary font-mono text-xs sm:text-sm uppercase tracking-[0.18em] font-semibold rounded-[10px] border-[1.5px] border-ink-primary dark:border-paper shadow-ink-sm justify-center"
-            staggerFrom="last"
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '-120%' }}
-            staggerDuration={0.02}
-            splitLevelClassName="overflow-hidden pb-0.5"
-            transition={{ type: 'spring', damping: 28, stiffness: 360 }}
-            rotationInterval={2200}
-            splitBy="characters"
-            auto
-            loop
-          />
+          {statusMessage ? (
+            <div className="px-4 py-2 bg-ink-primary dark:bg-paper text-paper dark:text-ink-primary font-mono text-xs sm:text-sm uppercase tracking-[0.18em] font-semibold rounded-[10px] border-[1.5px] border-ink-primary dark:border-paper shadow-ink-sm text-center">
+              {statusMessage}
+            </div>
+          ) : (
+            <RotatingText
+              texts={messages}
+              mainClassName="px-4 py-2 bg-ink-primary dark:bg-paper text-paper dark:text-ink-primary font-mono text-xs sm:text-sm uppercase tracking-[0.18em] font-semibold rounded-[10px] border-[1.5px] border-ink-primary dark:border-paper shadow-ink-sm justify-center"
+              staggerFrom="last"
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '-120%' }}
+              staggerDuration={0.02}
+              splitLevelClassName="overflow-hidden pb-0.5"
+              transition={{ type: 'spring', damping: 28, stiffness: 360 }}
+              rotationInterval={2200}
+              splitBy="characters"
+              auto
+              loop
+            />
+          )}
+
+          {typeof progressPercent === 'number' && progressPercent > 0 && (
+            <div className="w-60 sm:w-72 space-y-1.5">
+              <div className="h-1.5 w-full rounded-full bg-ink-primary/15 dark:bg-paper/15 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-ink-primary dark:bg-paper transition-all duration-500 ease-out"
+                  style={{ width: `${Math.min(100, Math.max(5, progressPercent))}%` }}
+                />
+              </div>
+              <p className="font-mono text-[10px] tracking-[0.2em] text-ink-muted dark:text-paper/45 uppercase">
+                {Math.min(100, Math.round(progressPercent))}% CONCLUÍDO
+              </p>
+            </div>
+          )}
 
           {subtitle && (
             <p className="text-xs text-ink-secondary dark:text-paper/60 font-normal leading-relaxed">
