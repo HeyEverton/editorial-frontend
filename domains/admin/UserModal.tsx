@@ -69,8 +69,11 @@ export const UserModal: React.FC<UserModalProps> = ({
   const [billingCycle, setBillingCycle] = useState('mensal');
 
   const generateQuickPassword = () => {
-    const digits = Math.floor(1000 + Math.random() * 9000);
-    setPassword(`Runa#${digits}`);
+    const charset = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*';
+    const randomBytes = new Uint32Array(14);
+    window.crypto.getRandomValues(randomBytes);
+    const generated = Array.from(randomBytes, (b) => charset[b % charset.length]).join('');
+    setPassword(generated);
     setCopiedAccess(false);
   };
 

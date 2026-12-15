@@ -93,12 +93,58 @@ function injectScript(id: string, src: string): void {
   document.head.appendChild(script);
 }
 
+const SENSITIVE_ROUTE_PREFIXES = [
+  '/checkout',
+  '/elite',
+  '/studio',
+  '/aprovar',
+  '/briefing',
+  '/proposta',
+  '/producao',
+];
+
+const SENSITIVE_QUERY_KEYS = new Set(['resettoken', 'token', 'access_token', 'apikey', 'key']);
+
+function isSensitiveRoute(pathname: string): boolean {
+  const normalized = (pathname || '/').toLowerCase();
+  return SENSITIVE_ROUTE_PREFIXES.some(
+    (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`)
+  );
+}
+
+function sanitizeAnalyticsPath(rawPath: string): string {
+  try {
+    const parsed = new URL(rawPath, window.location.origin);
+    const cleanPath = parsed.pathname.replace(
+      /^(\/(?:aprovar|briefing|proposta|producao)\/)([^/?#]+)/i,
+      '$1[redacted]'
+    );
+    const safeParams = new URLSearchParams();
+    parsed.searchParams.forEach((value, key) => {
+      if (!SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) {
+        safeParams.append(key, value);
+      }
+    });
+    const qs = safeParams.toString();
+    return qs ? `${cleanPath}?${qs}` : cleanPath;
+  } catch {
+    return '/';
+  }
+}
+
 /**
  * Inicializa Meta Pixel, Google Analytics 4 / Google Ads (gtag) e Microsoft Clarity
  * apenas quando as respectivas variáveis VITE_* estiverem configuradas.
+ * Bloqueia Microsoft Clarity em rotas sensíveis (checkout, painel autenticado e portais com token).
  */
 export function initAnalytics(): void {
   if (typeof window === 'undefined' || initialized) return;
+  const currentPathname = window.location.pathname || '/';
+  const onSensitiveRoute = isSensitiveRoute(currentPathname);
+
+  // Nunca carrega scripts de rastreamento/replay na página de checkout ou portais privados com token
+  if (onSensitiveRoute) return;
+
   initialized = true;
 
   captureUtmParams();
@@ -164,6 +210,14 @@ export function initAnalytics(): void {
 export function trackPageView(path: string): void {
   if (typeof window === 'undefined') return;
   captureUtmParams();
+
+  const pathname = path.split('?')[0] || '/';
+  if (isSensitiveRoute(pathname)) {
+    return;
+  }
+
+  const safePath = sanitizeAnalyticsPath(path);
+  const safeLocation = `${window.location.origin}${safePath}`;
   const win = window as any;
 
   if (typeof win.fbq === 'function') {
@@ -173,8 +227,8 @@ export function trackPageView(path: string): void {
     const gaId = getEnv('VITE_GA_MEASUREMENT_ID');
     if (gaId) {
       win.gtag('event', 'page_view', {
-        page_path: path,
-        page_location: window.location.href,
+        page_path: safePath,
+        page_location: safeLocation,
         page_title: document.title,
       });
     }

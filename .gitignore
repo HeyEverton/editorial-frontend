@@ -25,3 +25,8 @@ dist-ssr
 
 # motion studio (renders intermediários)
 motion/out
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.*.example

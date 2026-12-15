@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { getCurrentUser, updateUserProfile, User } from './authService';
+import { toSafeHttpUrl } from '../../utils/safeUrl';
 import {
     getSubscriptionStatus,
     cancelSubscription,
@@ -433,9 +434,9 @@ const Profile: React.FC = () => {
                                                         </span>
                                                     </td>
                                                     <td className="py-3.5 px-4 text-right">
-                                                        {inv.invoiceUrl ? (
+                                                        {toSafeHttpUrl(inv.invoiceUrl) ? (
                                                             <a
-                                                                href={inv.invoiceUrl}
+                                                                href={toSafeHttpUrl(inv.invoiceUrl) as string}
                                                                 target="_blank"
                                                                 rel="noopener noreferrer"
                                                                 className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-ink-primary dark:text-paper hover:underline"

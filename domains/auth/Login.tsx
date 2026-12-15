@@ -37,6 +37,15 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
         if (urlResetToken) {
             setResetToken(urlResetToken);
             setMode('reset');
+            // Remove o token sensível da barra de endereço / histórico do navegador imediatamente
+            try {
+                const cleanUrl = new URL(window.location.href);
+                cleanUrl.searchParams.delete('resetToken');
+                cleanUrl.searchParams.delete('token');
+                window.history.replaceState({}, document.title, `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
+            } catch {
+                // ignora se history API indisponível
+            }
         }
     }, [urlResetToken]);
 
@@ -115,20 +124,10 @@ const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
             setLoading(true);
             try {
                 const response = await forgotPassword(email.trim());
-                if (response.resetToken) {
-                    setResetToken(response.resetToken);
-                    setSuccess(
-                        `${response.message || 'Token de recuperação gerado.'} Redirecionando para definição da nova senha...`
-                    );
-                    setTimeout(() => {
-                        setMode('reset');
-                    }, 1200);
-                } else {
-                    setSuccess(
-                        response.message ||
-                            'Se o e-mail estiver cadastrado, enviamos as instruções e o link/token de recuperação. Abra o link recebido ou insira o token abaixo.'
-                    );
-                }
+                setSuccess(
+                    response.message ||
+                        'Se o e-mail estiver cadastrado, enviamos as instruções e o link de recuperação para sua caixa de entrada.'
+                );
             } catch (err: any) {
                 setError(err.message || err.error || 'Erro ao solicitar recuperação de senha.');
             } finally {

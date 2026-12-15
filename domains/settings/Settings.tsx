@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { toSafeHttpUrl } from '../../utils/safeUrl';
 import {
     Bell,
     ShieldAlert,
@@ -460,9 +461,9 @@ const Settings: React.FC = () => {
                                 <span>{whatsappFeedback.message}</span>
                             </div>
 
-                            {whatsappFeedback.fallbackLink && (
+                            {toSafeHttpUrl(whatsappFeedback.fallbackLink) && (
                                 <a
-                                    href={whatsappFeedback.fallbackLink}
+                                    href={toSafeHttpUrl(whatsappFeedback.fallbackLink) as string}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] underline shrink-0"

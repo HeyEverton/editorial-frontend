@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { toSafeHttpUrl } from '../../utils/safeUrl';
 import {
   Check,
   Copy,
@@ -199,19 +200,26 @@ const ProductionHandoffPage: React.FC = () => {
     const currentStatus = statusMap[sessionIndex]?.productionStatus || 'TODO';
     const rawUrl = (draftUrls[sessionIndex] || '').trim();
 
+    if (rawUrl && !toSafeHttpUrl(rawUrl)) {
+      showToast('URL inválida. Informe um link começando com https:// ou http://.');
+      return;
+    }
+
+    const safeUrl = rawUrl ? toSafeHttpUrl(rawUrl) || '' : '';
+
     try {
       setSavingIdx(sessionIndex);
       const res = await updatePublicProductionStatus(token, {
         sessionIndex,
         productionStatus: currentStatus,
-        rawAssetUrl: rawUrl,
+        rawAssetUrl: safeUrl,
       });
       setStatusMap((prev) => ({
         ...prev,
         [sessionIndex]: {
           sessionIndex,
           productionStatus: currentStatus,
-          rawAssetUrl: rawUrl || null,
+          rawAssetUrl: safeUrl || null,
         },
       }));
       if (res.sessionStates) {
@@ -722,17 +730,21 @@ const ProductionHandoffPage: React.FC = () => {
                               <Save size={13} />
                               <span>{isSaving ? 'Salvando...' : 'Salvar Link'}</span>
                             </button>
-                            {(state?.rawAssetUrl || draftUrls[idx]) && (
-                              <a
-                                href={state?.rawAssetUrl || draftUrls[idx]}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="btn-runa-secondary px-3 py-2 text-[11px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1"
-                              >
-                                <ExternalLink size={13} />
-                                <span>Abrir</span>
-                              </a>
-                            )}
+                            {(() => {
+                              const safeHref = toSafeHttpUrl(state?.rawAssetUrl || draftUrls[idx]);
+                              if (!safeHref) return null;
+                              return (
+                                <a
+                                  href={safeHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="btn-runa-secondary px-3 py-2 text-[11px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-1"
+                                >
+                                  <ExternalLink size={13} />
+                                  <span>Abrir</span>
+                                </a>
+                              );
+                            })()}
                           </div>
                         </div>
                       </div>

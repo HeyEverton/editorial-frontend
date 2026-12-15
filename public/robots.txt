@@ -3,5 +3,9 @@ Allow: /
 Disallow: /elite/
 Disallow: /studio/
 Disallow: /checkout
+Disallow: /aprovar/
+Disallow: /briefing/
+Disallow: /proposta/
+Disallow: /producao/
 
 Sitemap: https://useruna.com/sitemap.xml
