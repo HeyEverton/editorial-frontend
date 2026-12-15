@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Eye, UserPlus } from 'lucide-react';
+import { Search, Eye, UserPlus, Trash2 } from 'lucide-react';
 import { UserModal } from './UserModal';
 import api from '../auth/authService';
 import IdeaSparkLoader from '../projects/IdeaSparkLoader';
 import { RunaButton, RunaCountingNumber, RunaPagination } from '../../shared/ui';
+import { ConfirmDialog } from '../../shared/components/ConfirmDialog';
 
 interface UserListItem {
   id: string;
@@ -34,6 +35,7 @@ export const UsersManagement: React.FC = () => {
   // Modal State
   const [selectedUserId, setSelectedUserId] = useState<string | undefined>(undefined);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<UserListItem | null>(null);
 
   const fetchData = async () => {
     try {
@@ -61,6 +63,22 @@ export const UsersManagement: React.FC = () => {
   const handleOpenUserModal = (userId?: string) => {
     setSelectedUserId(userId);
     setIsModalOpen(true);
+  };
+
+  const handleConfirmDeleteUser = async () => {
+    if (!deleteTarget) return;
+    try {
+      await api.delete(`/admin/users/${deleteTarget.id}`);
+      setUsers((prev) => prev.filter((u) => u.id !== deleteTarget.id));
+    } catch (err: any) {
+      alert(
+        err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          'Não foi possível excluir este usuário.'
+      );
+    } finally {
+      setDeleteTarget(null);
+    }
   };
 
   const filteredUsers = users.filter((u) => {
@@ -210,14 +228,25 @@ export const UsersManagement: React.FC = () => {
                         {user.tokens}
                       </td>
                       <td className="py-4 px-4 text-right">
-                        <RunaButton
-                          variant="secondary"
-                          size="xs"
-                          onClick={() => handleOpenUserModal(user.id)}
-                          className="uppercase tracking-[0.12em] ml-auto"
-                        >
-                          <Eye size={13} /> FICHA / EDITAR
-                        </RunaButton>
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <RunaButton
+                            variant="secondary"
+                            size="xs"
+                            onClick={() => handleOpenUserModal(user.id)}
+                            className="uppercase tracking-[0.12em]"
+                          >
+                            <Eye size={13} /> FICHA / EDITAR
+                          </RunaButton>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(user)}
+                            title={`Excluir ${user.name}`}
+                            aria-label={`Excluir ${user.name}`}
+                            className="p-2 rounded-[8px] border border-semantic-danger/35 bg-semantic-danger-bg/50 dark:bg-semantic-danger/15 text-semantic-danger hover:bg-semantic-danger hover:text-paper transition-colors cursor-pointer"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -242,6 +271,18 @@ export const UsersManagement: React.FC = () => {
           onSaveSuccess={fetchData}
           availableRoles={roles}
           availablePlans={plans}
+        />
+
+        <ConfirmDialog
+          isOpen={Boolean(deleteTarget)}
+          title="EXCLUIR USUÁRIO"
+          confirmationQuestion={`Tem certeza que deseja excluir permanentemente "${deleteTarget?.name || ''}" (${deleteTarget?.email || ''})? Todos os projetos, clientes e briefings dessa conta serão removidos.`}
+          confirmText="EXCLUIR USUÁRIO"
+          confirmTitle="Usuário Excluído"
+          confirmMsg="A conta foi removida permanentemente da plataforma."
+          danger
+          onConfirm={handleConfirmDeleteUser}
+          onClose={() => setDeleteTarget(null)}
         />
       </div>
     </div>
