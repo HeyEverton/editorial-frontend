@@ -30,6 +30,35 @@ export interface AIGenerationProgress {
 
 const API_BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_URL);
 
+export const MAX_RAW_TEXT_LENGTH = 15000;
+const MAX_REFERENCE_CONTEXT_LENGTH = 3000;
+const MAX_REFINE_TEXT_LENGTH = 6000;
+const MAX_REFINE_INSTRUCTION_LENGTH = 800;
+
+function sanitizeClientErrorMessage(raw: unknown, fallback: string): string {
+  const msg = typeof raw === 'string' ? raw.trim() : '';
+  if (!msg) return fallback;
+  if (/gemini|googleapis|generativelanguage|api[_\s-]?key|system_instruction/i.test(msg)) {
+    return fallback;
+  }
+  return msg;
+}
+
+function validateGenerationInput(rawText: string, referenceContext?: string): {
+  rawText: string;
+  referenceContext?: string;
+} {
+  const trimmed = (rawText || '').trim();
+  if (!trimmed) {
+    throw new Error('Informe o briefing antes de gerar o planejamento.');
+  }
+  if (trimmed.length > MAX_RAW_TEXT_LENGTH) {
+    throw new Error(`O briefing excede o limite máximo de ${MAX_RAW_TEXT_LENGTH.toLocaleString('pt-BR')} caracteres.`);
+  }
+  const cleanRef = referenceContext ? referenceContext.trim().slice(0, MAX_REFERENCE_CONTEXT_LENGTH) : undefined;
+  return { rawText: trimmed, referenceContext: cleanRef };
+}
+
 function buildAuthHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -121,9 +150,10 @@ export const structureContent = async (
   options?: StructureContentOptions
 ): Promise<EditorialDocument> => {
   try {
+    const validated = validateGenerationInput(rawText, referenceContext);
     const response = await api.post<EditorialDocument>('/ai/generate', {
-      rawText,
-      referenceContext,
+      rawText: validated.rawText,
+      referenceContext: validated.referenceContext,
       workflow,
       ...(options?.clientId ? { clientId: options.clientId } : {}),
       ...(options?.avoidThemes && options.avoidThemes.length > 0
@@ -135,14 +165,13 @@ export const structureContent = async (
     });
 
     if (!response.data) {
-      throw new Error("A API do backend retornou uma resposta vazia.");
+      throw new Error("O motor editorial retornou uma resposta vazia.");
     }
 
     return response.data;
   } catch (error: any) {
-    console.error("Erro ao solicitar geração de conteúdo ao backend:", error);
-    const message = error.response?.data?.message || error.response?.data?.error || error.message;
-    throw new Error(message || "Falha ao gerar o planejamento editorial.");
+    const rawMessage = error.response?.data?.message || error.response?.data?.error || error.message;
+    throw new Error(sanitizeClientErrorMessage(rawMessage, "Falha ao gerar o planejamento editorial."));
   }
 };
 
@@ -157,9 +186,10 @@ export const structureContentStream = async (
   options?: StructureContentOptions,
   onProgress?: (progress: AIGenerationProgress) => void
 ): Promise<EditorialDocument> => {
+  const validated = validateGenerationInput(rawText, referenceContext);
   const payload: Record<string, unknown> = {
-    rawText,
-    referenceContext,
+    rawText: validated.rawText,
+    referenceContext: validated.referenceContext,
     workflow,
     ...(options?.clientId ? { clientId: options.clientId } : {}),
     ...(options?.avoidThemes && options.avoidThemes.length > 0
@@ -217,15 +247,19 @@ export const refineEditorialBlock = async (params: {
   };
 }): Promise<string> => {
   try {
-    const response = await api.post<{ refinedText: string }>('/ai/refine-block', params);
+    const safeParams = {
+      ...params,
+      currentText: (params.currentText || '').trim().slice(0, MAX_REFINE_TEXT_LENGTH),
+      instruction: (params.instruction || '').trim().slice(0, MAX_REFINE_INSTRUCTION_LENGTH),
+    };
+    const response = await api.post<{ refinedText: string }>('/ai/refine-block', safeParams);
     if (!response.data?.refinedText) {
-      throw new Error("A IA não retornou um texto refinado.");
+      throw new Error("O motor editorial não retornou um texto refinado.");
     }
     return response.data.refinedText;
   } catch (error: any) {
-    console.error("Erro ao refinar bloco com IA:", error);
-    const message = error.response?.data?.message || error.response?.data?.error || error.message;
-    throw new Error(message || "Falha ao refinar o bloco com IA.");
+    const rawMessage = error.response?.data?.message || error.response?.data?.error || error.message;
+    throw new Error(sanitizeClientErrorMessage(rawMessage, "Falha ao refinar o bloco com IA."));
   }
 };
 
@@ -252,7 +286,12 @@ export const refineEditorialBlockStream = async (
   let streamError = '';
 
   try {
-    await consumeSsePost('/ai/refine-block/stream', params as Record<string, unknown>, (event, data) => {
+    const safeParams = {
+      ...params,
+      currentText: (params.currentText || '').trim().slice(0, MAX_REFINE_TEXT_LENGTH),
+      instruction: (params.instruction || '').trim().slice(0, MAX_REFINE_INSTRUCTION_LENGTH),
+    };
+    await consumeSsePost('/ai/refine-block/stream', safeParams as Record<string, unknown>, (event, data) => {
       if (event === 'delta' && typeof data?.delta === 'string') {
         accumulated += data.delta;
         onDelta?.(accumulated);

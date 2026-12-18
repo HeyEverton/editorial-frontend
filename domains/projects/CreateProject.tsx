@@ -449,6 +449,7 @@ const CreateProject: React.FC = () => {
           planSlug.includes('elite') ||
           planSlug.includes('estrategista') ||
           planSlug.includes('master') ||
+          planSlug.includes('agencia') ||
           planSlug.includes('boutique')))
   );
   const hasWhiteLabel = Boolean(
@@ -456,6 +457,7 @@ const CreateProject: React.FC = () => {
       (hasActivePlan &&
         (currentUser?.plan?.hasWhiteLabel ||
           planSlug.includes('master') ||
+          planSlug.includes('agencia') ||
           planSlug.includes('boutique')))
   );
   const canUseBranding = Boolean(
@@ -464,6 +466,7 @@ const CreateProject: React.FC = () => {
         (planSlug.includes('elite') ||
           planSlug.includes('estrategista') ||
           planSlug.includes('master') ||
+          planSlug.includes('agencia') ||
           planSlug.includes('boutique')))
   );
   const canUseProFeatures = canUseBranding;
@@ -1036,7 +1039,7 @@ const CreateProject: React.FC = () => {
 
   const applyPreset = (presetKey: string) => {
     if (!canUseBranding && !BASIC_PRESETS.has(presetKey)) {
-      showToast('Preset exclusivo dos planos Estrategista e Boutique.', 'error');
+      showToast('Preset exclusivo dos planos Estrategista e Agência.', 'error');
       return;
     }
     const preset = (LAYOUT_PRESETS as any)[presetKey];
@@ -1049,7 +1052,7 @@ const CreateProject: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!canUseBranding) {
-      showToast('Marca d\'água disponível nos planos Estrategista e Boutique.', 'error');
+      showToast('Marca d\'água disponível nos planos Estrategista e Agência.', 'error');
       return;
     }
     if (file.size > 1.5 * 1024 * 1024) {
@@ -1164,7 +1167,7 @@ const CreateProject: React.FC = () => {
   const handleToggleShare = async (enabled: boolean, regenerate = false) => {
     if (!doc) return;
     if (!canUseProFeatures) {
-      showToast('Link Interativo de Aprovação disponível nos planos Estrategista e Boutique.', 'error');
+      showToast('Link Interativo de Aprovação disponível nos planos Estrategista e Agência.', 'error');
       return;
     }
 
@@ -1222,7 +1225,7 @@ const CreateProject: React.FC = () => {
   const handleConfigureProposal = async (enabled: boolean, regenerate = false) => {
     if (!doc) return;
     if (!canUseProFeatures) {
-      showToast('Proposta Comercial Interativa disponível nos planos Estrategista e Boutique.', 'error');
+      showToast('Proposta Comercial Interativa disponível nos planos Estrategista e Agência.', 'error');
       return;
     }
     const cleanPackages = proposalPackagesDraft
@@ -1336,7 +1339,7 @@ const CreateProject: React.FC = () => {
   const handleToggleProduction = async (enabled: boolean, regenerate = false) => {
     if (!doc) return;
     if (!canUseProFeatures) {
-      showToast('Modo Produção disponível nos planos Estrategista e Boutique.', 'error');
+      showToast('Modo Produção disponível nos planos Estrategista e Agência.', 'error');
       return;
     }
     try {
@@ -1373,7 +1376,7 @@ const CreateProject: React.FC = () => {
 
   const handleGenerateDiagnostic = () => {
     if (!canUseProFeatures) {
-      showToast('Modo Diagnóstico Pré-Venda disponível nos planos Estrategista e Boutique.', 'error');
+      showToast('Modo Diagnóstico Pré-Venda disponível nos planos Estrategista e Agência.', 'error');
       return;
     }
     const prompt = `
@@ -1848,7 +1851,7 @@ const CreateProject: React.FC = () => {
                   data-tour="create-diagnostico"
                   onClick={() => {
                     if (!canUseProFeatures) {
-                      showToast('Modo Diagnóstico Pré-Venda disponível nos planos Estrategista e Boutique.', 'error');
+                      showToast('Modo Diagnóstico Pré-Venda disponível nos planos Estrategista e Agência.', 'error');
                       return;
                     }
                     setStep('entrada-diagnostico');
@@ -2515,7 +2518,7 @@ const CreateProject: React.FC = () => {
                               </div>
                             ) : (
                               <p className="font-sans text-xs text-ink-secondary dark:text-paper/55 leading-relaxed">
-                                Faça upgrade para o plano <strong className="text-ink-primary dark:text-paper">Estrategista</strong> ou <strong className="text-ink-primary dark:text-paper">Boutique</strong> para aplicar sua marca d'água personalizada nos documentos.
+                                Faça upgrade para o plano <strong className="text-ink-primary dark:text-paper">Estrategista</strong> ou <strong className="text-ink-primary dark:text-paper">Agência</strong> para aplicar sua marca d'água personalizada nos documentos.
                               </p>
                             )}
                           </div>
@@ -2576,7 +2579,7 @@ const CreateProject: React.FC = () => {
                             </div>
                           </div>
 
-                          {/* White-Label (Boutique / Admin) */}
+                          {/* White-Label (Agência / Admin) */}
                           <div className="space-y-3 p-5 bg-paper-subtle/60 dark:bg-charcoal-bg/60 rounded-[14px] border-[1.5px] border-border-subtle dark:border-charcoal-border">
                             <div className="flex items-center justify-between gap-2">
                               <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/65">
@@ -2584,7 +2587,7 @@ const CreateProject: React.FC = () => {
                               </label>
                               {!hasWhiteLabel && (
                                 <span className="inline-flex items-center gap-1 font-mono text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-[6px] bg-ink-primary text-paper dark:bg-paper dark:text-ink-primary">
-                                  <Lock size={9} /> BOUTIQUE
+                                  <Lock size={9} /> AGÊNCIA
                                 </span>
                               )}
                             </div>
@@ -2598,7 +2601,7 @@ const CreateProject: React.FC = () => {
                             />
                             {!hasWhiteLabel && (
                               <p className="font-sans text-[11px] text-ink-muted dark:text-paper/50 leading-relaxed">
-                                A remoção da assinatura RUNA (White-Label) é exclusiva do plano <strong className="text-ink-primary dark:text-paper">Boutique</strong>.
+                                A remoção da assinatura RUNA (White-Label) é exclusiva do plano <strong className="text-ink-primary dark:text-paper">Agência</strong>.
                               </p>
                             )}
                           </div>
@@ -3219,7 +3222,7 @@ const CreateProject: React.FC = () => {
               {!canUseProFeatures ? (
                 <div className="p-4 rounded-[12px] bg-semantic-warning-bg/70 border border-semantic-warning/40 space-y-3">
                   <p className="text-xs text-semantic-warning leading-relaxed">
-                    O <strong>Link Interativo de Aprovação de Pauta</strong> é exclusivo dos planos <strong>Estrategista</strong> e <strong>Boutique</strong>. Seu cliente abre no celular sem login e aprova ou pede ajuste em cada sessão.
+                    O <strong>Link Interativo de Aprovação de Pauta</strong> é exclusivo dos planos <strong>Estrategista</strong> e <strong>Agência</strong>. Seu cliente abre no celular sem login e aprova ou pede ajuste em cada sessão.
                   </p>
                   <Link
                     to="/#planos"
@@ -3408,7 +3411,7 @@ const CreateProject: React.FC = () => {
                 {!canUseProFeatures ? (
                   <div className="p-4 rounded-[12px] bg-semantic-warning-bg/70 border border-semantic-warning/40 space-y-3">
                     <p className="text-xs text-semantic-warning leading-relaxed">
-                      A <strong>Proposta Comercial Interativa</strong> com pacotes de investimento, rastreamento de leitura e aceite em 1 clique é exclusiva dos planos <strong>Estrategista</strong> e <strong>Boutique</strong>.
+                      A <strong>Proposta Comercial Interativa</strong> com pacotes de investimento, rastreamento de leitura e aceite em 1 clique é exclusiva dos planos <strong>Estrategista</strong> e <strong>Agência</strong>.
                     </p>
                     <Link
                       to="/#planos"
@@ -3777,7 +3780,7 @@ const CreateProject: React.FC = () => {
                 {!canUseProFeatures ? (
                   <div className="p-4 rounded-[12px] bg-semantic-warning-bg/70 border border-semantic-warning/40 space-y-3">
                     <p className="text-xs text-semantic-warning leading-relaxed">
-                      O link dedicado de <strong>Modo Produção</strong> (sem dados comerciais, com cópia em 1 clique e checklist de status) está disponível nos planos <strong>Estrategista</strong> e <strong>Boutique</strong>.
+                      O link dedicado de <strong>Modo Produção</strong> (sem dados comerciais, com cópia em 1 clique e checklist de status) está disponível nos planos <strong>Estrategista</strong> e <strong>Agência</strong>.
                     </p>
                     <Link
                       to="/#planos"

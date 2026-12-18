@@ -38,7 +38,7 @@ const BlockRefinePopover: React.FC<BlockRefinePopoverProps> = ({
 
   const runRefine = async (instruction: string) => {
     if (!canUsePro) {
-      onError?.('Edição Cirúrgica com IA disponível nos planos Estrategista e Boutique.');
+      onError?.('Edição Cirúrgica com IA disponível nos planos Estrategista e Agência.');
       return;
     }
     if (!currentText.trim()) {
@@ -76,7 +76,7 @@ const BlockRefinePopover: React.FC<BlockRefinePopoverProps> = ({
         type="button"
         onClick={() => {
           if (!canUsePro) {
-            onError?.('Edição Cirúrgica com IA disponível nos planos Estrategista e Boutique.');
+            onError?.('Edição Cirúrgica com IA disponível nos planos Estrategista e Agência.');
             return;
           }
           setOpen((v) => !v);

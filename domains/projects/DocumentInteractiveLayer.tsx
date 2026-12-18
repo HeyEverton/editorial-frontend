@@ -506,7 +506,7 @@ export const DocumentEditDrawer: React.FC<DocumentEditDrawerProps> = ({
     if (!meta.aiFieldType) return;
     if (actions.canUsePro === false) {
       actions.onNotify?.(
-        'Melhoria com IA por bloco disponível nos planos Estrategista e Boutique.',
+        'Melhoria com IA por bloco disponível nos planos Estrategista e Agência.',
         'error'
       );
       return;

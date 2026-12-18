@@ -215,7 +215,7 @@ const Checkout: React.FC = () => {
     }
 
     const options: { value: string; label: string }[] = [];
-    const maxInstallments = numericPrice >= 1000 ? 12 : numericPrice >= 200 ? 6 : 3;
+    const maxInstallments = isAnual ? 12 : numericPrice >= 200 ? 6 : 3;
 
     for (let i = 1; i <= maxInstallments; i++) {
       const installmentValue = (numericPrice / i).toLocaleString("pt-BR", {

@@ -111,7 +111,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   const handleQuickAiRefine = useCallback(
     async (target: EditableTarget, fieldType: RefineFieldType, instruction: string) => {
       if (!canUsePro) {
-        onNotify?.('Melhoria com IA por bloco disponível nos planos Estrategista e Boutique.', 'error');
+        onNotify?.('Melhoria com IA por bloco disponível nos planos Estrategista e Agência.', 'error');
         return;
       }
 

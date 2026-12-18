@@ -87,7 +87,7 @@ const LegalPage: React.FC<LegalPageProps> = ({ type }) => {
                   Os planos disponíveis (<strong className="text-ink-primary dark:text-paper">Degustação</strong>,{' '}
                   <strong className="text-ink-primary dark:text-paper">Essencial</strong>,{' '}
                   <strong className="text-ink-primary dark:text-paper">Estrategista</strong> e{' '}
-                  <strong className="text-ink-primary dark:text-paper">Boutique</strong>) possuem limites de gerações, clientes no Cofre, presets, recursos de branding (marca d'água e assinatura tripla), link interativo de aprovação, exportação A3/Mobile e modo White-Label especificados na página de preços no momento da contratação.
+                  <strong className="text-ink-primary dark:text-paper">Agência</strong>) possuem limites de gerações, clientes no Cofre, presets, recursos de branding (marca d'água e assinatura tripla), link interativo de aprovação, exportação A3/Mobile e modo White-Label especificados na página de preços no momento da contratação.
                 </p>
                 <p>
                   As cobranças são processadas pelo gateway de pagamentos{' '}
@@ -121,7 +121,7 @@ const LegalPage: React.FC<LegalPageProps> = ({ type }) => {
                   Todo o conteúdo inserido por você (briefings, marcas, textos) e os planejamentos editoriais exportados a partir da sua conta pertencem integralmente a você ou aos seus clientes. A Runa não reivindica titularidade sobre os seus manuscritos.
                 </p>
                 <p>
-                  A estruturação automatizada utiliza modelos de inteligência artificial (Google Gemini API). Cabe ao usuário revisar e validar os textos, diretrizes e informações geradas antes da publicação ou entrega comercial a terceiros.
+                  A estruturação automatizada utiliza motores de inteligência artificial próprios da plataforma. Cabe ao usuário revisar e validar os textos, diretrizes e informações geradas antes da publicação ou entrega comercial a terceiros.
                 </p>
               </section>
 
@@ -180,11 +180,11 @@ const LegalPage: React.FC<LegalPageProps> = ({ type }) => {
 
               <section className="space-y-2.5">
                 <h2 className="font-display text-xl font-semibold text-ink-primary dark:text-paper">
-                  3. Processamento com Inteligência Artificial (Google Gemini)
+                  3. Processamento com Motores de Inteligência Artificial Próprios
                 </h2>
                 <p>
-                  Para transformar seu briefing em uma arquitetura editorial estruturada, o texto enviado por você nos fluxos de geração com IA é transmitido de forma criptografada (HTTPS/TLS) para a{' '}
-                  <strong className="text-ink-primary dark:text-paper">API do Google Gemini</strong>, exclusivamente com a finalidade de gerar a resposta do documento solicitado. Recomendamos não inserir dados pessoais sensíveis de terceiros (como documentos civis, dados bancários ou prontuários médicos) nos campos de briefing criativo.
+                  Para transformar seu briefing em uma arquitetura editorial estruturada, o texto enviado por você nos fluxos de geração com IA é transmitido de forma criptografada (HTTPS/TLS) e processado pelos{' '}
+                  <strong className="text-ink-primary dark:text-paper">motores de inteligência artificial próprios da Runa</strong> em infraestrutura de nuvem corporativa isolada, exclusivamente com a finalidade de gerar a resposta do documento solicitado e sem utilização dos seus dados para treinamento de modelos públicos. Recomendamos não inserir dados pessoais sensíveis de terceiros (como documentos civis, dados bancários ou prontuários médicos) nos campos de briefing criativo.
                 </p>
               </section>
 
@@ -200,7 +200,7 @@ const LegalPage: React.FC<LegalPageProps> = ({ type }) => {
                     <strong className="text-ink-primary dark:text-paper">Asaas Gestão Financeira S.A.:</strong> processamento de pagamentos, emissão de cobranças Pix/Cartão e gestão de assinaturas.
                   </li>
                   <li>
-                    <strong className="text-ink-primary dark:text-paper">Google Cloud / Gemini API:</strong> processamento dos prompts editoriais para geração do conteúdo estruturado.
+                    <strong className="text-ink-primary dark:text-paper">Infraestrutura de Nuvem e Motores de IA Próprios:</strong> processamento criptografado e isolado dos briefings editoriais para geração do conteúdo estruturado.
                   </li>
                 </ul>
                 <p>

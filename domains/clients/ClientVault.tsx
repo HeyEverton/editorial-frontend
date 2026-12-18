@@ -634,7 +634,7 @@ const ClientVault: React.FC = () => {
       {limitReached && (
         <div className="p-4 rounded-[12px] border-[1.5px] border-semantic-warning/50 bg-semantic-warning-bg/70 dark:bg-semantic-warning/15 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs font-medium text-semantic-warning dark:text-[#E5A758]">
-            Você atingiu o limite de {limits.maxClients} cliente(s) do plano <strong>{limits.planName}</strong>. Faça upgrade para o plano Estrategista (15 clientes) ou Boutique (ilimitado).
+            Você atingiu o limite de {limits.maxClients} cliente(s) do plano <strong>{limits.planName}</strong>. Faça upgrade para o plano Estrategista (15 clientes) ou Agência (ilimitado).
           </p>
           <button
             type="button"

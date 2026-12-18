@@ -1210,8 +1210,8 @@ const Social = () => (
 /* ── FAQ ── */
 const faqs = [
   { q: "Preciso saber usar IA?", a: "Não. Você responde 5 perguntas objetivas sobre o cliente e a Runa faz o resto." },
-  { q: "Meus dados e os dos meus clientes estão seguros?", a: "Sim. Toda comunicação é criptografada (HTTPS/TLS), seus projetos ficam isolados na sua conta e os briefings são processados via API paga do Google Gemini apenas para gerar seu Dossiê Runa — sem usar seus dados para treinar modelos públicos. Você pode editar ou excluir tudo quando quiser." },
-  { q: "Posso colocar minha marca no documento?", a: "Sim. Nos planos Estrategista e Boutique você usa sua própria marca d'água e suas assinaturas de Designer, Social Media e Agência. No Boutique, o Dossiê Runa e o link de aprovação ficam 100% white-label." },
+  { q: "Meus dados e os dos meus clientes estão seguros?", a: "Sim. Toda comunicação é criptografada (HTTPS/TLS), seus projetos ficam isolados na sua conta e os briefings são processados por motores de inteligência artificial próprios da Runa em ambiente corporativo isolado apenas para gerar seu Dossiê Runa — sem usar seus dados para treinar modelos públicos. Você pode editar ou excluir tudo quando quiser." },
+  { q: "Posso colocar minha marca no documento?", a: "Sim. Nos planos Estrategista e Agência você usa sua própria marca d'água e suas assinaturas de Designer, Social Media e Agência. No Agência, o Dossiê Runa e o link de aprovação ficam 100% white-label." },
   { q: "Qual a diferença para geradores de post?", a: "Geradores entregam peças soltas. A Runa entrega um planejamento completo: estratégia, cronograma, formatos e o Dossiê Runa pronto para apresentar." },
   { q: "Funciona para qualquer nicho?", a: "Sim. O briefing se adapta ao mercado do seu cliente — de saúde, beleza e gastronomia a arquitetura, moda, serviços e negócios locais." },
   { q: "Posso trocar o preset depois?", a: "Sim. Fonte, cores e layout mudam com um clique, sem refazer o planejamento." },
@@ -1626,7 +1626,7 @@ const Pricing = () => {
           fontFamily: FONT.mono, fontWeight: 400,
           fontSize: 11, color: T.muted, letterSpacing: "0.04em", lineHeight: 1.7,
         }}>
-          Anual: Essencial R$ 660/ano (12x de R$ 55) · Estrategista R$ 1.428/ano (12x de R$ 119) · Boutique R$ 2.868/ano (12x de R$ 239).<br />
+          Anual: Essencial R$ 468/ano (12x de R$ 39) · Estrategista R$ 948/ano (12x de R$ 79) · Agência R$ 1.908/ano (12x de R$ 159).<br />
           7 dias de garantia. Cancele quando quiser.
         </p>
       </R>

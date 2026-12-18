@@ -125,7 +125,7 @@ export const UserModal: React.FC<UserModalProps> = ({
       const defaultRole = availableRoles.find((r) => !/admin/i.test(r.name)) || availableRoles[0];
       setRoleId(defaultRole?.id || '');
       const defaultPlan =
-        availablePlans.find((p) => /estrategista|elite|boutique|master/i.test(p.name)) ||
+        availablePlans.find((p) => /estrategista|elite|ag[eê]ncia|boutique|master/i.test(p.name)) ||
         availablePlans[0];
       setPlanId(defaultPlan?.id || '');
       setSubscriptionStatus('ACTIVE');
