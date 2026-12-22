@@ -21,13 +21,14 @@ import {
   KeyRound,
   MapPin,
   Clock,
+  LogOut,
 } from "lucide-react";
 import { getPlanById, BillingCycle } from "../../plans";
 import { RunaSelect } from "../../shared/ui";
 import RunaLogo from "../../shared/brand/RunaLogo";
 import IdeaSparkLoader from "../projects/IdeaSparkLoader";
 import { PaperTexture, SketchDotGrid } from "../../shared/brand/AtelierTextures";
-import { getCurrentUser, User, setToken, resetPassword } from "../auth/authService";
+import { getCurrentUser, User, setToken, logout, resetPassword } from "../auth/authService";
 import { subscribePlan, getPaymentStatus } from "./paymentService";
 import { validateCPF, validateEmail, formatCPF, formatPhone, formatCEP, validateCEP } from "../../utils/validators";
 import { trackInitiateCheckout, trackPurchase, parseBrazilianPrice } from "../../utils/analytics";
@@ -68,6 +69,9 @@ const Checkout: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pendingCardNotice, setPendingCardNotice] = useState<string | null>(null);
+
+  // Sessão autenticada detectada no checkout
+  const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
 
   // Dados de Identificação (Etapa 1)
   const [formData, setFormData] = useState({
@@ -137,6 +141,7 @@ const Checkout: React.FC = () => {
 
     getCurrentUser().then((user: User | null) => {
       if (user) {
+        setLoggedInUser(user);
         setFormData((prev) => ({
           ...prev,
           name: user.nome || prev.name,
@@ -255,6 +260,19 @@ const Checkout: React.FC = () => {
 
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
+  };
+
+  const handleSwitchAccount = () => {
+    logout();
+    setLoggedInUser(null);
+    setFormData({
+      name: "",
+      email: "",
+      cpf: "",
+      phone: "",
+    });
+    setFormErrors({});
+    setErrorMessage(null);
   };
 
   const handleProceedToStep2 = (e: React.FormEvent) => {
@@ -824,6 +842,27 @@ const Checkout: React.FC = () => {
                   </p>
                 </div>
 
+                {loggedInUser && (
+                  <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-[10px] border-[1.5px] border-border-subtle dark:border-charcoal-border bg-paper-subtle/70 dark:bg-charcoal-hover/70">
+                    <div className="min-w-0">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted dark:text-paper/50">
+                        Assinando como
+                      </p>
+                      <p className="text-xs font-medium text-ink-primary dark:text-paper truncate">
+                        {loggedInUser.email}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSwitchAccount}
+                      className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] border border-border-subtle dark:border-charcoal-border text-[11px] font-semibold text-ink-secondary dark:text-paper/80 hover:text-ink-primary dark:hover:text-paper hover:bg-paper-elevated dark:hover:bg-charcoal-surface transition-colors"
+                    >
+                      <LogOut size={12} />
+                      Usar outra conta
+                    </button>
+                  </div>
+                )}
+
                 {/* Campo: Nome Completo */}
                 <div>
                   <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-secondary dark:text-paper/70 mb-2 flex items-center gap-1.5">
@@ -855,13 +894,15 @@ const Checkout: React.FC = () => {
                     type="email"
                     placeholder="seu@email.com"
                     value={formData.email}
+                    readOnly={Boolean(loggedInUser)}
                     onChange={(e) => {
+                      if (loggedInUser) return;
                       setFormData({ ...formData, email: e.target.value });
                       if (formErrors.email) setFormErrors({ ...formErrors, email: undefined });
                     }}
                     className={`ui-input w-full px-3.5 py-2.5 text-sm ${
                       formErrors.email ? "!border-semantic-danger" : ""
-                    }`}
+                    } ${loggedInUser ? "opacity-75 cursor-not-allowed" : ""}`}
                   />
                   {formErrors.email && (
                     <span className="text-[11px] font-medium text-semantic-danger mt-1.5 block">{formErrors.email}</span>
