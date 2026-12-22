@@ -212,16 +212,16 @@ export const InteractiveBlock: React.FC<InteractiveBlockProps> = ({
           <span>Editar este bloco</span>
         </RunaContextMenuItem>
 
-        {aiFieldType && onQuickAiRefine && (
+        {aiFieldType && onQuickAiRefine && canUsePro && (
           isMobile ? (
             <RunaContextMenuItem onSelect={() => onOpenDrawer(target, true)}>
-              {canUsePro ? <Sparkles size={13} className="shrink-0" /> : <Lock size={12} className="shrink-0" />}
+              <Sparkles size={13} className="shrink-0" />
               <span>Melhorar texto com IA</span>
             </RunaContextMenuItem>
           ) : (
             <RunaContextMenuSub>
               <RunaContextMenuSubTrigger>
-                {canUsePro ? <Sparkles size={13} className="shrink-0" /> : <Lock size={12} className="shrink-0" />}
+                <Sparkles size={13} className="shrink-0" />
                 <span>Melhorar texto com IA</span>
               </RunaContextMenuSubTrigger>
               <RunaContextMenuSubContent>
@@ -328,47 +328,51 @@ export const SessionActionsDropdown: React.FC<SessionActionsDropdownProps> = ({
           <span>Trocar formato da sessão</span>
         </RunaDropdownMenuItem>
 
-        <RunaDropdownMenuSeparator />
+        {canUsePro && (
+          <>
+            <RunaDropdownMenuSeparator />
 
-        {isMobile ? (
-          <RunaDropdownMenuItem
-            onSelect={() => onOpenDrawer({ kind: 'session-caption', sessionIndex }, true)}
-          >
-            {canUsePro ? <Sparkles size={13} /> : <Lock size={12} />}
-            <span>Melhorar legenda com IA</span>
-          </RunaDropdownMenuItem>
-        ) : (
-          <RunaDropdownMenuSub>
-            <RunaDropdownMenuSubTrigger>
-              {canUsePro ? <Sparkles size={13} /> : <Lock size={12} />}
-              <span>Melhorar legenda com IA</span>
-            </RunaDropdownMenuSubTrigger>
-            <RunaDropdownMenuSubContent>
-              {AI_REFINE_PRESETS.map((preset) => (
-                <RunaDropdownMenuItem
-                  key={preset.value}
-                  onSelect={() =>
-                    onQuickAiRefine(
-                      { kind: 'session-caption', sessionIndex },
-                      'caption',
-                      preset.instruction
-                    )
-                  }
-                >
-                  <Wand2 size={12} />
-                  <span>{preset.label}</span>
-                </RunaDropdownMenuItem>
-              ))}
-            </RunaDropdownMenuSubContent>
-          </RunaDropdownMenuSub>
+            {isMobile ? (
+              <RunaDropdownMenuItem
+                onSelect={() => onOpenDrawer({ kind: 'session-caption', sessionIndex }, true)}
+              >
+                <Sparkles size={13} />
+                <span>Melhorar legenda com IA</span>
+              </RunaDropdownMenuItem>
+            ) : (
+              <RunaDropdownMenuSub>
+                <RunaDropdownMenuSubTrigger>
+                  <Sparkles size={13} />
+                  <span>Melhorar legenda com IA</span>
+                </RunaDropdownMenuSubTrigger>
+                <RunaDropdownMenuSubContent>
+                  {AI_REFINE_PRESETS.map((preset) => (
+                    <RunaDropdownMenuItem
+                      key={preset.value}
+                      onSelect={() =>
+                        onQuickAiRefine(
+                          { kind: 'session-caption', sessionIndex },
+                          'caption',
+                          preset.instruction
+                        )
+                      }
+                    >
+                      <Wand2 size={12} />
+                      <span>{preset.label}</span>
+                    </RunaDropdownMenuItem>
+                  ))}
+                </RunaDropdownMenuSubContent>
+              </RunaDropdownMenuSub>
+            )}
+
+            <RunaDropdownMenuItem
+              onSelect={() => onOpenDrawer({ kind: 'session-briefing', sessionIndex }, true)}
+            >
+              <Sparkles size={13} />
+              <span>Refinar briefing criativo com IA</span>
+            </RunaDropdownMenuItem>
+          </>
         )}
-
-        <RunaDropdownMenuItem
-          onSelect={() => onOpenDrawer({ kind: 'session-briefing', sessionIndex }, true)}
-        >
-          <Sparkles size={13} />
-          <span>Refinar briefing criativo com IA</span>
-        </RunaDropdownMenuItem>
 
         <RunaDropdownMenuSeparator />
 
@@ -862,6 +866,30 @@ export const DocumentEditDrawer: React.FC<DocumentEditDrawerProps> = ({
 
       {/* Bloco de Melhoria com IA (contexto enxuto para economizar tokens) */}
       {meta.aiFieldType && (
+        actions.canUsePro === false ? (
+          <div className="p-4 rounded-[14px] border-[1.5px] border-dashed border-border-subtle dark:border-charcoal-border bg-paper/60 dark:bg-charcoal-bg/50 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Lock size={13} className="text-ink-muted dark:text-paper/55" />
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-ink-secondary dark:text-paper/75">
+                  EDIÇÃO CIRÚRGICA COM IA
+                </span>
+              </div>
+              <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] px-2 py-0.5 rounded-full bg-ink-primary/10 dark:bg-paper/10 text-ink-secondary dark:text-paper/70">
+                Estrategista+
+              </span>
+            </div>
+            <p className="text-xs text-ink-secondary dark:text-paper/65 leading-relaxed">
+              Você pode editar o texto livremente acima. A reescrita automática por bloco com IA está disponível nos planos <strong>Estrategista</strong> e <strong>Agência</strong>.
+            </p>
+            <a
+              href="/#planos"
+              className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink-primary dark:text-paper underline underline-offset-4 hover:opacity-75 transition-opacity"
+            >
+              Conhecer planos →
+            </a>
+          </div>
+        ) : (
         <div
           className={`p-4 rounded-[14px] border-[1.5px] space-y-4 ${
             focusAi
@@ -937,6 +965,7 @@ export const DocumentEditDrawer: React.FC<DocumentEditDrawerProps> = ({
             )}
           </RunaButton>
         </div>
+        )
       )}
     </RunaDrawer>
   );

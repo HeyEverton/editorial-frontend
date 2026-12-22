@@ -36,6 +36,10 @@ const BlockRefinePopover: React.FC<BlockRefinePopoverProps> = ({
   const [customInstruction, setCustomInstruction] = useState('');
   const [loading, setLoading] = useState(false);
 
+  if (!canUsePro) {
+    return null;
+  }
+
   const runRefine = async (instruction: string) => {
     if (!canUsePro) {
       onError?.('Edição Cirúrgica com IA disponível nos planos Estrategista e Agência.');
