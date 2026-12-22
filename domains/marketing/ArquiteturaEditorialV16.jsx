@@ -1123,7 +1123,7 @@ const A3Showcase = () => (
         lineHeight: 1.08,
         letterSpacing: "-0.025em",
       }}>
-        Com use Runa, você não precisa<br />
+        Com a Runa, você não precisa<br />
         usar várias <em style={{ fontStyle: "italic", fontWeight: 400 }}>IA</em>s para fazer seu<br />
         <em style={{ fontStyle: "italic", color: "rgba(245,240,230,0.58)", fontWeight: 400 }}>
           planejamento e ainda ter que organizar depois.
