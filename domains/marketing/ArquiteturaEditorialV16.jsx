@@ -4,7 +4,7 @@ import {
   ArrowRight, ChevronDown, Check,
   Layers, Award, Target, Users, Zap, Eye, PenTool,
   BarChart3, Film, Image, BookOpen, Share2,
-  Play, Download, Menu, X
+  Play, Download, Menu, X, Maximize2
 } from "lucide-react";
 import { RunaLogo } from "../../shared/brand/RunaLogo";
 import { PaperTexture, SketchDotGrid } from "../../shared/brand/AtelierTextures";
@@ -37,6 +37,20 @@ const T = {
 };
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+const useIsMobile = (breakpoint = 640) => {
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== "undefined" && window.innerWidth < breakpoint
+  );
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${breakpoint - 1}px)`);
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener?.("change", update);
+    return () => mq.removeEventListener?.("change", update);
+  }, [breakpoint]);
+  return isMobile;
+};
 
 const useReveal = (threshold = 0.12) => {
   const ref = useRef(null);
@@ -318,6 +332,8 @@ const Navbar = () => {
 /* ── VIDEO MODAL ("Ver como funciona") ── */
 const VideoModal = ({ open, onClose }) => {
   const videoRef = useRef(null);
+  const isMobile = useIsMobile(640);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
@@ -326,33 +342,62 @@ const VideoModal = ({ open, onClose }) => {
     videoRef.current?.play().catch(() => {});
     return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
   }, [open, onClose]);
+
+  const handleFullscreen = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.requestFullscreen) {
+      v.requestFullscreen().catch(() => {});
+    } else if (v.webkitEnterFullscreen) {
+      v.webkitEnterFullscreen();
+    } else if (v.webkitRequestFullscreen) {
+      v.webkitRequestFullscreen();
+    }
+  };
+
   if (!open) return null;
   return (
     <div onClick={onClose} role="dialog" aria-modal="true" aria-label="Como funciona a Runa" style={{
-      position: "fixed", inset: 0, zIndex: 500, background: "rgba(22,20,19,0.88)", backdropFilter: "blur(8px)",
-      display: "flex", alignItems: "center", justifyContent: "center", padding: 24,
+      position: "fixed", inset: 0, zIndex: 500, background: "rgba(14,12,11,0.94)", backdropFilter: "blur(8px)",
+      display: "flex", alignItems: "center", justifyContent: "center", padding: isMobile ? 8 : 24,
     }}>
       <div onClick={e => e.stopPropagation()} style={{
         width: "100%", maxWidth: 1100, position: "relative",
         background: T.darkSurface, border: `1.5px solid ${T.darkBorder}`,
-        borderRadius: 20, padding: 20, boxShadow: "6px 6px 0 #0A0908",
+        borderRadius: isMobile ? 14 : 20, padding: isMobile ? 10 : 20, boxShadow: isMobile ? "0 12px 32px rgba(0,0,0,0.6)" : "6px 6px 0 #0A0908",
       }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-          <span style={{ fontFamily: FONT.mono, fontWeight: 500, fontSize: 10, letterSpacing: "0.22em", textTransform: "uppercase", color: "rgba(245,240,230,0.65)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: isMobile ? 10 : 14 }}>
+          <span style={{ fontFamily: FONT.mono, fontWeight: 500, fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: "rgba(245,240,230,0.7)" }}>
             Como funciona · 50s
           </span>
-          <button
-            onClick={onClose}
-            aria-label="Fechar vídeo"
-            style={{
-              fontFamily: FONT.sans, fontSize: 10, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase",
-              background: T.darkHover, color: T.paper, border: `1.5px solid ${T.darkBorder}`,
-              borderRadius: 10, padding: "8px 16px", cursor: "pointer",
-              display: "inline-flex", alignItems: "center", gap: 6,
-            }}
-          >
-            Fechar <X size={13} />
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button
+              type="button"
+              onClick={handleFullscreen}
+              aria-label="Ver em tela cheia"
+              style={{
+                fontFamily: FONT.sans, fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase",
+                background: T.paper, color: T.ink, border: `1.5px solid ${T.paper}`,
+                borderRadius: 10, padding: isMobile ? "7px 12px" : "8px 14px", cursor: "pointer",
+                display: "inline-flex", alignItems: "center", gap: 6,
+              }}
+            >
+              <Maximize2 size={12} /> Tela cheia
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fechar vídeo"
+              style={{
+                fontFamily: FONT.sans, fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase",
+                background: T.darkHover, color: T.paper, border: `1.5px solid ${T.darkBorder}`,
+                borderRadius: 10, padding: isMobile ? "7px 12px" : "8px 16px", cursor: "pointer",
+                display: "inline-flex", alignItems: "center", gap: 6,
+              }}
+            >
+              Fechar <X size={13} />
+            </button>
+          </div>
         </div>
         <video
           ref={videoRef}
@@ -360,10 +405,19 @@ const VideoModal = ({ open, onClose }) => {
           poster="/videos/runa_como_funciona_poster.jpg"
           controls autoPlay playsInline
           style={{
-            width: "100%", aspectRatio: "16 / 9", display: "block",
-            background: T.darkBg, borderRadius: 14, border: `1.5px solid ${T.darkBorder}`,
+            width: "100%", aspectRatio: "16 / 9", maxHeight: isMobile ? "68dvh" : "78dvh", display: "block",
+            background: T.darkBg, borderRadius: isMobile ? 10 : 14, border: `1.5px solid ${T.darkBorder}`,
           }}
         />
+        {isMobile && (
+          <p style={{
+            marginTop: 10, marginBottom: 2, textAlign: "center",
+            fontFamily: FONT.mono, fontSize: 10, letterSpacing: "0.06em",
+            color: "rgba(245,240,230,0.62)", lineHeight: 1.5,
+          }}>
+            Toque em <strong style={{ color: T.paper }}>Tela cheia</strong> ou gire o celular para ampliar os detalhes.
+          </p>
+        )}
       </div>
     </div>
   );
@@ -374,6 +428,7 @@ const Hero = () => {
   const [ready, setReady] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
   const [secHover, setSecHover] = useState(false);
+  const isMobile = useIsMobile(640);
   useEffect(() => { setTimeout(() => setReady(true), 80); }, []);
   const a = (d) => ({
     opacity: ready ? 1 : 0,
@@ -385,7 +440,7 @@ const Hero = () => {
     <section style={{
       minHeight: "100vh", background: T.paper, display: "flex", flexDirection: "column",
       alignItems: "center", justifyContent: "center", textAlign: "center",
-      padding: "120px 24px 100px", position: "relative", overflow: "hidden",
+      padding: isMobile ? "96px 16px 76px" : "120px 24px 100px", position: "relative", overflow: "hidden",
     }}>
       <SketchDotGrid opacity={0.07} className="!text-ink-primary" />
       <div style={{ position: "absolute", top: "16%", left: "6%", width: 1.5, height: 90, background: "linear-gradient(180deg,transparent,rgba(26,24,23,0.16),transparent)" }} />
@@ -441,35 +496,86 @@ const Hero = () => {
         Sem cartão de crédito. 1 planejamento completo por nossa conta.
       </p>
 
-      <div style={{ ...a(0.64), width: "100%", maxWidth: 860, position: "relative", zIndex: 2 }}>
+      <div style={{ ...a(0.64), width: "100%", maxWidth: isMobile ? 360 : 860, position: "relative", zIndex: 2 }}>
         <div style={{
           background: T.darkBg,
-          padding: "14px 14px 14px",
+          padding: isMobile ? "10px 10px 12px" : "14px 14px 14px",
           border: `2px solid ${T.ink}`,
-          borderRadius: 20,
+          borderRadius: isMobile ? 22 : 20,
           boxShadow: "6px 6px 0 #1A1817",
         }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, padding: "0 6px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: isMobile ? 10 : 12, padding: "0 6px" }}>
             <div style={{ display: "flex", gap: 7 }}>
               {["#B8382C", "#B4690E", "#2E6F4E"].map(c => (
-                <div key={c} style={{ width: 10, height: 10, borderRadius: "50%", background: c, opacity: 0.9 }} />
+                <div key={c} style={{ width: 9, height: 9, borderRadius: "50%", background: c, opacity: 0.9 }} />
               ))}
             </div>
             <span style={{ fontFamily: FONT.mono, fontSize: 10, letterSpacing: "0.18em", color: "rgba(245,240,230,0.45)", textTransform: "uppercase" }}>
               useruna.com · prévia
             </span>
           </div>
-          <video
-            // React não grava `muted` como atributo; sem isso o navegador bloqueia o autoplay
-            ref={v => { if (v && !v.muted) { v.muted = true; v.play().catch(() => {}); } }}
-            poster="/videos/runa_anuncio_16x9_poster.jpg"
-            autoPlay muted loop playsInline preload="metadata"
-            aria-label="Demonstração da Runa"
-            style={{ width: "100%", aspectRatio: "16 / 9", display: "block", background: T.darkBg, borderRadius: 12 }}
-          >
-            <source src="/videos/runa_anuncio_16x9.webm" type="video/webm" />
-            <source src="/videos/runa_anuncio_16x9.mp4" type="video/mp4" />
-          </video>
+          <div style={{ position: "relative" }}>
+            <video
+              key={isMobile ? "mobile-9x16" : "desktop-16x9"}
+              // React não grava `muted` como atributo; sem isso o navegador bloqueia o autoplay
+              ref={v => { if (v && !v.muted) { v.muted = true; v.play().catch(() => {}); } }}
+              poster={isMobile ? "/videos/runa_anuncio_9x16_poster.jpg" : "/videos/runa_anuncio_16x9_poster.jpg"}
+              autoPlay muted loop playsInline preload="metadata"
+              aria-label="Demonstração da Runa"
+              onClick={() => {
+                trackViewContent("Video Como Funciona");
+                setVideoOpen(true);
+              }}
+              style={{
+                width: "100%",
+                aspectRatio: isMobile ? "9 / 16" : "16 / 9",
+                maxHeight: isMobile ? "72dvh" : undefined,
+                objectFit: "cover",
+                display: "block",
+                background: T.darkBg,
+                borderRadius: 12,
+                cursor: "pointer",
+              }}
+            >
+              {isMobile ? (
+                <source src="/videos/runa_anuncio_9x16.mp4" type="video/mp4" />
+              ) : (
+                <>
+                  <source src="/videos/runa_anuncio_16x9.webm" type="video/webm" />
+                  <source src="/videos/runa_anuncio_16x9.mp4" type="video/mp4" />
+                </>
+              )}
+            </video>
+            <button
+              type="button"
+              onClick={() => {
+                trackViewContent("Video Como Funciona");
+                setVideoOpen(true);
+              }}
+              style={{
+                position: "absolute",
+                bottom: 12,
+                right: 12,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 13px",
+                borderRadius: 9999,
+                background: "rgba(22, 20, 19, 0.86)",
+                backdropFilter: "blur(6px)",
+                border: "1px solid rgba(245, 240, 230, 0.25)",
+                color: T.paper,
+                fontFamily: FONT.mono,
+                fontSize: 10,
+                fontWeight: 600,
+                letterSpacing: "0.12em",
+                textTransform: "uppercase",
+                cursor: "pointer",
+              }}
+            >
+              <Play size={11} fill={T.paper} /> Ver completo (50s)
+            </button>
+          </div>
         </div>
       </div>
       <VideoModal open={videoOpen} onClose={() => setVideoOpen(false)} />

@@ -39,6 +39,20 @@ import {
   RunaRadioGroup,
 } from '../../shared/ui';
 
+function useIsMobileViewport(breakpoint = 768): boolean {
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < breakpoint
+  );
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${breakpoint - 1}px)`);
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener?.('change', update);
+    return () => mq.removeEventListener?.('change', update);
+  }, [breakpoint]);
+  return isMobile;
+}
+
 export type EditableTarget =
   | { kind: 'cover' }
   | { kind: 'architecture' }
@@ -144,6 +158,8 @@ export const InteractiveBlock: React.FC<InteractiveBlockProps> = ({
   children,
   className = '',
 }) => {
+  const isMobile = useIsMobileViewport(768);
+
   if (!interactive) {
     return <div className={className}>{children}</div>;
   }
@@ -161,6 +177,21 @@ export const InteractiveBlock: React.FC<InteractiveBlockProps> = ({
             isRefining ? 'opacity-60 pointer-events-none' : ''
           } ${className}`}
         >
+          {/* Botão discreto de edição direta no mobile (evita depender de clique direito / seleção de texto) */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenDrawer(target, false);
+            }}
+            aria-label={`Editar ${label}`}
+            title={`Editar ${label}`}
+            className="no-print md:hidden absolute top-1.5 right-1.5 z-20 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-ink-primary/85 text-paper dark:bg-paper/90 dark:text-ink-primary font-mono text-[9px] font-semibold uppercase tracking-[0.12em] shadow-sm active:scale-95 transition-transform"
+          >
+            <Edit3 size={10} />
+            <span>Editar</span>
+          </button>
+
           {isRefining && (
             <div className="absolute inset-0 z-30 flex items-center justify-center rounded-[8px] bg-ink-primary/15 backdrop-blur-[1px]">
               <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-ink-primary text-paper font-mono text-[10px] font-bold uppercase tracking-[0.16em] shadow-ink-sm">
@@ -182,29 +213,36 @@ export const InteractiveBlock: React.FC<InteractiveBlockProps> = ({
         </RunaContextMenuItem>
 
         {aiFieldType && onQuickAiRefine && (
-          <RunaContextMenuSub>
-            <RunaContextMenuSubTrigger>
+          isMobile ? (
+            <RunaContextMenuItem onSelect={() => onOpenDrawer(target, true)}>
               {canUsePro ? <Sparkles size={13} className="shrink-0" /> : <Lock size={12} className="shrink-0" />}
               <span>Melhorar texto com IA</span>
-            </RunaContextMenuSubTrigger>
-            <RunaContextMenuSubContent>
-              <RunaContextMenuLabel>ESCOLHA A DIREÇÃO</RunaContextMenuLabel>
-              {AI_REFINE_PRESETS.map((preset) => (
-                <RunaContextMenuItem
-                  key={preset.value}
-                  onSelect={() => onQuickAiRefine(target, aiFieldType, preset.instruction)}
-                >
-                  <Wand2 size={12} className="shrink-0 opacity-75" />
-                  <span>{preset.label}</span>
+            </RunaContextMenuItem>
+          ) : (
+            <RunaContextMenuSub>
+              <RunaContextMenuSubTrigger>
+                {canUsePro ? <Sparkles size={13} className="shrink-0" /> : <Lock size={12} className="shrink-0" />}
+                <span>Melhorar texto com IA</span>
+              </RunaContextMenuSubTrigger>
+              <RunaContextMenuSubContent>
+                <RunaContextMenuLabel>ESCOLHA A DIREÇÃO</RunaContextMenuLabel>
+                {AI_REFINE_PRESETS.map((preset) => (
+                  <RunaContextMenuItem
+                    key={preset.value}
+                    onSelect={() => onQuickAiRefine(target, aiFieldType, preset.instruction)}
+                  >
+                    <Wand2 size={12} className="shrink-0 opacity-75" />
+                    <span>{preset.label}</span>
+                  </RunaContextMenuItem>
+                ))}
+                <RunaContextMenuSeparator />
+                <RunaContextMenuItem tone="accent" onSelect={() => onOpenDrawer(target, true)}>
+                  <Sparkles size={12} className="shrink-0" />
+                  <span>Instrução personalizada...</span>
                 </RunaContextMenuItem>
-              ))}
-              <RunaContextMenuSeparator />
-              <RunaContextMenuItem tone="accent" onSelect={() => onOpenDrawer(target, true)}>
-                <Sparkles size={12} className="shrink-0" />
-                <span>Instrução personalizada...</span>
-              </RunaContextMenuItem>
-            </RunaContextMenuSubContent>
-          </RunaContextMenuSub>
+              </RunaContextMenuSubContent>
+            </RunaContextMenuSub>
+          )
         )}
 
         {textForCopy && onCopyText && (
@@ -259,6 +297,8 @@ export const SessionActionsDropdown: React.FC<SessionActionsDropdownProps> = ({
   onRemoveSession,
   onCopyText,
 }) => {
+  const isMobile = useIsMobileViewport(768);
+
   return (
     <RunaDropdownMenu>
       <RunaDropdownMenuTrigger asChild>
@@ -290,29 +330,38 @@ export const SessionActionsDropdown: React.FC<SessionActionsDropdownProps> = ({
 
         <RunaDropdownMenuSeparator />
 
-        <RunaDropdownMenuSub>
-          <RunaDropdownMenuSubTrigger>
+        {isMobile ? (
+          <RunaDropdownMenuItem
+            onSelect={() => onOpenDrawer({ kind: 'session-caption', sessionIndex }, true)}
+          >
             {canUsePro ? <Sparkles size={13} /> : <Lock size={12} />}
             <span>Melhorar legenda com IA</span>
-          </RunaDropdownMenuSubTrigger>
-          <RunaDropdownMenuSubContent>
-            {AI_REFINE_PRESETS.map((preset) => (
-              <RunaDropdownMenuItem
-                key={preset.value}
-                onSelect={() =>
-                  onQuickAiRefine(
-                    { kind: 'session-caption', sessionIndex },
-                    'caption',
-                    preset.instruction
-                  )
-                }
-              >
-                <Wand2 size={12} />
-                <span>{preset.label}</span>
-              </RunaDropdownMenuItem>
-            ))}
-          </RunaDropdownMenuSubContent>
-        </RunaDropdownMenuSub>
+          </RunaDropdownMenuItem>
+        ) : (
+          <RunaDropdownMenuSub>
+            <RunaDropdownMenuSubTrigger>
+              {canUsePro ? <Sparkles size={13} /> : <Lock size={12} />}
+              <span>Melhorar legenda com IA</span>
+            </RunaDropdownMenuSubTrigger>
+            <RunaDropdownMenuSubContent>
+              {AI_REFINE_PRESETS.map((preset) => (
+                <RunaDropdownMenuItem
+                  key={preset.value}
+                  onSelect={() =>
+                    onQuickAiRefine(
+                      { kind: 'session-caption', sessionIndex },
+                      'caption',
+                      preset.instruction
+                    )
+                  }
+                >
+                  <Wand2 size={12} />
+                  <span>{preset.label}</span>
+                </RunaDropdownMenuItem>
+              ))}
+            </RunaDropdownMenuSubContent>
+          </RunaDropdownMenuSub>
+        )}
 
         <RunaDropdownMenuItem
           onSelect={() => onOpenDrawer({ kind: 'session-briefing', sessionIndex }, true)}
@@ -422,6 +471,7 @@ export const DocumentEditDrawer: React.FC<DocumentEditDrawerProps> = ({
   doc,
   actions,
 }) => {
+  const isMobile = useIsMobileViewport(768);
   const [aiTone, setAiTone] = useState<string>('editorial');
   const [customInstruction, setCustomInstruction] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
@@ -560,8 +610,8 @@ export const DocumentEditDrawer: React.FC<DocumentEditDrawerProps> = ({
       onOpenChange={onOpenChange}
       eyebrow={meta.eyebrow}
       title={meta.title}
-      description="As alterações aparecem em tempo real no dossiê ao lado."
-      direction="right"
+      description={isMobile ? 'As alterações são aplicadas em tempo real no dossiê.' : 'As alterações aparecem em tempo real no dossiê ao lado.'}
+      direction={isMobile ? 'bottom' : 'right'}
       footer={
         <RunaButton variant="primary" size="sm" onClick={() => onOpenChange(false)}>
           Concluir edição

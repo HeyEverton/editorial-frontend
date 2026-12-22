@@ -50,6 +50,12 @@ import {
   RunaToast,
   RunaDisclosurePanel,
   RunaSlidingNumber,
+  RunaDropdownMenu,
+  RunaDropdownMenuTrigger,
+  RunaDropdownMenuContent,
+  RunaDropdownMenuItem,
+  RunaDropdownMenuLabel,
+  RunaDropdownMenuSeparator,
 } from '../../shared/ui';
 import BlockRefinePopover from './BlockRefinePopover';
 import { RunaTour, RunaTourTrigger, RunaTourStep } from '../../shared/components/RunaTour';
@@ -130,6 +136,10 @@ import {
   Download,
   Plus,
   MessageCircle,
+  MoreHorizontal,
+  Save,
+  Compass,
+  FilePlus2,
 } from 'lucide-react';
 
 const BASIC_PRESETS = new Set(['standard', 'minimal_sand', 'minimal_gray', 'classic_gold', 'luxury_cream']);
@@ -2986,8 +2996,8 @@ const CreateProject: React.FC = () => {
             <SketchDotGrid opacity={0.07} />
 
             {/* Header Flutuante de Projeto — Glass com blur sincronizado ao tema e alto contraste garantido */}
-            <div className="sticky top-0 -mt-3 sm:-mt-8 md:-mt-12 -mx-3 sm:-mx-8 md:-mx-12 mb-6 sm:mb-8 px-3 sm:px-6 py-3 sm:py-4 z-30 bg-paper/75 dark:bg-charcoal-bg/75 backdrop-blur-md border-b-[1.5px] border-border-subtle dark:border-charcoal-border flex flex-wrap justify-between items-center gap-2.5 sm:gap-4 transition-colors duration-200">
-                <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 max-w-full">
+            <div className="sticky top-0 -mt-3 sm:-mt-8 md:-mt-12 -mx-3 sm:-mx-8 md:-mx-12 mb-5 sm:mb-8 px-3 sm:px-6 py-2.5 sm:py-4 z-30 bg-paper/85 dark:bg-charcoal-bg/85 backdrop-blur-md border-b-[1.5px] border-border-subtle dark:border-charcoal-border flex items-center justify-between gap-2 sm:gap-4 transition-colors duration-200">
+                <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1">
                     {/* No mobile: alternar formulário / visualização */}
                     <button
                       type="button"
@@ -2996,14 +3006,14 @@ const CreateProject: React.FC = () => {
                       title={isPanelCollapsed ? 'Exibir formulário' : 'Ocultar formulário'}
                     >
                       {isPanelCollapsed ? <PanelLeftOpen size={13} /> : <PanelLeftClose size={13} />}
-                      <span>{isPanelCollapsed ? 'FORMULÁRIO' : 'OCULTAR'}</span>
+                      <span>{isPanelCollapsed ? 'FORM' : 'DOC'}</span>
                     </button>
                     <span className="hidden sm:inline font-mono text-[10px] font-semibold tracking-[0.22em] uppercase shrink-0 text-ink-secondary dark:text-paper/65">
                       PROJETO ATIVO
                     </span>
                     {doc && (
                       <h3
-                        className="font-display text-base sm:text-lg italic font-semibold text-ink-primary dark:text-paper truncate max-w-[180px] sm:max-w-xs md:max-w-md"
+                        className="font-display text-sm sm:text-lg italic font-semibold text-ink-primary dark:text-paper truncate min-w-0"
                         title={doc.title}
                       >
                         {doc.title}
@@ -3011,7 +3021,85 @@ const CreateProject: React.FC = () => {
                     )}
                 </div>
                 {doc && (
-                    <div data-tour="studio-actions" className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                  <>
+                    {/* Ações compactas no mobile (1 linha limpa sem ocupar 1/3 da tela) */}
+                    <div data-tour="studio-actions" className="flex md:hidden items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => saveToBackend(doc, layoutSettings)}
+                        className="btn-runa-secondary p-2 cursor-pointer"
+                        title="Salvar projeto"
+                        aria-label="Salvar projeto"
+                      >
+                        <Save size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={exportAsPDF}
+                        disabled={exporting}
+                        className="btn-runa-primary px-3 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.12em] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        {exporting ? 'PDF...' : 'PDF'}
+                      </button>
+                      <RunaDropdownMenu>
+                        <RunaDropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            className="btn-runa-secondary p-2 cursor-pointer"
+                            aria-label="Mais ações do projeto"
+                            title="Mais ações do projeto"
+                          >
+                            <MoreHorizontal size={15} />
+                          </button>
+                        </RunaDropdownMenuTrigger>
+                        <RunaDropdownMenuContent align="end">
+                          <RunaDropdownMenuLabel>AÇÕES DO PROJETO</RunaDropdownMenuLabel>
+                          <RunaDropdownMenuItem onSelect={() => setTeleprompterOpen(true)}>
+                            <Film size={13} />
+                            <span>Teleprompter</span>
+                          </RunaDropdownMenuItem>
+                          <RunaDropdownMenuItem
+                            onSelect={() => {
+                              setShareModalOpen(true);
+                              refreshActiveProjectMeta();
+                            }}
+                          >
+                            <Share2 size={13} />
+                            <span>Aprovação do cliente</span>
+                          </RunaDropdownMenuItem>
+                          <RunaDropdownMenuItem
+                            onSelect={() => {
+                              setProposalModalOpen(true);
+                              refreshActiveProjectMeta();
+                            }}
+                          >
+                            <Award size={13} />
+                            <span>Proposta comercial</span>
+                          </RunaDropdownMenuItem>
+                          <RunaDropdownMenuItem
+                            onSelect={() => {
+                              setProductionModalOpen(true);
+                              refreshActiveProjectMeta();
+                            }}
+                          >
+                            <Layers size={13} />
+                            <span>Modo produção</span>
+                          </RunaDropdownMenuItem>
+                          <RunaDropdownMenuSeparator />
+                          <RunaDropdownMenuItem onSelect={() => setStudioTourOpen(true)}>
+                            <Compass size={13} />
+                            <span>Tour guiado</span>
+                          </RunaDropdownMenuItem>
+                          <RunaDropdownMenuItem onSelect={resetAll}>
+                            <FilePlus2 size={13} />
+                            <span>Novo projeto</span>
+                          </RunaDropdownMenuItem>
+                        </RunaDropdownMenuContent>
+                      </RunaDropdownMenu>
+                    </div>
+
+                    {/* Ações completas no desktop */}
+                    <div data-tour="studio-actions" className="hidden md:flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
                         <RunaTourTrigger onClick={() => setStudioTourOpen(true)} label="Tour" />
                         <button
                             onClick={resetAll}
@@ -3099,6 +3187,7 @@ const CreateProject: React.FC = () => {
                               : `EXPORTAR ${pdfFormat === 'mobile' ? 'MOBILE' : 'A3'}`}
                         </button>
                     </div>
+                  </>
                 )}
             </div>
 

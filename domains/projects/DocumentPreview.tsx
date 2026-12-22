@@ -355,7 +355,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
         id="editorial-doc" 
         className={`shadow-2xl min-h-screen max-w-5xl mx-auto border transition-colors duration-300 overflow-hidden relative ${densityClasses[settings.contentDensity] || densityClasses.elegant} ${exportClasses}`}
         style={{ 
-          padding: exportMode === 'mobile' ? '10mm' : exportMode === 'a3' ? '18mm' : 'clamp(20px, 5.5vw, 75px)', 
+          padding: exportMode === 'mobile' ? '10mm' : exportMode === 'a3' ? '18mm' : 'clamp(14px, 4.5vw, 75px)', 
           backgroundColor: settings.colorBackground,
           color: settings.colorText,
           fontFamily: resolvedBodyFont,
@@ -764,13 +764,13 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                               <div className="flex justify-between items-center p-5 opacity-90 border-b" style={{ backgroundColor: settings.colorBackground, color: settings.colorTitle }}>
                                 <span className="text-[10px] font-bold">TELA {slide.slideNumber < 10 ? `0${slide.slideNumber}` : slide.slideNumber}</span>
                               </div>
-                              <div className="p-8 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-10 items-stretch">
+                              <div className="p-4 sm:p-8 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-10 items-stretch">
                                 <div className="space-y-4 flex flex-col justify-center">
                                   <p className={`text-[10px] uppercase font-bold opacity-50`}>DESIGNER BRIEF</p>
                                   <p className="text-[13px] font-bold leading-relaxed break-words">{slide.visualDescription}</p>
                                 </div>
                                 <div className="flex flex-col">
-                                  <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-white shadow-2xl min-h-[200px] overflow-hidden break-words max-w-full" style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
+                                  <div className="flex-1 flex flex-col items-center justify-center p-5 sm:p-8 text-center text-white shadow-2xl min-h-[160px] sm:min-h-[200px] overflow-hidden break-words max-w-full" style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
                                       <p className={`${currentStyle.heading} text-lg md:text-xl lg:text-2xl italic leading-snug z-10 drop-shadow-xl break-words max-w-full uppercase`}>
                                            {slide.textOnCard}
                                       </p>
@@ -800,13 +800,13 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                       onCopyText={handleCopyText}
                     >
                       <div className={`border shadow-2xl page-break-avoid overflow-hidden border-t-8`} style={{ backgroundColor: settings.colorCard, borderColor: settings.colorTitle, color: settings.colorCardText }}>
-                        <div className="p-8 md:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-stretch">
+                        <div className="p-4 sm:p-8 md:p-10 grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-8 items-stretch">
                           <div className="md:col-span-5 space-y-6 flex flex-col justify-center">
                              <p className={`text-[10px] uppercase font-bold opacity-50`}>VISUAL CONCEPT</p>
                              <p className="text-[13px] md:text-[14px] font-bold leading-snug break-words">{sessionPlan.staticPostInfo.visualComposition}</p>
                           </div>
                           <div className="md:col-span-7 overflow-hidden">
-                            <div className="flex-1 p-8 md:p-12 flex flex-col items-center justify-center text-center shadow-2xl text-white relative min-h-[260px] overflow-hidden break-words max-w-full" style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
+                            <div className="flex-1 p-5 sm:p-8 md:p-12 flex flex-col items-center justify-center text-center shadow-2xl text-white relative min-h-[190px] sm:min-h-[260px] overflow-hidden break-words max-w-full" style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
                                 <p className={`${currentStyle.heading} text-xl md:text-2xl lg:text-3xl italic leading-snug z-10 drop-shadow-2xl break-words max-w-full uppercase`}>
                                   <RunaAiMorphText
                                     text={sessionPlan.staticPostInfo.headlineOnCard}

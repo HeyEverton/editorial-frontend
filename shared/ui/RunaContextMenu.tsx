@@ -8,11 +8,13 @@ export const RunaContextMenuSub = ContextMenuPrimitive.Sub;
 
 export const RunaContextMenuContent: React.FC<ContextMenuPrimitive.ContextMenuContentProps> = ({
   className = '',
+  collisionPadding = 12,
   ...props
 }) => (
   <ContextMenuPrimitive.Portal>
     <ContextMenuPrimitive.Content
-      className={`z-[10040] min-w-[230px] overflow-hidden rounded-[14px] border-[1.5px] border-ink-primary dark:border-paper/30 bg-paper-elevated dark:bg-charcoal-surface p-1.5 text-ink-primary dark:text-paper shadow-ink-md dark:shadow-ink-md-dark font-sans ${className}`}
+      collisionPadding={collisionPadding}
+      className={`z-[10040] min-w-[210px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] overflow-y-auto overflow-x-hidden rounded-[14px] border-[1.5px] border-ink-primary dark:border-paper/30 bg-paper-elevated dark:bg-charcoal-surface p-1.5 text-ink-primary dark:text-paper shadow-ink-md dark:shadow-ink-md-dark font-sans ${className}`}
       {...props}
     />
   </ContextMenuPrimitive.Portal>
@@ -20,11 +22,13 @@ export const RunaContextMenuContent: React.FC<ContextMenuPrimitive.ContextMenuCo
 
 export const RunaContextMenuSubContent: React.FC<ContextMenuPrimitive.ContextMenuSubContentProps> = ({
   className = '',
+  collisionPadding = 12,
   ...props
 }) => (
   <ContextMenuPrimitive.Portal>
     <ContextMenuPrimitive.SubContent
-      className={`z-[10045] min-w-[220px] overflow-hidden rounded-[14px] border-[1.5px] border-ink-primary dark:border-paper/30 bg-paper-elevated dark:bg-charcoal-surface p-1.5 text-ink-primary dark:text-paper shadow-ink-md dark:shadow-ink-md-dark font-sans ${className}`}
+      collisionPadding={collisionPadding}
+      className={`z-[10045] min-w-[200px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] overflow-y-auto overflow-x-hidden rounded-[14px] border-[1.5px] border-ink-primary dark:border-paper/30 bg-paper-elevated dark:bg-charcoal-surface p-1.5 text-ink-primary dark:text-paper shadow-ink-md dark:shadow-ink-md-dark font-sans ${className}`}
       {...props}
     />
   </ContextMenuPrimitive.Portal>

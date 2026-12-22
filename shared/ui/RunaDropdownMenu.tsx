@@ -9,12 +9,14 @@ export const RunaDropdownMenuSub = DropdownMenuPrimitive.Sub;
 export const RunaDropdownMenuContent: React.FC<DropdownMenuPrimitive.DropdownMenuContentProps> = ({
   className = '',
   sideOffset = 6,
+  collisionPadding = 12,
   ...props
 }) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       sideOffset={sideOffset}
-      className={`z-[10040] min-w-[220px] overflow-hidden rounded-[14px] border-[1.5px] border-ink-primary dark:border-paper/30 bg-paper-elevated dark:bg-charcoal-surface p-1.5 text-ink-primary dark:text-paper shadow-ink-md dark:shadow-ink-md-dark font-sans ${className}`}
+      collisionPadding={collisionPadding}
+      className={`z-[10040] min-w-[210px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] overflow-y-auto overflow-x-hidden rounded-[14px] border-[1.5px] border-ink-primary dark:border-paper/30 bg-paper-elevated dark:bg-charcoal-surface p-1.5 text-ink-primary dark:text-paper shadow-ink-md dark:shadow-ink-md-dark font-sans ${className}`}
       {...props}
     />
   </DropdownMenuPrimitive.Portal>
@@ -22,11 +24,13 @@ export const RunaDropdownMenuContent: React.FC<DropdownMenuPrimitive.DropdownMen
 
 export const RunaDropdownMenuSubContent: React.FC<DropdownMenuPrimitive.DropdownMenuSubContentProps> = ({
   className = '',
+  collisionPadding = 12,
   ...props
 }) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.SubContent
-      className={`z-[10045] min-w-[210px] overflow-hidden rounded-[14px] border-[1.5px] border-ink-primary dark:border-paper/30 bg-paper-elevated dark:bg-charcoal-surface p-1.5 text-ink-primary dark:text-paper shadow-ink-md dark:shadow-ink-md-dark font-sans ${className}`}
+      collisionPadding={collisionPadding}
+      className={`z-[10045] min-w-[200px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] overflow-y-auto overflow-x-hidden rounded-[14px] border-[1.5px] border-ink-primary dark:border-paper/30 bg-paper-elevated dark:bg-charcoal-surface p-1.5 text-ink-primary dark:text-paper shadow-ink-md dark:shadow-ink-md-dark font-sans ${className}`}
       {...props}
     />
   </DropdownMenuPrimitive.Portal>

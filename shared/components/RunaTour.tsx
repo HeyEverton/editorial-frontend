@@ -141,31 +141,63 @@ export const RunaTour: React.FC<RunaTourProps> = ({
       setTargetRect(null);
       return;
     }
-    const el = document.querySelector(currentStep.target) as HTMLElement | null;
+    const findVisibleTarget = (selector: string): HTMLElement | null => {
+      const nodes = Array.from(document.querySelectorAll(selector)) as HTMLElement[];
+      for (const node of nodes) {
+        const rect = node.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) return node;
+      }
+      return null;
+    };
+
+    const el = findVisibleTarget(currentStep.target);
     if (!el) {
       setTargetRect(null);
       return;
     }
 
     const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    if (
+      r.width === 0 ||
+      r.height === 0 ||
+      r.bottom <= 0 ||
+      r.top >= vh ||
+      r.right <= 0 ||
+      r.left >= vw
+    ) {
       setTargetRect(null);
       return;
     }
 
-    const pad = 8;
+    const pad = vw < 640 ? 6 : 8;
+    const top = Math.max(4, r.top - pad);
+    const left = Math.max(4, r.left - pad);
+    const right = Math.min(vw - 4, r.right + pad);
+    const bottom = Math.min(vh - 4, r.bottom + pad);
+
+    if (right <= left || bottom <= top) {
+      setTargetRect(null);
+      return;
+    }
+
     setTargetRect({
-      top: Math.max(4, r.top - pad),
-      left: Math.max(4, r.left - pad),
-      width: Math.min(window.innerWidth - 8, r.width + pad * 2),
-      height: Math.min(window.innerHeight - 8, r.height + pad * 2),
+      top,
+      left,
+      width: right - left,
+      height: bottom - top,
     });
   }, [isOpen, currentStep]);
 
   useEffect(() => {
     if (!isOpen) return;
     if (currentStep?.target) {
-      const el = document.querySelector(currentStep.target) as HTMLElement | null;
+      const nodes = Array.from(document.querySelectorAll(currentStep.target)) as HTMLElement[];
+      const el = nodes.find((n) => {
+        const rect = n.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      });
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
       }
@@ -187,47 +219,67 @@ export const RunaTour: React.FC<RunaTourProps> = ({
   // Posiciona o card ao lado/abaixo/acima do spotlight sem sair da viewport
   useLayoutEffect(() => {
     if (!isOpen) return;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const cardW = Math.min(360, vw - 24);
-    const cardH = cardRef.current?.offsetHeight || 220;
-    const gap = 14;
+    const updatePosition = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const isMobile = vw < 640;
+      const cardW = isMobile ? vw - 24 : Math.min(360, vw - 24);
+      const cardH = Math.min(cardRef.current?.offsetHeight || 230, vh - 24);
+      const gap = isMobile ? 12 : 14;
 
-    if (!targetRect) {
-      setCardPos({
-        top: Math.max(16, (vh - cardH) / 2),
-        left: Math.max(12, (vw - cardW) / 2),
-        centered: true,
-      });
-      return;
-    }
+      if (!targetRect) {
+        setCardPos({
+          top: Math.max(12, (vh - cardH) / 2),
+          left: Math.max(12, (vw - cardW) / 2),
+          centered: true,
+        });
+        return;
+      }
 
-    const spaceBelow = vh - (targetRect.top + targetRect.height);
-    const spaceAbove = targetRect.top;
-    const spaceRight = vw - (targetRect.left + targetRect.width);
-    const spaceLeft = targetRect.left;
+      if (isMobile) {
+        // No mobile, ancora no topo ou no rodapé da tela sem nunca cortar nem sobrepor mal
+        const targetCenterY = targetRect.top + targetRect.height / 2;
+        const placeAtTop = targetCenterY > vh * 0.52;
+        const top = placeAtTop ? 12 : Math.max(12, vh - cardH - 12);
+        setCardPos({ top, left: 12, centered: false });
+        return;
+      }
 
-    let top = targetRect.top + targetRect.height + gap;
-    let left = targetRect.left;
+      const spaceBelow = vh - (targetRect.top + targetRect.height);
+      const spaceAbove = targetRect.top;
+      const spaceRight = vw - (targetRect.left + targetRect.width);
+      const spaceLeft = targetRect.left;
 
-    if (spaceBelow >= cardH + gap) {
-      top = targetRect.top + targetRect.height + gap;
-      left = Math.min(Math.max(12, targetRect.left), vw - cardW - 12);
-    } else if (spaceAbove >= cardH + gap) {
-      top = targetRect.top - cardH - gap;
-      left = Math.min(Math.max(12, targetRect.left), vw - cardW - 12);
-    } else if (spaceRight >= cardW + gap) {
-      top = Math.min(Math.max(16, targetRect.top), vh - cardH - 16);
-      left = targetRect.left + targetRect.width + gap;
-    } else if (spaceLeft >= cardW + gap) {
-      top = Math.min(Math.max(16, targetRect.top), vh - cardH - 16);
-      left = targetRect.left - cardW - gap;
-    } else {
-      top = Math.max(16, vh - cardH - 20);
-      left = Math.max(12, (vw - cardW) / 2);
-    }
+      let top = targetRect.top + targetRect.height + gap;
+      let left = targetRect.left;
 
-    setCardPos({ top, left, centered: false });
+      if (spaceBelow >= cardH + gap) {
+        top = targetRect.top + targetRect.height + gap;
+        left = Math.min(Math.max(12, targetRect.left), vw - cardW - 12);
+      } else if (spaceAbove >= cardH + gap) {
+        top = targetRect.top - cardH - gap;
+        left = Math.min(Math.max(12, targetRect.left), vw - cardW - 12);
+      } else if (spaceRight >= cardW + gap) {
+        top = Math.min(Math.max(16, targetRect.top), vh - cardH - 16);
+        left = targetRect.left + targetRect.width + gap;
+      } else if (spaceLeft >= cardW + gap) {
+        top = Math.min(Math.max(16, targetRect.top), vh - cardH - 16);
+        left = targetRect.left - cardW - gap;
+      } else {
+        top = Math.max(16, vh - cardH - 20);
+        left = Math.max(12, (vw - cardW) / 2);
+      }
+
+      setCardPos({ top, left, centered: false });
+    };
+
+    updatePosition();
+    const raf = window.requestAnimationFrame(updatePosition);
+    window.addEventListener('resize', updatePosition);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', updatePosition);
+    };
   }, [isOpen, targetRect, stepIndex]);
 
   if (!isOpen || !currentStep) return null;
@@ -287,9 +339,12 @@ export const RunaTour: React.FC<RunaTourProps> = ({
           style={{
             top: cardPos.top,
             left: cardPos.left,
-            width: Math.min(360, typeof window !== 'undefined' ? window.innerWidth - 24 : 360),
+            width: typeof window !== 'undefined' && window.innerWidth < 640
+              ? window.innerWidth - 24
+              : Math.min(360, typeof window !== 'undefined' ? window.innerWidth - 24 : 360),
+            maxHeight: 'calc(100dvh - 24px)',
           }}
-          className="fixed z-[9995] rounded-[16px] border-[1.5px] border-ink-primary dark:border-paper bg-paper-elevated dark:bg-charcoal-surface text-ink-primary dark:text-paper shadow-2xl overflow-hidden"
+          className="fixed z-[9995] rounded-[16px] border-[1.5px] border-ink-primary dark:border-paper bg-paper-elevated dark:bg-charcoal-surface text-ink-primary dark:text-paper shadow-2xl overflow-y-auto"
         >
           {/* Barra de progresso fina no topo */}
           <div className="h-1 w-full bg-ink-primary/10 dark:bg-paper/10">
