@@ -140,6 +140,7 @@ import {
   Save,
   Compass,
   FilePlus2,
+  Loader2,
 } from 'lucide-react';
 
 const BASIC_PRESETS = new Set(['standard', 'minimal_sand', 'minimal_gray', 'classic_gold', 'luxury_cream']);
@@ -3037,9 +3038,10 @@ const CreateProject: React.FC = () => {
                         type="button"
                         onClick={exportAsPDF}
                         disabled={exporting}
-                        className="btn-runa-primary px-3 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.12em] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        className="btn-runa-primary inline-flex items-center gap-1.5 px-3 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.12em] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                       >
-                        {exporting ? 'PDF...' : 'PDF'}
+                        {exporting && <Loader2 size={12} className="animate-spin shrink-0" />}
+                        <span>{exporting ? 'PDF...' : 'PDF'}</span>
                       </button>
                       <RunaDropdownMenu>
                         <RunaDropdownMenuTrigger asChild>
@@ -3180,11 +3182,14 @@ const CreateProject: React.FC = () => {
                         <button
                             onClick={exportAsPDF}
                             disabled={exporting}
-                            className="btn-runa-primary px-4 sm:px-5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.16em] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                            className="btn-runa-primary inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.16em] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                         >
-                            {exporting
-                              ? 'GERANDO PDF...'
-                              : `EXPORTAR ${pdfFormat === 'mobile' ? 'MOBILE' : 'A3'}`}
+                            {exporting && <Loader2 size={12} className="animate-spin shrink-0" />}
+                            <span>
+                              {exporting
+                                ? 'GERANDO PDF...'
+                                : `EXPORTAR ${pdfFormat === 'mobile' ? 'MOBILE' : 'A3'}`}
+                            </span>
                         </button>
                     </div>
                   </>
@@ -4030,6 +4035,39 @@ const CreateProject: React.FC = () => {
           open={studioTourOpen}
           onOpenChange={setStudioTourOpen}
         />
+
+        {/* Overlay de carregamento durante a geração do PDF */}
+        {exporting &&
+          createPortal(
+            <div
+              role="status"
+              aria-live="polite"
+              className="no-print fixed inset-0 z-[9996] flex items-center justify-center p-4 bg-ink-primary/50 dark:bg-black/70 backdrop-blur-[4px]"
+            >
+              <div className="w-full max-w-sm rounded-[18px] border-[1.5px] border-ink-primary dark:border-paper/30 bg-paper-elevated dark:bg-charcoal-surface text-ink-primary dark:text-paper shadow-2xl p-6 sm:p-7 text-center space-y-4">
+                <div className="mx-auto w-12 h-12 rounded-full border-[1.5px] border-ink-primary/20 dark:border-paper/20 bg-paper-subtle dark:bg-charcoal-hover flex items-center justify-center">
+                  <Loader2 size={22} className="animate-spin text-ink-primary dark:text-paper" />
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted dark:text-paper/55">
+                    DOSSIÊ RUNA · EXPORTAÇÃO
+                  </p>
+                  <h3 className="font-display italic text-xl sm:text-2xl font-medium">
+                    Gerando seu PDF {pdfFormat === 'mobile' ? 'Mobile' : 'A3'}...
+                  </h3>
+                  <p className="text-xs text-ink-secondary dark:text-paper/70 leading-relaxed">
+                    Montando as páginas em alta resolução. No celular isso pode levar alguns segundos — aguarde nesta tela.
+                  </p>
+                </div>
+
+                <div className="h-1.5 w-full rounded-full bg-ink-primary/10 dark:bg-paper/10 overflow-hidden">
+                  <div className="h-full w-2/3 rounded-full bg-ink-primary dark:bg-paper animate-pulse" />
+                </div>
+              </div>
+            </div>,
+            document.body
+          )}
     </div>
   );
 };
