@@ -163,110 +163,170 @@ export async function exportEditorialToPdf(params: {
     swappedSvgs.push({ svg, img });
   }
 
-  // Medição inteligente de páginas:
-  // Fixa a largura exata do PDF no DOM real para medir alturas reais de cada seção,
-  // mantendo 2+ seções na mesma página quando cabem e empurrando a seção inteira para a
-  // próxima página quando não cabe (sem cortar cards ao meio e sem gerar página final em branco).
-  const prevStyles = {
-    width: element.style.width,
-    minWidth: element.style.minWidth,
-    maxWidth: element.style.maxWidth,
-    minHeight: element.style.minHeight,
-    height: element.style.height,
-    boxSizing: element.style.boxSizing,
-    paddingBottom: element.style.paddingBottom,
-  };
-  const adjustedNodes: Array<{ el: HTMLElement; prevMarginTop: string }> = [];
+  // Marca seções e blocos atômicos com IDs temporários para aplicar no clone do html2canvas
+  // exatamente as mesmas quebras de página medidas no viewport-alvo (targetPxWidth).
+  const taggedElements: HTMLElement[] = [];
+  const allTargets = Array.from(
+    element.querySelectorAll<HTMLElement>('[data-pdf-section], [data-pdf-atomic="true"]')
+  );
+  allTargets.forEach((node, idx) => {
+    node.setAttribute('data-pdf-adj-id', String(idx));
+    taggedElements.push(node);
+  });
 
-  const pushNodeToNextPage = (node: HTMLElement, topPad: number) => {
-    const docTop = element.getBoundingClientRect().top;
-    const nodeTop = node.getBoundingClientRect().top - docTop;
-    const yInPage = nodeTop % pagePxHeight;
-    if (yInPage <= topPad + 8) return;
-    const delta = Math.ceil(pagePxHeight - yInPage + topPad);
-    const currentMargin = parseFloat(window.getComputedStyle(node).marginTop) || 0;
-    adjustedNodes.push({ el: node, prevMarginTop: node.style.marginTop });
-    node.style.marginTop = `${currentMargin + delta}px`;
-  };
+  // Medição inteligente de páginas dentro de um iframe oculto na largura EXATA do PDF (targetPxWidth):
+  // Isso garante que media queries do Tailwind (md:, lg:) sejam avaliadas na largura real do PDF
+  // (ex: 1123px no A3 ou 446px no Mobile) mesmo quando o usuário exporta a partir de um celular de 375px!
+  const marginAdjustments = new Map<string, string>();
+  let totalPages = 1;
+  let exactTotalHeight = pagePxHeight - 2;
 
-  element.style.width = `${targetPxWidth}px`;
-  element.style.minWidth = `${targetPxWidth}px`;
-  element.style.maxWidth = `${targetPxWidth}px`;
-  element.style.boxSizing = 'border-box';
-  element.style.minHeight = '0px';
-  element.style.height = 'auto';
+  const measureIframe = document.createElement('iframe');
+  measureIframe.setAttribute('aria-hidden', 'true');
+  measureIframe.style.position = 'fixed';
+  measureIframe.style.left = '-99999px';
+  measureIframe.style.top = '0';
+  measureIframe.style.width = `${targetPxWidth}px`;
+  measureIframe.style.height = `${pagePxHeight}px`;
+  measureIframe.style.border = '0';
+  measureIframe.style.visibility = 'hidden';
+  measureIframe.style.pointerEvents = 'none';
+  document.body.appendChild(measureIframe);
 
-  // Força reflow com a largura final do PDF antes das medições
-  void element.offsetHeight;
+  try {
+    const mDoc = measureIframe.contentDocument;
+    if (mDoc) {
+      mDoc.open();
+      mDoc.write('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body></body></html>');
+      mDoc.close();
 
-  const topPad = isMobile ? 28 : 48;
-  const bottomGuard = isMobile ? 28 : 44;
-  const usablePageHeight = pagePxHeight - topPad - bottomGuard;
+      mDoc.documentElement.className = document.documentElement.className;
+      mDoc.body.style.margin = '0';
+      mDoc.body.style.padding = '0';
+      mDoc.body.style.background = backgroundColor || '#ffffff';
 
-  const sections = Array.from(element.querySelectorAll<HTMLElement>('[data-pdf-section]'));
-  for (const section of sections) {
-    const docTop = element.getBoundingClientRect().top;
-    const rect = section.getBoundingClientRect();
-    const top = rect.top - docTop;
-    const height = rect.height;
-    if (height <= 0) continue;
-
-    const yInPage = top % pagePxHeight;
-    const remaining = pagePxHeight - yInPage - bottomGuard;
-
-    if (height <= remaining) {
-      // Cabe inteira na página atual (permite 2 ou mais seções na mesma página quando cabem)
-      continue;
-    }
-
-    if (height <= usablePageHeight) {
-      // Não cabe no espaço restante, mas cabe inteira numa página nova → move inteira sem cortar
-      pushNodeToNextPage(section, topPad);
-    } else {
-      // Seção muito longa (> 1 página inteira, ex: carrossel com muitos slides):
-      // Se já estamos abaixo do topo, inicia a seção em uma página limpa
-      if (yInPage > topPad + 140) {
-        pushNodeToNextPage(section, topPad);
+      if (cssText) {
+        const styleEl = mDoc.createElement('style');
+        styleEl.textContent = cssText;
+        mDoc.head.appendChild(styleEl);
       }
-      // E protege cada card interno atômico (cada slide do carrossel, cena de Reels, Legenda Final)
-      const atomics = Array.from(section.querySelectorAll<HTMLElement>('[data-pdf-atomic="true"]'));
-      for (const atomic of atomics) {
-        const curDocTop = element.getBoundingClientRect().top;
-        const aRect = atomic.getBoundingClientRect();
-        const aTop = aRect.top - curDocTop;
-        const aHeight = aRect.height;
-        if (aHeight <= 0 || aHeight > usablePageHeight) continue;
-        const aYInPage = aTop % pagePxHeight;
-        const aRemaining = pagePxHeight - aYInPage - bottomGuard;
-        if (aHeight > aRemaining) {
-          pushNodeToNextPage(atomic, topPad);
+
+      // Mantém links externos (ex: Google Fonts) que não puderam ser lidos via cssRules
+      Array.from(document.querySelectorAll('link[rel="stylesheet"]')).forEach((link) => {
+        const href = (link as HTMLLinkElement).href;
+        if (href && !inlinedHrefs.has(href)) {
+          const cloneLink = mDoc.createElement('link');
+          cloneLink.rel = 'stylesheet';
+          cloneLink.href = href;
+          mDoc.head.appendChild(cloneLink);
+        }
+      });
+
+      const mEl = element.cloneNode(true) as HTMLElement;
+      mEl.style.width = `${targetPxWidth}px`;
+      mEl.style.minWidth = `${targetPxWidth}px`;
+      mEl.style.maxWidth = `${targetPxWidth}px`;
+      mEl.style.boxSizing = 'border-box';
+      mEl.style.margin = '0';
+      mEl.style.border = 'none';
+      mEl.style.boxShadow = 'none';
+      mEl.style.overflow = 'visible';
+      mEl.style.minHeight = '0px';
+      mEl.style.height = 'auto';
+      mDoc.body.appendChild(mEl);
+
+      if (mDoc.fonts && mDoc.fonts.ready) {
+        await mDoc.fonts.ready.catch(() => {});
+      }
+      // Força reflow na largura exata do PDF antes das medições
+      void mEl.offsetHeight;
+
+      const pushNodeToNextPage = (node: HTMLElement, topPad: number) => {
+        const docTop = mEl.getBoundingClientRect().top;
+        const nodeTop = node.getBoundingClientRect().top - docTop;
+        const yInPage = nodeTop % pagePxHeight;
+        if (yInPage <= topPad + 8) return;
+        const delta = Math.ceil(pagePxHeight - yInPage + topPad);
+        const win = measureIframe.contentWindow || window;
+        const currentMargin = parseFloat(win.getComputedStyle(node).marginTop) || 0;
+        const nextMargin = `${currentMargin + delta}px`;
+        node.style.marginTop = nextMargin;
+        const adjId = node.getAttribute('data-pdf-adj-id');
+        if (adjId) {
+          marginAdjustments.set(adjId, nextMargin);
+        }
+      };
+
+      const topPad = isMobile ? 28 : 48;
+      const bottomGuard = isMobile ? 28 : 44;
+      const usablePageHeight = pagePxHeight - topPad - bottomGuard;
+
+      const sections = Array.from(mEl.querySelectorAll<HTMLElement>('[data-pdf-section]'));
+      for (const section of sections) {
+        const docTop = mEl.getBoundingClientRect().top;
+        const rect = section.getBoundingClientRect();
+        const top = rect.top - docTop;
+        const height = rect.height;
+        if (height <= 0) continue;
+
+        const yInPage = top % pagePxHeight;
+        const remaining = pagePxHeight - yInPage - bottomGuard;
+
+        if (height <= remaining) {
+          continue;
+        }
+
+        if (height <= usablePageHeight) {
+          pushNodeToNextPage(section, topPad);
+        } else {
+          if (yInPage > topPad + 140) {
+            pushNodeToNextPage(section, topPad);
+          }
+          const atomics = Array.from(section.querySelectorAll<HTMLElement>('[data-pdf-atomic="true"]'));
+          for (const atomic of atomics) {
+            const curDocTop = mEl.getBoundingClientRect().top;
+            const aRect = atomic.getBoundingClientRect();
+            const aTop = aRect.top - curDocTop;
+            const aHeight = aRect.height;
+            if (aHeight <= 0 || aHeight > usablePageHeight) continue;
+            const aYInPage = aTop % pagePxHeight;
+            const aRemaining = pagePxHeight - aYInPage - bottomGuard;
+            if (aHeight > aRemaining) {
+              pushNodeToNextPage(atomic, topPad);
+            }
+          }
         }
       }
+
+      void mEl.offsetHeight;
+      const finalDocTop = mEl.getBoundingClientRect().top;
+      let maxContentBottom = 0;
+      for (const section of sections) {
+        const bottom = section.getBoundingClientRect().bottom - finalDocTop;
+        if (bottom > maxContentBottom) maxContentBottom = bottom;
+      }
+      const contentHeight = maxContentBottom > 0 ? maxContentBottom + bottomGuard : mEl.scrollHeight;
+      totalPages = Math.max(1, Math.ceil(contentHeight / pagePxHeight));
+      // Subtrai 2px da altura total para evitar que arredondamentos do jsPDF criem 1 página vazia extra
+      exactTotalHeight = totalPages * pagePxHeight - 2;
     }
+  } finally {
+    measureIframe.remove();
   }
 
-  // Calcula o limite real do último bloco visível para travar o número exato de páginas
-  // (elimina 100% qualquer página em branco extra no final)
-  void element.offsetHeight;
-  const finalDocTop = element.getBoundingClientRect().top;
-  let maxContentBottom = 0;
-  for (const section of sections) {
-    const bottom = section.getBoundingClientRect().bottom - finalDocTop;
-    if (bottom > maxContentBottom) maxContentBottom = bottom;
-  }
-  const contentHeight = maxContentBottom > 0 ? maxContentBottom + bottomGuard : element.scrollHeight;
-  const totalPages = Math.max(1, Math.ceil(contentHeight / pagePxHeight));
-  // Subtrai 2px da altura total para evitar que arredondamentos do jsPDF criem 1 página vazia extra
-  const exactTotalHeight = totalPages * pagePxHeight - 2;
-  element.style.height = `${exactTotalHeight}px`;
-  element.style.paddingBottom = '0px';
-
-  // Limita a altura do canvas abaixo de 15.500px para evitar truncamento silencioso do Chrome em documentos longos
+  // Limita altura e área total do canvas para evitar páginas em branco silenciosas no iOS Safari
+  // (iOS limita canvas a ~16.7 megapixels) e no Chrome (limite ~16k px de altura).
+  const isTouchOrSmallDevice =
+    typeof window !== 'undefined' &&
+    (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth < 768);
+  const maxCanvasArea = isTouchOrSmallDevice ? 13_500_000 : 28_000_000;
   const effectiveHeight = Math.max(exactTotalHeight, pagePxHeight);
-  const safeScale =
-    effectiveHeight * 2 > 15200
-      ? Math.max(1.25, Math.min(2, Math.floor((15200 / effectiveHeight) * 100) / 100))
-      : 2;
+  const maxDimScale = 15200 / effectiveHeight;
+  const maxAreaScale = Math.sqrt(maxCanvasArea / (targetPxWidth * effectiveHeight));
+  const safeScale = Math.max(
+    1,
+    Math.min(2, Math.floor(Math.min(maxDimScale, maxAreaScale) * 100) / 100)
+  );
 
   const opt = {
     margin: [0, 0, 0, 0],
@@ -301,17 +361,27 @@ export async function exportEditorialToPdf(params: {
           });
         }
 
-        // 2. Garantir dimensões exatas e sem clipping nos ancestrais do clone
+        // 2. Garantir dimensões exatas, aplicar as quebras de página medidas e remover clipping nos ancestrais
         const clonedEl = clonedDoc.getElementById('editorial-doc');
         if (clonedEl) {
           clonedEl.style.width = `${targetPxWidth}px`;
           clonedEl.style.minWidth = `${targetPxWidth}px`;
           clonedEl.style.maxWidth = `${targetPxWidth}px`;
+          clonedEl.style.minHeight = '0px';
+          clonedEl.style.height = `${exactTotalHeight}px`;
+          clonedEl.style.paddingBottom = '0px';
           clonedEl.style.boxSizing = 'border-box';
           clonedEl.style.margin = '0';
           clonedEl.style.border = 'none';
           clonedEl.style.boxShadow = 'none';
           clonedEl.style.overflow = 'visible';
+
+          marginAdjustments.forEach((marginTop, adjId) => {
+            const targetNode = clonedEl.querySelector<HTMLElement>(`[data-pdf-adj-id="${adjId}"]`);
+            if (targetNode) {
+              targetNode.style.marginTop = marginTop;
+            }
+          });
 
           let parent = clonedEl.parentElement;
           while (parent && parent !== clonedDoc.body) {
@@ -326,7 +396,7 @@ export async function exportEditorialToPdf(params: {
       },
     },
     jsPDF: { unit: 'mm', format: jsPdfFormat, orientation: 'portrait' },
-    // Paginação já calculada com precisão pixel a pixel por applySmartPagination acima
+    // Paginação já calculada com precisão pixel a pixel no iframe de medição acima
     pagebreak: { mode: [] as any },
   };
 
@@ -338,15 +408,8 @@ export async function exportEditorialToPdf(params: {
     }
     pdf.save(safeFilename);
   } finally {
-    element.style.width = prevStyles.width;
-    element.style.minWidth = prevStyles.minWidth;
-    element.style.maxWidth = prevStyles.maxWidth;
-    element.style.minHeight = prevStyles.minHeight;
-    element.style.height = prevStyles.height;
-    element.style.boxSizing = prevStyles.boxSizing;
-    element.style.paddingBottom = prevStyles.paddingBottom;
-    for (let i = adjustedNodes.length - 1; i >= 0; i--) {
-      adjustedNodes[i].el.style.marginTop = adjustedNodes[i].prevMarginTop;
+    for (const node of taggedElements) {
+      node.removeAttribute('data-pdf-adj-id');
     }
     for (const { svg, img } of swappedSvgs) {
       if (img.parentNode) {
