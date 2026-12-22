@@ -1109,114 +1109,49 @@ const MultiFormat = () => (
 
 /* ── DOSSIÊ RUNA SHOWCASE ── */
 const A3Showcase = () => (
-  <section style={{ background: T.darkBg, padding: "136px 24px", textAlign: "center", position: "relative", overflow: "hidden" }}>
+  <section style={{ background: T.darkBg, padding: "clamp(88px, 12vw, 148px) 24px", textAlign: "center", position: "relative", overflow: "hidden" }}>
     <SketchDotGrid opacity={0.07} className="!text-paper" />
-    <R style={{ marginBottom: 72, position: "relative", zIndex: 2 }}>
-      <Label invert>Dossiê Runa</Label>
-      <Rule invert style={{ marginBottom: 40 }} />
-      <h2 style={{ fontFamily: FONT.display, fontWeight: 500, fontSize: "clamp(38px,6vw,72px)", color: T.paper, maxWidth: 820, margin: "0 auto 24px", lineHeight: 1.05, letterSpacing: "-0.025em" }}>
-        Chega de lista de ideias.<br /><em style={{ fontStyle: "italic", color: "rgba(245,240,230,0.58)", fontWeight: 400 }}>Entregue um Dossiê Runa.</em>
-      </h2>
-      <p style={{ fontFamily: FONT.sans, fontWeight: 400, fontSize: 15, color: "rgba(245,240,230,0.64)", maxWidth: 560, margin: "0 auto 20px", lineHeight: 1.8 }}>
-        Estratégia, cronograma, roteiros e direção de arte organizados em um único documento estruturado. Com layout de agência, a sua marca e a sua assinatura. O cliente entende, aprova e percebe o valor do seu trabalho.
-      </p>
-      <p style={{ fontFamily: FONT.mono, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(245,240,230,0.82)", margin: "0 auto 48px" }}>
-        Seu layout, sua assinatura, sua marca no documento — para social medias e designers.
-      </p>
-    </R>
-    <R delay={0.14} style={{ maxWidth: 740, margin: "0 auto 72px", position: "relative", zIndex: 2 }}>
-      <div style={{
-        background: T.elevated,
-        padding: "clamp(24px, 5vw, 44px) clamp(18px, 5vw, 52px)",
-        position: "relative",
-        overflow: "hidden",
-        borderRadius: 20,
-        boxShadow: "6px 6px 0 #0A0908",
-        border: `2px solid ${T.paper}`,
+    <R style={{ position: "relative", zIndex: 2, maxWidth: 940, margin: "0 auto" }}>
+      <Label invert>Runa</Label>
+      <h2 style={{
+        fontFamily: FONT.display,
+        fontWeight: 500,
+        fontSize: "clamp(30px, 5.2vw, 64px)",
+        color: T.paper,
+        maxWidth: 920,
+        margin: "24px auto 26px",
+        lineHeight: 1.08,
+        letterSpacing: "-0.025em",
       }}>
-        <SketchDotGrid opacity={0.05} className="!text-ink-primary" />
-        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 4, background: T.ink }} />
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 14, marginBottom: "clamp(20px, 4vw, 30px)", position: "relative" }}>
-          <div style={{ textAlign: "left", flex: "1 1 200px", minWidth: 0 }}>
-            <div style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.22em", textTransform: "uppercase", color: T.muted, marginBottom: 8 }}>
-              Dossiê Runa · Planejamento Editorial
-            </div>
-            <h3 style={{ fontFamily: FONT.display, fontSize: "clamp(21px, 4.5vw, 28px)", fontWeight: 700, color: T.ink, lineHeight: 1.12 }}>Planejamento Estratégico</h3>
-          </div>
-          <div style={{ fontFamily: FONT.mono, fontSize: 9, letterSpacing: "0.14em", color: T.muted, textAlign: "right", lineHeight: 1.7, flexShrink: 0 }}>
-            <div>Layout editorial</div>
-            <div>PDF alta resolução</div>
-            <div style={{ color: T.ink, marginTop: 2, fontWeight: 700 }}>Sua marca</div>
-          </div>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10, marginBottom: 12, position: "relative" }}>
-          {[...Array(6)].map((_, i) => (
-            <div key={i} style={{
-              height: i < 3 ? 52 : 36,
-              background: i === 0 ? T.subtle : T.paper,
-              border: `1.5px solid ${i === 0 ? T.ink : T.border}`,
-              borderRadius: 8,
-              overflow: "hidden",
-            }}>
-              <div style={{ height: 3, background: i === 0 ? T.ink : "transparent" }} />
-            </div>
-          ))}
-        </div>
-        <div style={{ display: "flex", gap: 10, position: "relative" }}>
-          {[70, 30].map((w, i) => (
-            <div key={i} style={{ flex: w, height: 64, background: T.paper, border: `1.5px solid ${T.border}`, borderRadius: 8 }} />
-          ))}
-        </div>
-        <div style={{ marginTop: 26, display: "flex", justifyContent: "flex-end", flexWrap: "wrap", gap: "12px 22px", alignItems: "center", position: "relative" }}>
-          {["Designer", "Social Media", "Agência"].map(r => (
-            <div key={r} style={{ textAlign: "center" }}>
-              <div style={{ width: 44, height: 1.5, background: T.border, margin: "0 auto 5px" }} />
-              <span style={{ fontFamily: FONT.mono, fontSize: 8, letterSpacing: "0.14em", textTransform: "uppercase", color: T.muted }}>{r}</span>
-            </div>
-          ))}
-        </div>
-      </div>
+        Com use Runa, você não precisa<br />
+        usar várias <em style={{ fontStyle: "italic", fontWeight: 400 }}>IA</em>s para fazer seu<br />
+        <em style={{ fontStyle: "italic", color: "rgba(245,240,230,0.58)", fontWeight: 400 }}>
+          planejamento e ainda ter que organizar depois.
+        </em>
+      </h2>
+      <p style={{
+        fontFamily: FONT.sans,
+        fontWeight: 400,
+        fontSize: "clamp(14px, 1.8vw, 17px)",
+        color: "rgba(245,240,230,0.72)",
+        maxWidth: 580,
+        margin: "0 auto 26px",
+        lineHeight: 1.75,
+      }}>
+        Aqui seu conteúdo já sai pronto pra aprovação do seu cliente e designer, com estratégia, criativos e tudo alinhado.
+      </p>
+      <p style={{
+        fontFamily: FONT.mono,
+        fontSize: "clamp(10px, 1.3vw, 11px)",
+        letterSpacing: "0.18em",
+        textTransform: "uppercase",
+        color: "rgba(245,240,230,0.68)",
+        margin: "0 auto",
+        lineHeight: 1.6,
+      }}>
+        PLANEJE · CRIE · APROVE · PUBLIQUE — TUDO EM UM SÓ LUGAR.
+      </p>
     </R>
-    <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap", maxWidth: 1060, margin: "0 auto", position: "relative", zIndex: 2 }}>
-      {[
-        { icon: Award, text: "Layout profissional, no preset de cada cliente" },
-        { icon: Layers, text: "Tudo no mesmo lugar: estratégia, calendário e peças" },
-        { icon: Share2, text: "Sua marca d'água e assinaturas de Designer, Social Media e Agência" },
-        { icon: Download, text: "Exportação em alta resolução" },
-      ].map((b, i) => {
-        const Icon = b.icon;
-        return (
-          <R key={i} delay={i * 0.07} style={{ maxWidth: "100%" }}>
-            <div
-              style={{
-                background: T.darkSurface,
-                border: `1.5px solid ${T.darkBorder}`,
-                borderRadius: 14,
-                padding: "16px 20px",
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                textAlign: "left",
-                transition: `all 200ms ${EASE}`,
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.background = T.darkHover;
-                e.currentTarget.style.borderColor = T.paper;
-                e.currentTarget.style.transform = "translateY(-2px)";
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.background = T.darkSurface;
-                e.currentTarget.style.borderColor = T.darkBorder;
-                e.currentTarget.style.transform = "none";
-              }}
-            >
-              <Icon size={16} color={T.paper} style={{ opacity: 0.72 }} />
-              <span style={{ fontFamily: FONT.sans, fontWeight: 500, fontSize: 13, color: "rgba(245,240,230,0.78)" }}>{b.text}</span>
-            </div>
-          </R>
-        );
-      })}
-    </div>
   </section>
 );
 
