@@ -3060,33 +3060,37 @@ const CreateProject: React.FC = () => {
                             <Film size={13} />
                             <span>Teleprompter</span>
                           </RunaDropdownMenuItem>
-                          <RunaDropdownMenuItem
-                            onSelect={() => {
-                              setShareModalOpen(true);
-                              refreshActiveProjectMeta();
-                            }}
-                          >
-                            <Share2 size={13} />
-                            <span>Aprovação do cliente</span>
-                          </RunaDropdownMenuItem>
-                          <RunaDropdownMenuItem
-                            onSelect={() => {
-                              setProposalModalOpen(true);
-                              refreshActiveProjectMeta();
-                            }}
-                          >
-                            <Award size={13} />
-                            <span>Proposta comercial</span>
-                          </RunaDropdownMenuItem>
-                          <RunaDropdownMenuItem
-                            onSelect={() => {
-                              setProductionModalOpen(true);
-                              refreshActiveProjectMeta();
-                            }}
-                          >
-                            <Layers size={13} />
-                            <span>Modo produção</span>
-                          </RunaDropdownMenuItem>
+                          {canUseProFeatures && (
+                            <>
+                              <RunaDropdownMenuItem
+                                onSelect={() => {
+                                  setShareModalOpen(true);
+                                  refreshActiveProjectMeta();
+                                }}
+                              >
+                                <Share2 size={13} />
+                                <span>Aprovação do cliente</span>
+                              </RunaDropdownMenuItem>
+                              <RunaDropdownMenuItem
+                                onSelect={() => {
+                                  setProposalModalOpen(true);
+                                  refreshActiveProjectMeta();
+                                }}
+                              >
+                                <Award size={13} />
+                                <span>Proposta comercial</span>
+                              </RunaDropdownMenuItem>
+                              <RunaDropdownMenuItem
+                                onSelect={() => {
+                                  setProductionModalOpen(true);
+                                  refreshActiveProjectMeta();
+                                }}
+                              >
+                                <Layers size={13} />
+                                <span>Modo produção</span>
+                              </RunaDropdownMenuItem>
+                            </>
+                          )}
                           <RunaDropdownMenuSeparator />
                           <RunaDropdownMenuItem onSelect={() => setStudioTourOpen(true)}>
                             <Compass size={13} />
@@ -3117,62 +3121,66 @@ const CreateProject: React.FC = () => {
                             <Film size={12} />
                             <span>TELEPROMPTER</span>
                         </button>
-                        <button
-                            onClick={() => {
-                              setShareModalOpen(true);
-                              refreshActiveProjectMeta();
-                            }}
-                            className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
-                            title="Link Interativo de Aprovação de Pauta"
-                        >
-                            <Share2 size={12} />
-                            <span>APROVAÇÃO</span>
-                            {shareInfo.shareEnabled && (
-                              <span
-                                className={`w-2 h-2 rounded-full ${
-                                  shareInfo.approvalStatus === 'APPROVED'
-                                    ? 'bg-semantic-success'
-                                    : shareInfo.approvalStatus === 'CHANGES_REQUESTED'
-                                    ? 'bg-semantic-warning'
-                                    : 'bg-ink-primary dark:bg-paper'
-                                }`}
-                              />
-                            )}
-                        </button>
-                        <button
-                            onClick={() => {
-                              setProposalModalOpen(true);
-                              refreshActiveProjectMeta();
-                            }}
-                            className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
-                            title="Proposta Comercial Interativa com Read Receipt"
-                        >
-                            <Award size={12} />
-                            <span>PROPOSTA</span>
-                            {proposalInfo.proposalEnabled && (
-                              <span
-                                className={`w-2 h-2 rounded-full ${
-                                  proposalInfo.proposalStatus === 'ACCEPTED'
-                                    ? 'bg-semantic-success'
-                                    : 'bg-ink-primary dark:bg-paper'
-                                }`}
-                              />
-                            )}
-                        </button>
-                        <button
-                            onClick={() => {
-                              setProductionModalOpen(true);
-                              refreshActiveProjectMeta();
-                            }}
-                            className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
-                            title="Modo Produção / Handoff para Designer e Editor"
-                        >
-                            <Layers size={12} />
-                            <span>PRODUÇÃO</span>
-                            {productionInfo.productionEnabled && (
-                              <span className="w-2 h-2 rounded-full bg-ink-primary dark:bg-paper" />
-                            )}
-                        </button>
+                        {canUseProFeatures && (
+                          <>
+                            <button
+                                onClick={() => {
+                                  setShareModalOpen(true);
+                                  refreshActiveProjectMeta();
+                                }}
+                                className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
+                                title="Link Interativo de Aprovação de Pauta"
+                            >
+                                <Share2 size={12} />
+                                <span>APROVAÇÃO</span>
+                                {shareInfo.shareEnabled && (
+                                  <span
+                                    className={`w-2 h-2 rounded-full ${
+                                      shareInfo.approvalStatus === 'APPROVED'
+                                        ? 'bg-semantic-success'
+                                        : shareInfo.approvalStatus === 'CHANGES_REQUESTED'
+                                        ? 'bg-semantic-warning'
+                                        : 'bg-ink-primary dark:bg-paper'
+                                    }`}
+                                  />
+                                )}
+                            </button>
+                            <button
+                                onClick={() => {
+                                  setProposalModalOpen(true);
+                                  refreshActiveProjectMeta();
+                                }}
+                                className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
+                                title="Proposta Comercial Interativa com Read Receipt"
+                            >
+                                <Award size={12} />
+                                <span>PROPOSTA</span>
+                                {proposalInfo.proposalEnabled && (
+                                  <span
+                                    className={`w-2 h-2 rounded-full ${
+                                      proposalInfo.proposalStatus === 'ACCEPTED'
+                                        ? 'bg-semantic-success'
+                                        : 'bg-ink-primary dark:bg-paper'
+                                    }`}
+                                  />
+                                )}
+                            </button>
+                            <button
+                                onClick={() => {
+                                  setProductionModalOpen(true);
+                                  refreshActiveProjectMeta();
+                                }}
+                                className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer"
+                                title="Modo Produção / Handoff para Designer e Editor"
+                            >
+                                <Layers size={12} />
+                                <span>PRODUÇÃO</span>
+                                {productionInfo.productionEnabled && (
+                                  <span className="w-2 h-2 rounded-full bg-ink-primary dark:bg-paper" />
+                                )}
+                            </button>
+                          </>
+                        )}
                         <button
                             onClick={() => saveToBackend(doc, layoutSettings)}
                             className="btn-runa-secondary px-3.5 py-2 font-sans text-[10px] font-bold uppercase tracking-[0.14em] cursor-pointer"
@@ -3197,6 +3205,7 @@ const CreateProject: React.FC = () => {
             </div>
 
             {doc ? (
+                <>
                 <div
                   className={`relative z-10 mx-auto shadow-ink-lg dark:shadow-ink-lg-dark border-[1.5px] border-border-subtle dark:border-charcoal-border bg-white rounded-[6px] ${
                     exporting ? 'max-w-none overflow-visible w-fit' : 'max-w-4xl overflow-hidden'
@@ -3232,6 +3241,31 @@ const CreateProject: React.FC = () => {
                       toneOfVoice={activeClient?.toneOfVoice || guidedForm.tomVoz || undefined}
                     />
                 </div>
+                {!canUseProFeatures && !exporting && (
+                  <div className="no-print relative z-10 max-w-4xl mx-auto mt-6 p-4 sm:p-5 rounded-[14px] border-[1.5px] border-dashed border-border-subtle dark:border-charcoal-border bg-paper-elevated/85 dark:bg-charcoal-surface/85 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Lock size={13} className="text-ink-muted dark:text-paper/55 shrink-0" />
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-ink-primary dark:text-paper">
+                          Recursos indisponíveis no seu plano atual
+                        </span>
+                        <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.14em] px-2 py-0.5 rounded-full bg-ink-primary/10 dark:bg-paper/10 text-ink-secondary dark:text-paper/75">
+                          Estrategista & Agência
+                        </span>
+                      </div>
+                      <p className="text-xs text-ink-secondary dark:text-paper/70 leading-relaxed">
+                        <strong>Link de Aprovação sem login</strong>, <strong>Proposta Comercial interativa</strong>, <strong>Modo Produção (handoff)</strong>, <strong>Edição cirúrgica com IA</strong> e <strong>Diagnóstico Pré-Venda</strong> não estão inclusos no plano atual.
+                      </p>
+                    </div>
+                    <Link
+                      to="/#planos"
+                      className="btn-runa-primary shrink-0 inline-flex items-center justify-center px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em]"
+                    >
+                      Conhecer planos
+                    </Link>
+                  </div>
+                )}
+                </>
             ) : (
                 <div className="relative z-10 min-h-[70vh] h-full flex flex-col items-center justify-center text-center space-y-7 page-unfold">
                     <RunaLogo variant="icon" size={96} className="opacity-[0.10]" />
