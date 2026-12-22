@@ -33,7 +33,23 @@ api.interceptors.response.use(
         }
         return response;
     },
-    (error) => Promise.reject(error)
+    (error) => {
+        const status = error?.response?.status;
+        const reqUrl: string = error?.config?.url || '';
+        const isAuthEndpoint =
+            reqUrl.includes('/auth/login') ||
+            reqUrl.includes('/auth/register') ||
+            reqUrl.includes('/auth/forgot-password') ||
+            reqUrl.includes('/auth/reset-password');
+
+        if (status === 401 && !isAuthEndpoint) {
+            removeToken();
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new Event('runa:auth-expired'));
+            }
+        }
+        return Promise.reject(error);
+    }
 );
 
 // Interceptor para adicionar token em todas as requisições
@@ -61,6 +77,9 @@ export function setToken(token: string): void {
 
 export function removeToken(): void {
     localStorage.removeItem('auth_token');
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('runa:auth-changed'));
+    }
 }
 
 export function isAuthenticated(): boolean {

@@ -158,14 +158,38 @@ const EliteApp: React.FC<{
 const AuthSyncEffect: React.FC<{
   authenticated: boolean;
   setAuthenticated: (val: boolean) => void;
-}> = ({ authenticated, setAuthenticated }) => {
+  setUser: (val: User | null) => void;
+}> = ({ authenticated, setAuthenticated, setUser }) => {
   const location = useLocation();
 
   useEffect(() => {
-    if (!authenticated && isAuthenticated()) {
+    const hasToken = isAuthenticated();
+    if (!authenticated && hasToken) {
       setAuthenticated(true);
+    } else if (authenticated && !hasToken) {
+      setAuthenticated(false);
+      setUser(null);
     }
-  }, [location.pathname, authenticated, setAuthenticated]);
+  }, [location.pathname, authenticated, setAuthenticated, setUser]);
+
+  useEffect(() => {
+    const syncAuth = () => {
+      const hasToken = isAuthenticated();
+      setAuthenticated(hasToken);
+      if (!hasToken) setUser(null);
+    };
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'auth_token') syncAuth();
+    };
+    window.addEventListener('runa:auth-expired', syncAuth);
+    window.addEventListener('runa:auth-changed', syncAuth);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('runa:auth-expired', syncAuth);
+      window.removeEventListener('runa:auth-changed', syncAuth);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [setAuthenticated, setUser]);
 
   return null;
 };
@@ -237,7 +261,7 @@ const App: React.FC = () => {
       <ReducedMotionConfig>
         <BrowserRouter>
       <RouteAnalyticsEffect />
-      <AuthSyncEffect authenticated={authenticated} setAuthenticated={setAuthenticated} />
+      <AuthSyncEffect authenticated={authenticated} setAuthenticated={setAuthenticated} setUser={setUser} />
       <VersionUpdateToast />
       <Routes>
         <Route path="/" element={<ArquiteturaEditorialV16 />} />
