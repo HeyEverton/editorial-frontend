@@ -120,8 +120,8 @@ export async function exportEditorialToPdf(params: {
   const targetPxWidth = isMobile ? 446 : 1123; // 118mm / 297mm em 96dpi
   const pageMmWidth = isMobile ? 118 : 297;
   const pageMmHeight = isMobile ? 210 : 420;
-  // Altura exata de 1 página em px na mesma proporção do jsPDF (evita sobras de arredondamento)
-  const pagePxHeight = Math.floor(targetPxWidth * (pageMmHeight / pageMmWidth));
+  // Altura exata de 1 página em px na mesma proporção do jsPDF (precisão flutuante evita deriva entre páginas)
+  const pagePxHeight = targetPxWidth * (pageMmHeight / pageMmWidth);
   const jsPdfFormat: any = isMobile ? [118, 210] : 'a3';
   const safeFilename = `${(doc.title || 'planejamento')
     .toLowerCase()
@@ -241,11 +241,11 @@ export async function exportEditorialToPdf(params: {
       // Força reflow na largura exata do PDF antes das medições
       void mEl.offsetHeight;
 
-      const pushNodeToNextPage = (node: HTMLElement, topPad: number) => {
+      const pushNodeToNextPage = (node: HTMLElement, topPad: number): boolean => {
         const docTop = mEl.getBoundingClientRect().top;
         const nodeTop = node.getBoundingClientRect().top - docTop;
-        const yInPage = nodeTop % pagePxHeight;
-        if (yInPage <= topPad + 8) return;
+        const yInPage = ((nodeTop % pagePxHeight) + pagePxHeight) % pagePxHeight;
+        if (yInPage <= topPad + 8) return false;
         const delta = Math.ceil(pagePxHeight - yInPage + topPad);
         const win = measureIframe.contentWindow || window;
         const currentMargin = parseFloat(win.getComputedStyle(node).marginTop) || 0;
@@ -255,47 +255,64 @@ export async function exportEditorialToPdf(params: {
         if (adjId) {
           marginAdjustments.set(adjId, nextMargin);
         }
+        return true;
       };
 
-      const topPad = isMobile ? 28 : 48;
-      const bottomGuard = isMobile ? 28 : 44;
+      const topPad = isMobile ? 36 : 56;
+      const bottomGuard = isMobile ? 36 : 56;
       const usablePageHeight = pagePxHeight - topPad - bottomGuard;
 
       const sections = Array.from(mEl.querySelectorAll<HTMLElement>('[data-pdf-section]'));
-      for (const section of sections) {
-        const docTop = mEl.getBoundingClientRect().top;
-        const rect = section.getBoundingClientRect();
-        const top = rect.top - docTop;
-        const height = rect.height;
-        if (height <= 0) continue;
+      // Executa até 3 passagens de estabilização até que ZERO seções ou blocos atômicos cruzem qualquer quebra de página
+      for (let pass = 0; pass < 3; pass++) {
+        let movedAny = false;
 
-        const yInPage = top % pagePxHeight;
-        const remaining = pagePxHeight - yInPage - bottomGuard;
+        for (const section of sections) {
+          const docTop = mEl.getBoundingClientRect().top;
+          const rect = section.getBoundingClientRect();
+          const top = rect.top - docTop;
+          const height = rect.height;
+          if (height <= 0) continue;
 
-        if (height <= remaining) {
-          continue;
-        }
+          const yInPage = ((top % pagePxHeight) + pagePxHeight) % pagePxHeight;
+          const remaining = pagePxHeight - yInPage - bottomGuard;
 
-        if (height <= usablePageHeight) {
-          pushNodeToNextPage(section, topPad);
-        } else {
-          if (yInPage > topPad + 140) {
-            pushNodeToNextPage(section, topPad);
+          if (height <= remaining) {
+            continue;
           }
-          const atomics = Array.from(section.querySelectorAll<HTMLElement>('[data-pdf-atomic="true"]'));
-          for (const atomic of atomics) {
-            const curDocTop = mEl.getBoundingClientRect().top;
-            const aRect = atomic.getBoundingClientRect();
-            const aTop = aRect.top - curDocTop;
-            const aHeight = aRect.height;
-            if (aHeight <= 0 || aHeight > usablePageHeight) continue;
-            const aYInPage = aTop % pagePxHeight;
-            const aRemaining = pagePxHeight - aYInPage - bottomGuard;
-            if (aHeight > aRemaining) {
-              pushNodeToNextPage(atomic, topPad);
+
+          if (height <= usablePageHeight) {
+            if (pushNodeToNextPage(section, topPad)) {
+              movedAny = true;
+            }
+          } else {
+            if (yInPage > topPad + 80) {
+              if (pushNodeToNextPage(section, topPad)) {
+                movedAny = true;
+              }
+            }
+            const atomics = Array.from(
+              section.querySelectorAll<HTMLElement>('[data-pdf-atomic="true"]')
+            ).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+
+            for (const atomic of atomics) {
+              const curDocTop = mEl.getBoundingClientRect().top;
+              const aRect = atomic.getBoundingClientRect();
+              const aTop = aRect.top - curDocTop;
+              const aHeight = aRect.height;
+              if (aHeight <= 0 || aHeight > usablePageHeight) continue;
+              const aYInPage = ((aTop % pagePxHeight) + pagePxHeight) % pagePxHeight;
+              const aRemaining = pagePxHeight - aYInPage - bottomGuard;
+              if (aHeight > aRemaining) {
+                if (pushNodeToNextPage(atomic, topPad)) {
+                  movedAny = true;
+                }
+              }
             }
           }
         }
+
+        if (!movedAny) break;
       }
 
       void mEl.offsetHeight;
@@ -308,7 +325,7 @@ export async function exportEditorialToPdf(params: {
       const contentHeight = maxContentBottom > 0 ? maxContentBottom + bottomGuard : mEl.scrollHeight;
       totalPages = Math.max(1, Math.ceil(contentHeight / pagePxHeight));
       // Subtrai 2px da altura total para evitar que arredondamentos do jsPDF criem 1 página vazia extra
-      exactTotalHeight = totalPages * pagePxHeight - 2;
+      exactTotalHeight = Math.floor(totalPages * pagePxHeight) - 2;
     }
   } finally {
     measureIframe.remove();
@@ -361,9 +378,11 @@ export async function exportEditorialToPdf(params: {
           });
         }
 
-        // 2. Garantir dimensões exatas, aplicar as quebras de página medidas e remover clipping nos ancestrais
-        const clonedEl = clonedDoc.getElementById('editorial-doc');
-        if (clonedEl) {
+        // 2. Garantir dimensões exatas, aplicar as quebras de página medidas e remover clipping nos ancestrais.
+        // IMPORTANTE: html2pdf clona #editorial-doc dentro de .html2pdf__container, gerando DOIS nós com id="editorial-doc".
+        // Usar querySelectorAll garante que o clone dentro de .html2pdf__container (que é o realmente renderizado) receba os ajustes!
+        const clonedEls = Array.from(clonedDoc.querySelectorAll<HTMLElement>('#editorial-doc'));
+        for (const clonedEl of clonedEls) {
           clonedEl.style.width = `${targetPxWidth}px`;
           clonedEl.style.minWidth = `${targetPxWidth}px`;
           clonedEl.style.maxWidth = `${targetPxWidth}px`;
@@ -385,11 +404,13 @@ export async function exportEditorialToPdf(params: {
 
           let parent = clonedEl.parentElement;
           while (parent && parent !== clonedDoc.body) {
-            parent.style.maxWidth = 'none';
-            parent.style.overflow = 'visible';
-            parent.style.width = 'auto';
-            parent.style.padding = '0';
-            parent.style.margin = '0';
+            if (!parent.classList.contains('html2pdf__container')) {
+              parent.style.maxWidth = 'none';
+              parent.style.overflow = 'visible';
+              parent.style.width = 'auto';
+              parent.style.padding = '0';
+              parent.style.margin = '0';
+            }
             parent = parent.parentElement;
           }
         }

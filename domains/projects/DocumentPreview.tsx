@@ -466,11 +466,14 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
       {/* 3. CALENDÁRIO DIÁRIO */}
       {settings.showDays && (
         <section className="space-y-20 mb-24 relative z-10">
-          <h2 className={`text-[10px] font-bold tracking-[0.4em] uppercase mb-0 flex items-center gap-4`} style={{ color: settings.colorTitle }}>
-            PLANO DE EXECUÇÃO <span className={`h-px flex-1`} style={{ backgroundColor: docBorderColor }}></span>
-          </h2>
           {doc.sessions.map((sessionPlan, idx) => (
-            <div key={idx} data-pdf-section="session" className={`border-t pt-12 relative overflow-hidden`} style={{ borderColor: docBorderColor }}>
+            <div key={idx} data-pdf-section="session" className={`relative overflow-hidden`}>
+              {idx === 0 && (
+                <h2 className={`text-[10px] font-bold tracking-[0.4em] uppercase mb-10 flex items-center gap-4`} style={{ color: settings.colorTitle }}>
+                  PLANO DE EXECUÇÃO <span className={`h-px flex-1`} style={{ backgroundColor: docBorderColor }}></span>
+                </h2>
+              )}
+              <div className={`border-t pt-12 relative`} style={{ borderColor: docBorderColor }}>
               
               {settings.watermarkImage && (
                 <img 
@@ -572,7 +575,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                       onDuplicateSession={onDuplicateSession}
                       onCopyText={handleCopyText}
                     >
-                      <div className={`p-6 border-l-4 break-words`} style={{ backgroundColor: settings.colorCard, color: settings.colorCardText, borderColor: settings.colorCardAccent }}>
+                      <div data-pdf-atomic="true" className={`p-6 border-l-4 break-words`} style={{ backgroundColor: settings.colorCard, color: settings.colorCardText, borderColor: settings.colorCardAccent }}>
                         <RunaSectionHoverCard
                           disabled={!isInteractive}
                           eyebrow="DIREÇÃO DE ARTE"
@@ -610,7 +613,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                     onDuplicateSession={onDuplicateSession}
                     onCopyText={handleCopyText}
                   >
-                    <div className={`p-8 shadow-2xl break-words page-break-avoid`} style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
+                    <div data-pdf-atomic="true" className={`p-8 shadow-2xl break-words page-break-avoid`} style={{ backgroundColor: settings.colorTitle, color: settings.colorBackground }}>
                       <p className={`text-[9px] font-bold uppercase tracking-[0.4em] mb-6 border-b pb-2`} style={{ borderColor: settings.colorBackground }}>
                         STORIES SUGERIDOS
                       </p>
@@ -651,7 +654,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                         onDuplicateSession={onDuplicateSession}
                         onCopyText={handleCopyText}
                       >
-                        <div className="mb-10 p-6 border-l-4 break-words" style={{ backgroundColor: settings.colorBackground, borderColor: settings.colorTitle }}>
+                        <div data-pdf-atomic="true" className="mb-10 p-6 border-l-4 break-words" style={{ backgroundColor: settings.colorBackground, borderColor: settings.colorTitle }}>
                           <p className="text-[9px] uppercase font-bold mb-2 tracking-[0.2em] opacity-60">GANCHO (0-3s)</p>
                           <p className={`doc-heading text-xl md:text-2xl italic tracking-tight break-words`}>
                             "
@@ -799,7 +802,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                       onDuplicateSession={onDuplicateSession}
                       onCopyText={handleCopyText}
                     >
-                      <div className={`border shadow-2xl page-break-avoid overflow-hidden border-t-8`} style={{ backgroundColor: settings.colorCard, borderColor: settings.colorTitle, color: settings.colorCardText }}>
+                      <div data-pdf-atomic="true" className={`border shadow-2xl page-break-avoid overflow-hidden border-t-8`} style={{ backgroundColor: settings.colorCard, borderColor: settings.colorTitle, color: settings.colorCardText }}>
                         <div className="p-4 sm:p-8 md:p-10 grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-8 items-stretch">
                           <div className="md:col-span-5 space-y-6 flex flex-col justify-center">
                              <p className={`text-[10px] uppercase font-bold opacity-50`}>VISUAL CONCEPT</p>
@@ -861,6 +864,7 @@ const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                   </InteractiveBlock>
                   </div>
                 </div>
+              </div>
               </div>
             </div>
           ))}
