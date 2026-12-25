@@ -1,0 +1,1301 @@
+[
+  {
+    "index": 0,
+    "id": "",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1501
+    },
+    "bg": "rgb(245, 240, 230)",
+    "items": [
+      {
+        "depth": 1,
+        "tag": "DIV",
+        "cls": "",
+        "text": "PARA SOCIAL MEDIAS E DESIGNERS",
+        "rect": {
+          "x": 552,
+          "y": 214,
+          "w": 336,
+          "h": 31
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "9999px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 2,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "TESTAR GRÁTIS",
+        "rect": {
+          "x": 499,
+          "y": 720,
+          "w": 241,
+          "h": 56
+        },
+        "bg": "rgb(26, 24, 23)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 2,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "Ver como funciona",
+        "rect": {
+          "x": 758,
+          "y": 721,
+          "w": 182,
+          "h": 54
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 2,
+        "tag": "DIV",
+        "cls": "",
+        "text": "USERUNA.COM · PRÉVIA VER COMPLETO (50S)",
+        "rect": {
+          "x": 290,
+          "y": 876,
+          "w": 860,
+          "h": 525
+        },
+        "bg": "rgb(22, 20, 19)",
+        "radius": "20px",
+        "border": "2px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 4,
+        "tag": "VIDEO",
+        "cls": "",
+        "text": "",
+        "rect": {
+          "x": 306,
+          "y": 919,
+          "w": 828,
+          "h": 466
+        },
+        "bg": "rgb(22, 20, 19)",
+        "radius": "12px",
+        "border": "0px rgb(229, 231, 235)"
+      },
+      {
+        "depth": 4,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "VER COMPLETO (50S)",
+        "rect": {
+          "x": 947,
+          "y": 1340,
+          "w": 175,
+          "h": 33
+        },
+        "bg": "rgba(22, 20, 19, 0.86)",
+        "radius": "9999px",
+        "border": "1px rgba(245, 240, 230, 0.25)"
+      }
+    ]
+  },
+  {
+    "index": 1,
+    "id": "solucao",
+    "rect": {
+      "x": 0,
+      "y": 1501,
+      "w": 1440,
+      "h": 836
+    },
+    "bg": "rgb(235, 228, 215)",
+    "items": [
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "01 Nicho Em que mercado seu cliente atua?",
+        "rect": {
+          "x": 144,
+          "y": 1953,
+          "w": 216,
+          "h": 263
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "14px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 4,
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "rect": {
+          "x": 229,
+          "y": 1990,
+          "w": 46,
+          "h": 46
+        },
+        "bg": "rgb(245, 240, 230)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "02 Público Quem ele quer atingir? O que essa pessoa deseja e teme?",
+        "rect": {
+          "x": 378,
+          "y": 1953,
+          "w": 216,
+          "h": 263
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "14px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 4,
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "rect": {
+          "x": 463,
+          "y": 1990,
+          "w": 46,
+          "h": 46
+        },
+        "bg": "rgb(245, 240, 230)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "03 Dores Qual problema o conteúdo precisa resolver?",
+        "rect": {
+          "x": 612,
+          "y": 1953,
+          "w": 216,
+          "h": 263
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "14px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 4,
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "rect": {
+          "x": 697,
+          "y": 1990,
+          "w": 46,
+          "h": 46
+        },
+        "bg": "rgb(245, 240, 230)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "04 Objetivo Alcance, autoridade ou venda? O que vamos medir?",
+        "rect": {
+          "x": 846,
+          "y": 1953,
+          "w": 216,
+          "h": 263
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "14px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 4,
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "rect": {
+          "x": 931,
+          "y": 1990,
+          "w": 46,
+          "h": 46
+        },
+        "bg": "rgb(245, 240, 230)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "05 Tom de voz Como a marca fala?",
+        "rect": {
+          "x": 1080,
+          "y": 1953,
+          "w": 216,
+          "h": 263
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "14px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 4,
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "rect": {
+          "x": 1165,
+          "y": 1990,
+          "w": 46,
+          "h": 46
+        },
+        "bg": "rgb(245, 240, 230)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      }
+    ]
+  },
+  {
+    "index": 2,
+    "id": "",
+    "rect": {
+      "x": 0,
+      "y": 2337,
+      "w": 1440,
+      "h": 904
+    },
+    "bg": "rgb(22, 20, 19)",
+    "items": [
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "Diretor Criativo CUIDA DO IMPACTO Ganchos que seguram o scroll Legenda",
+        "rect": {
+          "x": 269,
+          "y": 2819,
+          "w": 440,
+          "h": 299
+        },
+        "bg": "rgb(31, 28, 26)",
+        "radius": "14px",
+        "border": "1px rgb(51, 46, 43)"
+      },
+      {
+        "depth": 5,
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "rect": {
+          "x": 308,
+          "y": 2868,
+          "w": 44,
+          "h": 44
+        },
+        "bg": "rgb(22, 20, 19)",
+        "radius": "10px",
+        "border": "1px rgb(51, 46, 43)"
+      },
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "Arquiteto Editorial CUIDA DA ORGANIZAÇÃO Ordem e hierarquia do conteúd",
+        "rect": {
+          "x": 731,
+          "y": 2819,
+          "w": 440,
+          "h": 299
+        },
+        "bg": "rgb(31, 28, 26)",
+        "radius": "14px",
+        "border": "1px rgb(51, 46, 43)"
+      },
+      {
+        "depth": 5,
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "rect": {
+          "x": 770,
+          "y": 2868,
+          "w": 44,
+          "h": 44
+        },
+        "bg": "rgb(22, 20, 19)",
+        "radius": "10px",
+        "border": "1px rgb(51, 46, 43)"
+      }
+    ]
+  },
+  {
+    "index": 3,
+    "id": "presets",
+    "rect": {
+      "x": 0,
+      "y": 3242,
+      "w": 1440,
+      "h": 1040
+    },
+    "bg": "rgb(245, 240, 230)",
+    "items": [
+      {
+        "depth": 2,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "CLASSIC GOLD",
+        "rect": {
+          "x": 294,
+          "y": 3708,
+          "w": 161,
+          "h": 39
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "10px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 2,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "DARK ONYX",
+        "rect": {
+          "x": 465,
+          "y": 3708,
+          "w": 139,
+          "h": 39
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "10px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 2,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "MODERN OBSIDIAN",
+        "rect": {
+          "x": 614,
+          "y": 3708,
+          "w": 189,
+          "h": 39
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "10px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 2,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "LUXURY CREAM",
+        "rect": {
+          "x": 813,
+          "y": 3708,
+          "w": 164,
+          "h": 39
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "10px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 2,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "MINIMAL SAND",
+        "rect": {
+          "x": 987,
+          "y": 3708,
+          "w": 159,
+          "h": 39
+        },
+        "bg": "rgb(26, 24, 23)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 2,
+        "tag": "DIV",
+        "cls": "",
+        "text": "ESTILO MINIMALISTA MINIMAL SAND Tons terrosos e tipografia limpa. Para",
+        "rect": {
+          "x": 330,
+          "y": 3782,
+          "w": 780,
+          "h": 376
+        },
+        "bg": "rgb(237, 228, 211)",
+        "radius": "14px",
+        "border": "2px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "MINIMAL · SESSÃO 05 ARQUITETURA · BEM-ESTAR · ESSÊNCIA ESTILO MINIMALI",
+        "rect": {
+          "x": 382,
+          "y": 3979,
+          "w": 676,
+          "h": 77
+        },
+        "bg": "rgb(250, 246, 238)",
+        "radius": "10px",
+        "border": "1px rgba(107, 84, 62, 0.26)"
+      },
+      {
+        "depth": 4,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "ESTILO MINIMALISTA",
+        "rect": {
+          "x": 890,
+          "y": 4004,
+          "w": 147,
+          "h": 26
+        },
+        "bg": "rgb(107, 84, 62)",
+        "radius": "6px",
+        "border": "0px rgb(229, 231, 235)"
+      },
+      {
+        "depth": 4,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "TIPOGRAFIA LIMPA E BEM ESPAÇADA",
+        "rect": {
+          "x": 382,
+          "y": 4079,
+          "w": 255,
+          "h": 29
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "border": "1px rgba(107, 84, 62, 0.26)"
+      },
+      {
+        "depth": 4,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "ESTILO MINIMALISTA",
+        "rect": {
+          "x": 645,
+          "y": 4079,
+          "w": 159,
+          "h": 29
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "border": "1px rgba(107, 84, 62, 0.26)"
+      },
+      {
+        "depth": 4,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "PALETA PRONTA PARA O CLIENTE",
+        "rect": {
+          "x": 813,
+          "y": 4079,
+          "w": 233,
+          "h": 29
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "6px",
+        "border": "1px rgba(107, 84, 62, 0.26)"
+      }
+    ]
+  },
+  {
+    "index": 4,
+    "id": "recursos",
+    "rect": {
+      "x": 0,
+      "y": 4282,
+      "w": 1440,
+      "h": 1002
+    },
+    "bg": "rgb(250, 247, 242)",
+    "items": [
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "VÍDEO Reels Gancho de 3 segundos, cenas numeradas, CTA e sugestão de á",
+        "rect": {
+          "x": 160,
+          "y": 4830,
+          "w": 265,
+          "h": 330
+        },
+        "bg": "rgb(245, 240, 230)",
+        "radius": "14px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 6,
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "rect": {
+          "x": 189,
+          "y": 4867,
+          "w": 42,
+          "h": 42
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 6,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "VÍDEO",
+        "rect": {
+          "x": 337,
+          "y": 4867,
+          "w": 59,
+          "h": 25
+        },
+        "bg": "rgb(235, 228, 215)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "GANCHO 3S",
+        "rect": {
+          "x": 189,
+          "y": 5070,
+          "w": 78,
+          "h": 24
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "CENAS",
+        "rect": {
+          "x": 273,
+          "y": 5070,
+          "w": 52,
+          "h": 24
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "ÁUDIO",
+        "rect": {
+          "x": 189,
+          "y": 5099,
+          "w": 52,
+          "h": 24
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "CARROSSEL Carrossel Briefing tela a tela, com texto, direção de arte e",
+        "rect": {
+          "x": 445,
+          "y": 4830,
+          "w": 265,
+          "h": 330
+        },
+        "bg": "rgb(245, 240, 230)",
+        "radius": "14px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 6,
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "rect": {
+          "x": 474,
+          "y": 4867,
+          "w": 42,
+          "h": 42
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 6,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "CARROSSEL",
+        "rect": {
+          "x": 592,
+          "y": 4867,
+          "w": 89,
+          "h": 25
+        },
+        "bg": "rgb(235, 228, 215)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "TELA A TELA",
+        "rect": {
+          "x": 474,
+          "y": 5040,
+          "w": 91,
+          "h": 24
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "TEXTO",
+        "rect": {
+          "x": 571,
+          "y": 5040,
+          "w": 52,
+          "h": 24
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "DIREÇÃO DE ARTE",
+        "rect": {
+          "x": 474,
+          "y": 5070,
+          "w": 117,
+          "h": 24
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "HIERARQUIA",
+        "rect": {
+          "x": 474,
+          "y": 5099,
+          "w": 85,
+          "h": 24
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "POST Posts e memes Composição, copy e paleta prontos para a criação. C",
+        "rect": {
+          "x": 730,
+          "y": 4830,
+          "w": 265,
+          "h": 330
+        },
+        "bg": "rgb(245, 240, 230)",
+        "radius": "14px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 6,
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "rect": {
+          "x": 759,
+          "y": 4867,
+          "w": 42,
+          "h": 42
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 6,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "POST",
+        "rect": {
+          "x": 914,
+          "y": 4867,
+          "w": 52,
+          "h": 25
+        },
+        "bg": "rgb(235, 228, 215)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "COMPOSIÇÃO",
+        "rect": {
+          "x": 759,
+          "y": 5070,
+          "w": 85,
+          "h": 24
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "COPY",
+        "rect": {
+          "x": 850,
+          "y": 5070,
+          "w": 46,
+          "h": 24
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "PALETA",
+        "rect": {
+          "x": 902,
+          "y": 5070,
+          "w": 59,
+          "h": 24
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "FORMATO",
+        "rect": {
+          "x": 759,
+          "y": 5099,
+          "w": 65,
+          "h": 24
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "STORIES Stories Sequências de 3 a 5, com narrativa, CTA e horário suge",
+        "rect": {
+          "x": 1015,
+          "y": 4830,
+          "w": 265,
+          "h": 330
+        },
+        "bg": "rgb(245, 240, 230)",
+        "radius": "14px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 6,
+        "tag": "DIV",
+        "cls": "",
+        "text": "",
+        "rect": {
+          "x": 1044,
+          "y": 4867,
+          "w": 42,
+          "h": 42
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 6,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "STORIES",
+        "rect": {
+          "x": 1177,
+          "y": 4867,
+          "w": 74,
+          "h": 25
+        },
+        "bg": "rgb(235, 228, 215)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "3 A 5 STORIES",
+        "rect": {
+          "x": 1044,
+          "y": 5070,
+          "w": 104,
+          "h": 24
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "NARRATIVA",
+        "rect": {
+          "x": 1154,
+          "y": 5070,
+          "w": 78,
+          "h": 24
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "HORÁRIO",
+        "rect": {
+          "x": 1089,
+          "y": 5099,
+          "w": 65,
+          "h": 24
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      }
+    ]
+  },
+  {
+    "index": 5,
+    "id": "planos",
+    "rect": {
+      "x": 0,
+      "y": 5284,
+      "w": 1440,
+      "h": 1719
+    },
+    "bg": "rgb(245, 240, 230)",
+    "items": [
+      {
+        "depth": 2,
+        "tag": "DIV",
+        "cls": "",
+        "text": "MENSAL ANUAL -19%",
+        "rect": {
+          "x": 595,
+          "y": 5731,
+          "w": 250,
+          "h": 52
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "9999px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 3,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "MENSAL",
+        "rect": {
+          "x": 602,
+          "y": 5738,
+          "w": 99,
+          "h": 37
+        },
+        "bg": "rgb(26, 24, 23)",
+        "radius": "9999px",
+        "border": "0px rgb(245, 240, 230)"
+      },
+      {
+        "depth": 3,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "ANUAL -19%",
+        "rect": {
+          "x": 706,
+          "y": 5737,
+          "w": 132,
+          "h": 40
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "9999px",
+        "border": "0px rgb(87, 82, 76)"
+      },
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "1 A 3 CLIENTES Essencial Para quem atende de 1 a 3 clientes. R$ 47 /mê",
+        "rect": {
+          "x": 160,
+          "y": 5834,
+          "w": 359,
+          "h": 751
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "14px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "COMEÇAR NO ESSENCIAL",
+        "rect": {
+          "x": 195,
+          "y": 6499,
+          "w": 289,
+          "h": 49
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "MAIS ESCOLHIDO 4 A 15 CLIENTES Estrategista Para quem atende de 4 a 15",
+        "rect": {
+          "x": 541,
+          "y": 5834,
+          "w": 359,
+          "h": 751
+        },
+        "bg": "rgb(22, 20, 19)",
+        "radius": "14px",
+        "border": "2px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 5,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "ASSINAR ESTRATEGISTA",
+        "rect": {
+          "x": 577,
+          "y": 6498,
+          "w": 287,
+          "h": 49
+        },
+        "bg": "rgb(245, 240, 230)",
+        "radius": "10px",
+        "border": "1px rgb(245, 240, 230)"
+      },
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "AGÊNCIAS E CONSULTORIAS Agência Para agências e consultorias. R$ 197 /",
+        "rect": {
+          "x": 921,
+          "y": 5834,
+          "w": 359,
+          "h": 751
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "14px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 5,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "ASSINAR AGÊNCIA",
+        "rect": {
+          "x": 956,
+          "y": 6499,
+          "w": 289,
+          "h": 49
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 2,
+        "tag": "DIV",
+        "cls": "",
+        "text": "TESTE GRÁTIS · R$ 0 SEM CARTÃO DE CRÉDITO Quer testar antes? Crie sua ",
+        "rect": {
+          "x": 160,
+          "y": 6621,
+          "w": 1120,
+          "h": 173
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "14px",
+        "border": "1px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 5,
+        "tag": "SPAN",
+        "cls": "",
+        "text": "TESTE GRÁTIS · R$ 0",
+        "rect": {
+          "x": 193,
+          "y": 6650,
+          "w": 170,
+          "h": 25
+        },
+        "bg": "rgb(235, 228, 215)",
+        "radius": "6px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 3,
+        "tag": "A",
+        "cls": "",
+        "text": "TESTAR GRÁTIS →",
+        "rect": {
+          "x": 1073,
+          "y": 6684,
+          "w": 174,
+          "h": 47
+        },
+        "bg": "rgb(26, 24, 23)",
+        "radius": "10px",
+        "border": "1px rgb(26, 24, 23)"
+      }
+    ]
+  },
+  {
+    "index": 6,
+    "id": "",
+    "rect": {
+      "x": 0,
+      "y": 7003,
+      "w": 1440,
+      "h": 770
+    },
+    "bg": "rgb(22, 20, 19)",
+    "items": []
+  },
+  {
+    "index": 7,
+    "id": "",
+    "rect": {
+      "x": 0,
+      "y": 7773,
+      "w": 1440,
+      "h": 1029
+    },
+    "bg": "rgb(235, 228, 215)",
+    "items": [
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "ANTES Entrega comum Lista de ideias soltas em documento de texto ou pl",
+        "rect": {
+          "x": 230,
+          "y": 8225,
+          "w": 479,
+          "h": 456
+        },
+        "bg": "rgb(250, 247, 242)",
+        "radius": "14px",
+        "border": "1px rgb(221, 213, 199)"
+      },
+      {
+        "depth": 3,
+        "tag": "DIV",
+        "cls": "",
+        "text": "DEPOIS Com o Dossiê Runa Dossiê Runa completo: estratégia, cronograma,",
+        "rect": {
+          "x": 731,
+          "y": 8225,
+          "w": 479,
+          "h": 456
+        },
+        "bg": "rgb(22, 20, 19)",
+        "radius": "14px",
+        "border": "2px rgb(26, 24, 23)"
+      }
+    ]
+  },
+  {
+    "index": 8,
+    "id": "faq",
+    "rect": {
+      "x": 0,
+      "y": 8802,
+      "w": 1440,
+      "h": 904
+    },
+    "bg": "rgb(245, 240, 230)",
+    "items": [
+      {
+        "depth": 4,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "Preciso saber usar IA?",
+        "rect": {
+          "x": 360,
+          "y": 9138,
+          "w": 720,
+          "h": 74
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "border": "0px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 4,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "Meus dados e os dos meus clientes estão seguros?",
+        "rect": {
+          "x": 360,
+          "y": 9212,
+          "w": 720,
+          "h": 74
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "border": "0px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 4,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "Posso colocar minha marca no documento?",
+        "rect": {
+          "x": 360,
+          "y": 9287,
+          "w": 720,
+          "h": 74
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "border": "0px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 4,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "Qual a diferença para geradores de post?",
+        "rect": {
+          "x": 360,
+          "y": 9362,
+          "w": 720,
+          "h": 74
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "border": "0px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 4,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "Funciona para qualquer nicho?",
+        "rect": {
+          "x": 360,
+          "y": 9436,
+          "w": 720,
+          "h": 74
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "border": "0px rgb(26, 24, 23)"
+      },
+      {
+        "depth": 4,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "Posso trocar o preset depois?",
+        "rect": {
+          "x": 360,
+          "y": 9511,
+          "w": 720,
+          "h": 74
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "border": "0px rgb(26, 24, 23)"
+      }
+    ]
+  },
+  {
+    "index": 9,
+    "id": "",
+    "rect": {
+      "x": 0,
+      "y": 9706,
+      "w": 1440,
+      "h": 799
+    },
+    "bg": "rgb(22, 20, 19)",
+    "items": [
+      {
+        "depth": 2,
+        "tag": "BUTTON",
+        "cls": "",
+        "text": "TESTAR GRÁTIS",
+        "rect": {
+          "x": 599,
+          "y": 10248,
+          "w": 241,
+          "h": 56
+        },
+        "bg": "rgb(245, 240, 230)",
+        "radius": "10px",
+        "border": "1px rgb(245, 240, 230)"
+      }
+    ]
+  }
+]

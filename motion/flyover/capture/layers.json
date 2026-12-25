@@ -1,0 +1,629 @@
+{
+  "page": {
+    "width": 1440,
+    "height": 10628,
+    "dpr": 2,
+    "splitY": 5314,
+    "overlap": 32,
+    "bands": [
+      {
+        "file": "page_band_0.png",
+        "y0": 0,
+        "y1": 5314,
+        "capY0": 0,
+        "capY1": 5346
+      },
+      {
+        "file": "page_band_1.png",
+        "y0": 5314,
+        "y1": 10628,
+        "capY0": 5282,
+        "capY1": 10628
+      }
+    ]
+  },
+  "landmarks": {
+    "hero_h1": {
+      "x": 240,
+      "y": 279,
+      "w": 960,
+      "h": 176,
+      "cy": 367
+    },
+    "sec2_h2": {
+      "x": 380,
+      "y": 1704,
+      "w": 680,
+      "h": 130,
+      "cy": 1769
+    },
+    "sec3_h2": {
+      "x": 370,
+      "y": 2544,
+      "w": 700,
+      "h": 130,
+      "cy": 2608
+    },
+    "presets_h2": {
+      "x": 390,
+      "y": 3448,
+      "w": 660,
+      "h": 130,
+      "cy": 3513
+    },
+    "recursos_h2": {
+      "x": 360,
+      "y": 4489,
+      "w": 720,
+      "h": 194,
+      "cy": 4586
+    },
+    "planos_h2": {
+      "x": 380,
+      "y": 5495,
+      "w": 680,
+      "h": 130,
+      "cy": 5560
+    },
+    "manifesto_h2": {
+      "x": 260,
+      "y": 7220,
+      "w": 920,
+      "h": 276,
+      "cy": 7358
+    },
+    "compare_h2": {
+      "x": 410,
+      "y": 7976,
+      "w": 620,
+      "h": 112,
+      "cy": 8033
+    },
+    "faq_h2": {
+      "x": 360,
+      "y": 9004,
+      "w": 720,
+      "h": 78,
+      "cy": 9043
+    },
+    "footer_h2": {
+      "x": 310,
+      "y": 9944,
+      "w": 820,
+      "h": 173,
+      "cy": 10030
+    },
+    "hero_section": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1501,
+      "cy": 751
+    }
+  },
+  "pad": 28,
+  "layers": [
+    {
+      "id": "hero-badge",
+      "group": "hero",
+      "role": "hero-chip",
+      "x": 552,
+      "y": 214,
+      "w": 336,
+      "h": 31,
+      "radius": 9999,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 524,
+        "y": 186,
+        "w": 392,
+        "h": 87
+      },
+      "file": "layers/hero-badge.png"
+    },
+    {
+      "id": "hero-cta",
+      "group": "hero",
+      "role": "hero-button",
+      "x": 499,
+      "y": 720,
+      "w": 241,
+      "h": 56,
+      "radius": 10,
+      "bg": "rgb(26, 24, 23)",
+      "clip": {
+        "x": 471,
+        "y": 692,
+        "w": 297,
+        "h": 112
+      },
+      "file": "layers/hero-cta.png"
+    },
+    {
+      "id": "hero-cta-secondary",
+      "group": "hero",
+      "role": "hero-chip",
+      "x": 758,
+      "y": 721,
+      "w": 182,
+      "h": 54,
+      "radius": 10,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 730,
+        "y": 693,
+        "w": 238,
+        "h": 110
+      },
+      "file": "layers/hero-cta-secondary.png"
+    },
+    {
+      "id": "hero-mockup",
+      "group": "hero",
+      "role": "hero-mockup",
+      "x": 290,
+      "y": 876,
+      "w": 860,
+      "h": 525,
+      "radius": 20,
+      "bg": "rgb(22, 20, 19)",
+      "clip": {
+        "x": 262,
+        "y": 848,
+        "w": 916,
+        "h": 581
+      },
+      "file": "layers/hero-mockup.png"
+    },
+    {
+      "id": "solucao-card-0",
+      "group": "solucao",
+      "role": "sec2-chip-fly",
+      "x": 144,
+      "y": 1953,
+      "w": 216,
+      "h": 263,
+      "radius": 14,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 116,
+        "y": 1925,
+        "w": 272,
+        "h": 319
+      },
+      "file": "layers/solucao-card-0.png"
+    },
+    {
+      "id": "solucao-card-1",
+      "group": "solucao",
+      "role": "sec2-feature",
+      "x": 378,
+      "y": 1953,
+      "w": 216,
+      "h": 263,
+      "radius": 14,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 350,
+        "y": 1925,
+        "w": 272,
+        "h": 319
+      },
+      "file": "layers/solucao-card-1.png"
+    },
+    {
+      "id": "solucao-card-2",
+      "group": "solucao",
+      "role": "sec2-feature",
+      "x": 612,
+      "y": 1953,
+      "w": 216,
+      "h": 263,
+      "radius": 14,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 584,
+        "y": 1925,
+        "w": 272,
+        "h": 319
+      },
+      "file": "layers/solucao-card-2.png"
+    },
+    {
+      "id": "solucao-card-3",
+      "group": "solucao",
+      "role": "sec2-feature",
+      "x": 846,
+      "y": 1953,
+      "w": 216,
+      "h": 263,
+      "radius": 14,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 818,
+        "y": 1925,
+        "w": 272,
+        "h": 319
+      },
+      "file": "layers/solucao-card-3.png"
+    },
+    {
+      "id": "solucao-card-4",
+      "group": "solucao",
+      "role": "sec2-chip-fly",
+      "x": 1080,
+      "y": 1953,
+      "w": 216,
+      "h": 263,
+      "radius": 14,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 1052,
+        "y": 1925,
+        "w": 272,
+        "h": 319
+      },
+      "file": "layers/solucao-card-4.png"
+    },
+    {
+      "id": "spec-card-0",
+      "group": "especialistas",
+      "role": "card-float",
+      "x": 269,
+      "y": 2819,
+      "w": 440,
+      "h": 299,
+      "radius": 14,
+      "bg": "rgb(31, 28, 26)",
+      "clip": {
+        "x": 241,
+        "y": 2791,
+        "w": 496,
+        "h": 355
+      },
+      "file": "layers/spec-card-0.png"
+    },
+    {
+      "id": "spec-card-1",
+      "group": "especialistas",
+      "role": "card-float",
+      "x": 731,
+      "y": 2819,
+      "w": 440,
+      "h": 299,
+      "radius": 14,
+      "bg": "rgb(31, 28, 26)",
+      "clip": {
+        "x": 703,
+        "y": 2791,
+        "w": 496,
+        "h": 355
+      },
+      "file": "layers/spec-card-1.png"
+    },
+    {
+      "id": "preset-chip-0",
+      "group": "presets",
+      "role": "chip-wave",
+      "x": 294,
+      "y": 3708,
+      "w": 161,
+      "h": 39,
+      "radius": 10,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 266,
+        "y": 3680,
+        "w": 217,
+        "h": 95
+      },
+      "file": "layers/preset-chip-0.png"
+    },
+    {
+      "id": "preset-chip-1",
+      "group": "presets",
+      "role": "chip-wave",
+      "x": 465,
+      "y": 3708,
+      "w": 139,
+      "h": 39,
+      "radius": 10,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 437,
+        "y": 3680,
+        "w": 195,
+        "h": 95
+      },
+      "file": "layers/preset-chip-1.png"
+    },
+    {
+      "id": "preset-chip-2",
+      "group": "presets",
+      "role": "chip-wave",
+      "x": 614,
+      "y": 3708,
+      "w": 189,
+      "h": 39,
+      "radius": 10,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 586,
+        "y": 3680,
+        "w": 245,
+        "h": 95
+      },
+      "file": "layers/preset-chip-2.png"
+    },
+    {
+      "id": "preset-chip-3",
+      "group": "presets",
+      "role": "chip-wave",
+      "x": 813,
+      "y": 3708,
+      "w": 164,
+      "h": 39,
+      "radius": 10,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 785,
+        "y": 3680,
+        "w": 220,
+        "h": 95
+      },
+      "file": "layers/preset-chip-3.png"
+    },
+    {
+      "id": "preset-chip-4",
+      "group": "presets",
+      "role": "chip-wave",
+      "x": 987,
+      "y": 3708,
+      "w": 159,
+      "h": 39,
+      "radius": 10,
+      "bg": "rgb(26, 24, 23)",
+      "clip": {
+        "x": 959,
+        "y": 3680,
+        "w": 215,
+        "h": 95
+      },
+      "file": "layers/preset-chip-4.png"
+    },
+    {
+      "id": "preset-card",
+      "group": "presets",
+      "role": "card-float",
+      "x": 330,
+      "y": 3782,
+      "w": 780,
+      "h": 376,
+      "radius": 14,
+      "bg": "rgb(237, 228, 211)",
+      "clip": {
+        "x": 302,
+        "y": 3754,
+        "w": 836,
+        "h": 432
+      },
+      "file": "layers/preset-card.png"
+    },
+    {
+      "id": "format-card-0",
+      "group": "recursos",
+      "role": "card-float",
+      "x": 160,
+      "y": 4830,
+      "w": 265,
+      "h": 330,
+      "radius": 14,
+      "bg": "rgb(245, 240, 230)",
+      "clip": {
+        "x": 132,
+        "y": 4802,
+        "w": 321,
+        "h": 386
+      },
+      "file": "layers/format-card-0.png"
+    },
+    {
+      "id": "format-card-1",
+      "group": "recursos",
+      "role": "card-float",
+      "x": 445,
+      "y": 4830,
+      "w": 265,
+      "h": 330,
+      "radius": 14,
+      "bg": "rgb(245, 240, 230)",
+      "clip": {
+        "x": 417,
+        "y": 4802,
+        "w": 321,
+        "h": 386
+      },
+      "file": "layers/format-card-1.png"
+    },
+    {
+      "id": "format-card-2",
+      "group": "recursos",
+      "role": "card-float",
+      "x": 730,
+      "y": 4830,
+      "w": 265,
+      "h": 330,
+      "radius": 14,
+      "bg": "rgb(245, 240, 230)",
+      "clip": {
+        "x": 702,
+        "y": 4802,
+        "w": 321,
+        "h": 386
+      },
+      "file": "layers/format-card-2.png"
+    },
+    {
+      "id": "format-card-3",
+      "group": "recursos",
+      "role": "card-float",
+      "x": 1015,
+      "y": 4830,
+      "w": 265,
+      "h": 330,
+      "radius": 14,
+      "bg": "rgb(245, 240, 230)",
+      "clip": {
+        "x": 987,
+        "y": 4802,
+        "w": 321,
+        "h": 386
+      },
+      "file": "layers/format-card-3.png"
+    },
+    {
+      "id": "planos-toggle",
+      "group": "planos",
+      "role": "chip-lift",
+      "x": 595,
+      "y": 5731,
+      "w": 250,
+      "h": 52,
+      "radius": 9999,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 567,
+        "y": 5703,
+        "w": 306,
+        "h": 108
+      },
+      "file": "layers/planos-toggle.png"
+    },
+    {
+      "id": "plan-card-0",
+      "group": "planos",
+      "role": "plan-side",
+      "x": 160,
+      "y": 5834,
+      "w": 359,
+      "h": 751,
+      "radius": 14,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 132,
+        "y": 5806,
+        "w": 415,
+        "h": 807
+      },
+      "file": "layers/plan-card-0.png"
+    },
+    {
+      "id": "plan-card-1",
+      "group": "planos",
+      "role": "plan-hero",
+      "x": 541,
+      "y": 5834,
+      "w": 359,
+      "h": 751,
+      "radius": 14,
+      "bg": "rgb(22, 20, 19)",
+      "clip": {
+        "x": 513,
+        "y": 5806,
+        "w": 415,
+        "h": 807
+      },
+      "file": "layers/plan-card-1.png"
+    },
+    {
+      "id": "plan-card-2",
+      "group": "planos",
+      "role": "plan-side",
+      "x": 921,
+      "y": 5834,
+      "w": 359,
+      "h": 751,
+      "radius": 14,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 893,
+        "y": 5806,
+        "w": 415,
+        "h": 807
+      },
+      "file": "layers/plan-card-2.png"
+    },
+    {
+      "id": "trial-banner",
+      "group": "planos",
+      "role": "card-float",
+      "x": 160,
+      "y": 6621,
+      "w": 1120,
+      "h": 173,
+      "radius": 14,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 132,
+        "y": 6593,
+        "w": 1176,
+        "h": 229
+      },
+      "file": "layers/trial-banner.png"
+    },
+    {
+      "id": "compare-card-0",
+      "group": "comparativo",
+      "role": "testimonial-slab",
+      "x": 230,
+      "y": 8225,
+      "w": 479,
+      "h": 456,
+      "radius": 14,
+      "bg": "rgb(250, 247, 242)",
+      "clip": {
+        "x": 202,
+        "y": 8197,
+        "w": 535,
+        "h": 512
+      },
+      "file": "layers/compare-card-0.png"
+    },
+    {
+      "id": "compare-card-1",
+      "group": "comparativo",
+      "role": "testimonial-slab",
+      "x": 731,
+      "y": 8225,
+      "w": 479,
+      "h": 456,
+      "radius": 14,
+      "bg": "rgb(22, 20, 19)",
+      "clip": {
+        "x": 703,
+        "y": 8197,
+        "w": 535,
+        "h": 512
+      },
+      "file": "layers/compare-card-1.png"
+    },
+    {
+      "id": "footer-cta",
+      "group": "footer",
+      "role": "cta-float",
+      "x": 599,
+      "y": 10248,
+      "w": 241,
+      "h": 56,
+      "radius": 10,
+      "bg": "rgb(245, 240, 230)",
+      "clip": {
+        "x": 571,
+        "y": 10220,
+        "w": 297,
+        "h": 112
+      },
+      "file": "layers/footer-cta.png"
+    }
+  ]
+}

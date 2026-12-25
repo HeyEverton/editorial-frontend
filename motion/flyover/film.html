@@ -1,0 +1,1791 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Runa — 3D Landing Page Fly-Over</title>
+<link rel="stylesheet" href="./fonts/local-fonts.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1440px;
+    height: 1152px;
+    overflow: hidden;
+    background: #f9fbfb;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: geometricPrecision;
+  }
+  #stage {
+    position: relative;
+    width: 1440px;
+    height: 1152px;
+    overflow: hidden;
+  }
+  #gl {
+    position: absolute;
+    inset: 0;
+    width: 1440px;
+    height: 1152px;
+    display: block;
+  }
+  /* End-card typography layer — strictly hidden until t >= 10.02s */
+  #endcard-ui {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+  }
+  #badge-pill {
+    position: absolute;
+    top: 44px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 18px 8px 14px;
+    background: #ffffff;
+    border: 1px solid rgba(22, 20, 19, 0.08);
+    border-radius: 9999px;
+    box-shadow: 0 6px 24px rgba(26, 33, 51, 0.07), 0 1px 2px rgba(26, 33, 51, 0.04);
+    font-family: 'Geist', sans-serif;
+    font-weight: 500;
+    font-size: 21px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: #161413;
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+  #badge-pill .pill-icon {
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #161413;
+  }
+  #badge-pill .pill-icon svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+  }
+  #title-wrap {
+    position: absolute;
+    top: 100px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    padding: 0 60px;
+  }
+  #line1 {
+    font-family: 'Geist', sans-serif;
+    font-weight: 500;
+    font-size: 74px;
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+    color: #161413;
+    white-space: nowrap;
+  }
+  #line2 {
+    margin-top: 2px;
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 82px;
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+    color: #8b8b92;
+    white-space: nowrap;
+  }
+  .w {
+    display: inline-block;
+    opacity: 0;
+    will-change: transform, opacity, filter;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" width="1440" height="1152"></canvas>
+  <div id="endcard-ui">
+    <div id="badge-pill">
+      <span class="pill-icon" id="pill-icon-slot"></span>
+      <span>Runa</span>
+    </div>
+    <div id="title-wrap">
+      <div id="line1"></div>
+      <div id="line2"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const W = 1440;
+const H = 1152;
+const DUR = 14.5;
+const FOCAL = 1880.0;
+const DEG = Math.PI / 180;
+
+// ============================================================
+// Math & Easing helpers (100% deterministic from t)
+// ============================================================
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (e0, e1, x) => {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const smootherstep = (e0, e1, x) => {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * t * (t * (t * 6 - 15) + 10);
+};
+const easeOutCubic = x => {
+  const t = clamp(x, 0, 1);
+  return 1 - (1 - t) * (1 - t) * (1 - t);
+};
+const easeInOutQuad = x => {
+  const t = clamp(x, 0, 1);
+  return t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+};
+// Smooth bump 0 -> 1 -> 0 across [tIn0..tIn1] hold [tIn1..tOut0] -> [tOut0..tOut1]
+const envelope = (t, tIn0, tIn1, tOut0, tOut1) => {
+  if (t <= tIn0 || t >= tOut1) return 0;
+  if (t < tIn1) return smootherstep(tIn0, tIn1, t);
+  if (t > tOut0) return 1 - smootherstep(tOut0, tOut1, t);
+  return 1;
+};
+
+// ============================================================
+// Populate End Card DOM words (PT-BR)
+// ============================================================
+const LINE1_TEXT = 'Chega de juntar várias IAs';
+const LINE2_TEXT = 'Entregue um dossiê pronto.';
+
+const line1El = document.getElementById('line1');
+const line2El = document.getElementById('line2');
+const badgeEl = document.getElementById('badge-pill');
+const endcardUi = document.getElementById('endcard-ui');
+
+const makeWords = (container, text) => {
+  container.innerHTML = '';
+  return text.split(' ').map((word, idx, arr) => {
+    const span = document.createElement('span');
+    span.className = 'w';
+    span.textContent = word;
+    container.appendChild(span);
+    if (idx < arr.length - 1) container.appendChild(document.createTextNode(' '));
+    return span;
+  });
+};
+const line1Words = makeWords(line1El, LINE1_TEXT);
+const line2Words = makeWords(line2El, LINE2_TEXT);
+
+// ============================================================
+// WebGL2 Setup
+// ============================================================
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl2', {
+  alpha: false,
+  antialias: false,
+  depth: false,
+  stencil: false,
+  premultipliedAlpha: false,
+  preserveDrawingBuffer: true,
+  powerPreference: 'high-performance'
+});
+if (!gl) throw new Error('WebGL2 unavailable');
+
+const anisoExt = gl.getExtension('EXT_texture_filter_anisotropic');
+const maxAniso = anisoExt ? Math.min(16, gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0;
+const floatBufExt = gl.getExtension('EXT_color_buffer_float');
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    throw new Error(gl.getShaderInfoLog(s) + '\n' + src);
+  }
+  return s;
+}
+
+function createProgram(vsSrc, fsSrc) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    throw new Error(gl.getProgramInfoLog(p));
+  }
+  const uniforms = {};
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) {
+    const info = gl.getActiveUniform(p, i);
+    uniforms[info.name] = gl.getUniformLocation(p, info.name);
+  }
+  return { prog: p, u: uniforms };
+}
+
+// Shared unit quad vertex buffer: (aPos in [-0.5, 0.5], aUv in [0, 1])
+const quadVao = gl.createVertexArray();
+gl.bindVertexArray(quadVao);
+const quadBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+  -0.5, -0.5, 0, 0,
+   0.5, -0.5, 1, 0,
+  -0.5,  0.5, 0, 1,
+   0.5,  0.5, 1, 1,
+]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
+gl.enableVertexAttribArray(1);
+gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+gl.bindVertexArray(null);
+
+// Fullscreen triangle/quad buffer: ndc [-1, 1], uv [0, 1]
+const fsVao = gl.createVertexArray();
+gl.bindVertexArray(fsVao);
+const fsBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, fsBuf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+  -1, -1, 0, 0,
+   1, -1, 1, 0,
+  -1,  1, 0, 1,
+   1,  1, 1, 1,
+]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
+gl.enableVertexAttribArray(1);
+gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+gl.bindVertexArray(null);
+
+// ============================================================
+// Offscreen Scene FBO (1440x1152 RGBA8 with mipmaps for floor/page DoF)
+// ============================================================
+const sceneTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+const sceneFbo = gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFbo);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sceneTex, 0);
+if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+  throw new Error('Scene FBO incomplete');
+}
+
+// Subframe FBO (RGBA8) & Motion-Blur Accumulation FBO (RGBA16F when supported) for 16-subframe GPU motion blur
+const frameTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, frameTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+const frameFbo = gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER, frameFbo);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, frameTex, 0);
+
+const accumTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, accumTex);
+if (floatBufExt) {
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, W, H, 0, gl.RGBA, gl.HALF_FLOAT, null);
+} else {
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+}
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+const accumFbo = gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER, accumFbo);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, accumTex, 0);
+if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+  throw new Error('Accum FBO incomplete');
+}
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+// Simple fullscreen scaled-copy shader for GPU motion-blur accumulation & final blit
+const progBlit = createProgram(`#version 300 es
+layout(location=0) in vec2 aPos;
+layout(location=1) in vec2 aUv;
+out vec2 vUv;
+void main() {
+  vUv = aUv;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`, `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uTex;
+uniform float uWeight;
+out vec4 fragColor;
+void main() {
+  vec4 c = texture(uTex, vUv);
+  fragColor = vec4(c.rgb * uWeight, 1.0);
+}`);
+
+// ============================================================
+// Shaders
+// ============================================================
+
+// 1. Studio Floor Radial Gradient (#f9fbfb middle -> #f2f3f6 corners)
+const progFloor = createProgram(`#version 300 es
+layout(location=0) in vec2 aPos;
+layout(location=1) in vec2 aUv;
+out vec2 vUv;
+void main() {
+  vUv = aUv;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`, `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
+void main() {
+  vec2 d = (vUv - 0.5) * 2.0;
+  float r = clamp(length(d) / 1.41421356, 0.0, 1.0);
+  float t = smoothstep(0.0, 1.0, r);
+  vec3 cMid = vec3(249.0, 251.0, 251.0) / 255.0; // #f9fbfb
+  vec3 cCor = vec3(242.0, 243.0, 246.0) / 255.0; // #f2f3f6
+  vec3 col = mix(cMid, cCor, t);
+  fragColor = vec4(col, 1.0);
+}`);
+
+// 2. Soft wide studio floor shadow around the page rounded-rect footprint
+const progPageShadow = createProgram(`#version 300 es
+layout(location=0) in vec2 aPos;
+layout(location=1) in vec2 aUv;
+uniform vec2 uPageOrigin; // center (0, maskH/2)
+uniform vec2 uQuadSize;   // padded quad size in page px
+uniform vec3 uCamPos;
+uniform float uCosTilt;
+uniform float uSinTilt;
+uniform float uFocal;
+uniform vec2 uRes;
+out vec2 vPagePos;
+void main() {
+  vec2 worldXY = uPageOrigin + aPos * uQuadSize;
+  vPagePos = worldXY;
+  vec3 d = vec3(worldXY, 0.0) - uCamPos;
+  float cx = d.x;
+  float cy = -d.y * uCosTilt + d.z * uSinTilt;
+  float cz = -d.y * uSinTilt - d.z * uCosTilt;
+  float nearP = 10.0, farP = 60000.0;
+  float clipZ = (cz * (farP + nearP) - 2.0 * farP * nearP) / (farP - nearP);
+  gl_Position = vec4((2.0 * uFocal / uRes.x) * cx, (2.0 * uFocal / uRes.y) * cy, clipZ, cz);
+}`, `#version 300 es
+precision highp float;
+in vec2 vPagePos;
+uniform vec2 uRectHalf;   // (720, maskH/2)
+uniform vec2 uRectCenter; // (0, maskH/2)
+uniform float uRadius;
+uniform vec2 uShadowOffset;
+uniform float uBlurWide;
+uniform float uBlurTight;
+uniform float uOpacityWide;
+uniform float uOpacityTight;
+uniform float uMaskInterior; // 1.0 during dive to avoid darkening semi-transparent fading bottom
+out vec4 fragColor;
+
+float sdRoundBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + vec2(r);
+  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+
+void main() {
+  vec2 p = vPagePos - uRectCenter - uShadowOffset;
+  float d = sdRoundBox(p, uRectHalf, uRadius);
+  float sWide = 1.0 - smoothstep(-uBlurWide * 0.25, uBlurWide, d);
+  sWide = sWide * sWide;
+  float dTight = sdRoundBox(vPagePos - uRectCenter - uShadowOffset * 0.35, uRectHalf, uRadius);
+  float sTight = 1.0 - smoothstep(-uBlurTight * 0.2, uBlurTight, dTight);
+  sTight = sTight * sTight;
+  float a = clamp(sWide * uOpacityWide + sTight * uOpacityTight, 0.0, 0.42);
+  if (uMaskInterior > 0.001) {
+    float dPage = sdRoundBox(vPagePos - uRectCenter, uRectHalf, uRadius);
+    float outsideOnly = smoothstep(-2.0, 3.0, dPage);
+    a *= mix(1.0, outsideOnly, uMaskInterior);
+  }
+  vec3 col = vec3(26.0, 33.0, 51.0) / 255.0; // #1a2133
+  fragColor = vec4(col * a, a);
+}`);
+
+// 3. Page Base Quad (2 seamless overlapping textures + rounded-rect mask morph + below-hero fade)
+const progPage = createProgram(`#version 300 es
+layout(location=0) in vec2 aPos;
+layout(location=1) in vec2 aUv;
+uniform vec2 uPageSize; // (1440, H_page)
+uniform vec3 uCamPos;
+uniform float uCosTilt;
+uniform float uSinTilt;
+uniform float uFocal;
+uniform vec2 uRes;
+out vec2 vPagePos; // x in [-720, 720], y in [0, H_page]
+void main() {
+  float px = aPos.x * uPageSize.x;
+  float py = aUv.y * uPageSize.y;
+  vPagePos = vec2(px, py);
+  vec3 d = vec3(px, py, 0.0) - uCamPos;
+  float cx = d.x;
+  float cy = -d.y * uCosTilt + d.z * uSinTilt;
+  float cz = -d.y * uSinTilt - d.z * uCosTilt;
+  float nearP = 10.0, farP = 60000.0;
+  float clipZ = (cz * (farP + nearP) - 2.0 * farP * nearP) / (farP - nearP);
+  gl_Position = vec4((2.0 * uFocal / uRes.x) * cx, (2.0 * uFocal / uRes.y) * cy, clipZ, cz);
+}`, `#version 300 es
+precision highp float;
+in vec2 vPagePos;
+uniform sampler2D uBand0;
+uniform sampler2D uBand1;
+uniform float uPageW;
+uniform float uSplitY;
+uniform vec2 uBand0Range; // (capY0, capY1)
+uniform vec2 uBand1Range; // (capY0, capY1)
+uniform float uMaskH;
+uniform float uMaskR;
+uniform float uHeroCutY;
+uniform float uBelowHeroFade; // 1.0 = visible, 0.0 = completely faded below hero
+out vec4 fragColor;
+
+float sdRoundBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + vec2(r);
+  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+
+void main() {
+  float u = (vPagePos.x + uPageW * 0.5) / uPageW;
+  float v0 = (vPagePos.y - uBand0Range.x) / (uBand0Range.y - uBand0Range.x);
+  float v1 = (vPagePos.y - uBand1Range.x) / (uBand1Range.y - uBand1Range.x);
+
+  // Sample both bands seamlessly across splitY (both have identical pixels in overlap)
+  vec4 c0 = texture(uBand0, vec2(u, clamp(v0, 0.0, 1.0)));
+  vec4 c1 = texture(uBand1, vec2(u, clamp(v1, 0.0, 1.0)));
+  float blend = smoothstep(uSplitY - 2.0, uSplitY + 2.0, vPagePos.y);
+  vec4 col = mix(c0, c1, blend);
+
+  // Haze-first fade for everything below hero during the dive
+  if (uBelowHeroFade < 0.999) {
+    float below = smoothstep(uHeroCutY - 40.0, uHeroCutY + 60.0, vPagePos.y);
+    float f = mix(1.0, uBelowHeroFade, below);
+    vec3 haze = vec3(249.0, 251.0, 251.0) / 255.0;
+    float hazeMix = smoothstep(0.18, 1.0, f);
+    float alphaCut = smoothstep(0.0, 0.22, f);
+    col.rgb = mix(haze * col.a, col.rgb, hazeMix);
+    col *= alphaCut;
+  }
+
+  // Analytical anti-aliased rounded-rect mask
+  vec2 center = vec2(0.0, uMaskH * 0.5);
+  vec2 halfExt = vec2(uPageW * 0.5, uMaskH * 0.5);
+  float sd = sdRoundBox(vPagePos - center, halfExt, uMaskR);
+  float fw = max(fwidth(sd), 0.75);
+  float mask = 1.0 - smoothstep(-fw * 0.5, fw * 0.75, sd);
+  if (mask <= 0.001) discard;
+
+  fragColor = col * mask;
+}`);
+
+// 4. Cast Shadow of a lifted piece on the floor (z = 0), flat #1a2133, 24-tap disc blur, 26% opacity
+const progCastShadow = createProgram(`#version 300 es
+layout(location=0) in vec2 aPos;
+layout(location=1) in vec2 aUv;
+uniform vec2 uCenter;    // shadow center on floor (cx + 0.10z, cy + 4 + 0.36z)
+uniform vec2 uTexWorld;  // texture image size in page px (clipped width, height * cos(tiltX))
+uniform float uPadExpand; // extra page px beyond texture for blur spread
+uniform float uRotZ;     // optional 2D Z rotation (for logo tiles)
+uniform vec3 uCamPos;
+uniform float uCosTilt;
+uniform float uSinTilt;
+uniform float uFocal;
+uniform vec2 uRes;
+out vec2 vUv;
+out vec2 vPagePos;
+void main() {
+  vec2 fullSize = uTexWorld + vec2(uPadExpand * 2.0);
+  vec2 local = aPos * fullSize;
+  float cr = cos(uRotZ), sr = sin(uRotZ);
+  vec2 rotLocal = vec2(local.x * cr - local.y * sr, local.x * sr + local.y * cr);
+  vec2 worldXY = uCenter + rotLocal;
+  vPagePos = worldXY;
+  vUv = local / uTexWorld + 0.5;
+  vec3 d = vec3(worldXY, 0.0) - uCamPos;
+  float cx = d.x;
+  float cy = -d.y * uCosTilt + d.z * uSinTilt;
+  float cz = -d.y * uSinTilt - d.z * uCosTilt;
+  float nearP = 10.0, farP = 60000.0;
+  float clipZ = (cz * (farP + nearP) - 2.0 * farP * nearP) / (farP - nearP);
+  gl_Position = vec4((2.0 * uFocal / uRes.x) * cx, (2.0 * uFocal / uRes.y) * cy, clipZ, cz);
+}`, `#version 300 es
+precision highp float;
+in vec2 vUv;
+in vec2 vPagePos;
+uniform sampler2D uTex;
+uniform vec2 uTexWorld;
+uniform vec2 uTexSize;
+uniform float uBlurPx; // 7 + 0.5*z in page px
+uniform float uOpacity;
+uniform float uMaxLod;
+uniform float uMaskH;
+uniform float uMaskR;
+uniform float uClipToPage; // 1.0 if shadow should clip to page or 0.0 if cast onto floor too
+out vec4 fragColor;
+
+void main() {
+  const int TAPS = 24;
+  const float GA = 2.39996323;
+  vec2 blurUv = vec2(uBlurPx) / max(uTexWorld, vec2(1.0));
+  float texelsPerPagePx = max(uTexSize.x / max(uTexWorld.x, 1.0), uTexSize.y / max(uTexWorld.y, 1.0));
+  float lod = clamp(log2(max(1.0, uBlurPx * texelsPerPagePx * 0.35)), 0.0, uMaxLod);
+
+  float acc = 0.0;
+  for (int i = 0; i < TAPS; i++) {
+    float r = sqrt((float(i) + 0.5) / float(TAPS));
+    float ang = float(i) * GA;
+    vec2 su = vUv + vec2(cos(ang), sin(ang)) * r * blurUv;
+    if (su.x >= 0.0 && su.x <= 1.0 && su.y >= 0.0 && su.y <= 1.0) {
+      acc += textureLod(uTex, su, lod).a;
+    }
+  }
+  float a = (acc / float(TAPS)) * uOpacity;
+  if (a < 0.001) discard;
+  vec3 col = vec3(26.0, 33.0, 51.0) / 255.0; // #1a2133
+  fragColor = vec4(col * a, a);
+}`);
+
+// 5. Pass 2: Full-Screen 40-Tap Golden-Angle DoF on Floor + Page FBO
+const progFloorDof = createProgram(`#version 300 es
+layout(location=0) in vec2 aPos;
+layout(location=1) in vec2 aUv;
+out vec2 vUv;
+void main() {
+  vUv = aUv;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`, `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uSceneTex;
+uniform vec2 uRes;
+uniform float uFocal;
+uniform float uDist;
+uniform float uFocus;
+uniform float uCosTilt;
+uniform float uSinTilt;
+out vec4 fragColor;
+
+void main() {
+  // Exact ray-plane depth for z = 0 floor at this screen pixel
+  float vScreen = (vUv.y - 0.5) * uRes.y; // +576 top, -576 bottom
+  float denom = max(uFocal * uCosTilt - vScreen * uSinTilt, 1.0);
+  float depth = (uDist * uFocal * uCosTilt) / denom;
+
+  float blurPx = (depth < uFocus)
+    ? 75.0 * (uFocus - depth) / max(depth, 1.0)
+    : 6.0 * (depth - uFocus) / max(depth, 1.0);
+  blurPx = clamp(blurPx, 0.0, 120.0);
+
+  if (blurPx < 0.35) {
+    fragColor = textureLod(uSceneTex, vUv, 0.0);
+    return;
+  }
+
+  const int TAPS = 40;
+  const float GA = 2.39996323;
+  float lod = clamp(log2(max(1.0, blurPx * 0.28)), 0.0, 7.0);
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < TAPS; i++) {
+    float r = sqrt((float(i) + 0.5) / float(TAPS)) * blurPx;
+    float a = float(i) * GA;
+    vec2 off = vec2(cos(a), sin(a)) * r / uRes;
+    acc += textureLod(uSceneTex, clamp(vUv + off, vec2(0.0005), vec2(0.9995)), lod);
+  }
+  fragColor = acc / float(TAPS);
+}`);
+
+// 6. Pass 3: Lifted 3D Quad (page layers & logo tiles) with Per-Pixel 40-Tap Golden-Angle DoF
+const progPiece = createProgram(`#version 300 es
+layout(location=0) in vec2 aPos;
+layout(location=1) in vec2 aUv;
+uniform vec3 uCenter;      // world (cx, cy, z)
+uniform vec2 uTexWorld;    // world (w, h) covered by texture [0..1]
+uniform float uPadExpand;  // extra local world px on each side for bokeh halo
+uniform float uStandAngle; // rotation about horizontal middle axis (radians, top edge rises toward lens)
+uniform float uRotZ;       // optional in-plane Z rotation (radians, for logo tiles)
+uniform vec3 uCamPos;
+uniform float uCosTilt;
+uniform float uSinTilt;
+uniform float uFocal;
+uniform vec2 uRes;
+out vec2 vUv;
+out float vDepth;
+out vec2 vPageXY;
+void main() {
+  vec2 fullSize = uTexWorld + vec2(uPadExpand * 2.0);
+  vec2 local = aPos * fullSize;
+  // UV before rotation so [0,1] maps strictly to uTexWorld
+  vUv = local / uTexWorld + 0.5;
+
+  // Apply in-plane Z rotation first (for logo tiles)
+  float cr = cos(uRotZ), sr = sin(uRotZ);
+  vec2 rxy = vec2(local.x * cr - local.y * sr, local.x * sr + local.y * cr);
+
+  // Stand up by turning about its own middle: top edge (rxy.y < 0) rises (+z) toward lens
+  float ca = cos(uStandAngle), sa = sin(uStandAngle);
+  vec3 worldPos = vec3(
+    uCenter.x + rxy.x,
+    uCenter.y + rxy.y * ca,
+    uCenter.z - rxy.y * sa
+  );
+  vPageXY = worldPos.xy;
+
+  vec3 d = worldPos - uCamPos;
+  float cx = d.x;
+  float cy = -d.y * uCosTilt + d.z * uSinTilt;
+  float cz = -d.y * uSinTilt - d.z * uCosTilt;
+  vDepth = cz;
+  float nearP = 10.0, farP = 60000.0;
+  float clipZ = (cz * (farP + nearP) - 2.0 * farP * nearP) / (farP - nearP);
+  gl_Position = vec4((2.0 * uFocal / uRes.x) * cx, (2.0 * uFocal / uRes.y) * cy, clipZ, cz);
+}`, `#version 300 es
+precision highp float;
+in vec2 vUv;
+in float vDepth;
+in vec2 vPageXY;
+uniform sampler2D uTex;
+uniform vec2 uTexSize;
+uniform float uMaxLod;
+uniform float uFocus;
+uniform float uFade;        // 1.0 = opaque, <1.0 uses haze-first fade
+uniform vec3 uHazeColor;    // #f9fbfb
+uniform float uUsePageMask; // 1.0 during dive for hero pieces
+uniform float uPageW;
+uniform float uMaskH;
+uniform float uMaskR;
+out vec4 fragColor;
+
+float sdRoundBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + vec2(r);
+  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+
+void main() {
+  if (vDepth < 20.0) discard;
+
+  float blurPx = (vDepth < uFocus)
+    ? 75.0 * (uFocus - vDepth) / max(vDepth, 1.0)
+    : 6.0 * (vDepth - uFocus) / max(vDepth, 1.0);
+  blurPx = clamp(blurPx, 0.0, 120.0);
+
+  vec4 col;
+  if (blurPx < 0.35) {
+    if (vUv.x < 0.0 || vUv.x > 1.0 || vUv.y < 0.0 || vUv.y > 1.0) discard;
+    col = texture(uTex, vUv);
+  } else {
+    vec2 dUVdx = dFdx(vUv);
+    vec2 dUVdy = dFdy(vUv);
+    float maxStep = 0.08;
+    dUVdx = clamp(dUVdx, vec2(-maxStep), vec2(maxStep));
+    dUVdy = clamp(dUVdy, vec2(-maxStep), vec2(maxStep));
+
+    // Smooth cinema bokeh: 128 taps on large foreground bokeh (>22px), 40 taps on mild blur, mip LOD matched to tap spacing
+    float texelsPerPx = max(length(dUVdx * uTexSize), length(dUVdy * uTexSize));
+    const float GA = 2.39996323;
+    vec4 acc = vec4(0.0);
+    if (blurPx > 22.0) {
+      const int TAPS_HI = 128;
+      float tapSpacing = (2.0 * blurPx) / sqrt(float(TAPS_HI));
+      float maxSafeLod = max(0.0, uMaxLod - 4.3);
+      float lod = clamp(log2(max(1.0, tapSpacing * texelsPerPx * 0.90)), 0.0, maxSafeLod);
+      for (int i = 0; i < TAPS_HI; i++) {
+        float r = sqrt((float(i) + 0.5) / float(TAPS_HI)) * blurPx;
+        float a = float(i) * GA;
+        vec2 off = vec2(cos(a), sin(a)) * r;
+        vec2 su = vUv + dUVdx * off.x + dUVdy * off.y;
+        if (su.x >= 0.0 && su.x <= 1.0 && su.y >= 0.0 && su.y <= 1.0) {
+          acc += textureLod(uTex, su, lod);
+        }
+      }
+      col = acc / float(TAPS_HI);
+    } else {
+      const int TAPS = 40;
+      float tapSpacing = (2.0 * blurPx) / sqrt(float(TAPS));
+      float maxSafeLod = max(0.0, uMaxLod - 4.3);
+      float lod = clamp(log2(max(1.0, tapSpacing * texelsPerPx * 0.85)), 0.0, maxSafeLod);
+      for (int i = 0; i < TAPS; i++) {
+        float r = sqrt((float(i) + 0.5) / float(TAPS)) * blurPx;
+        float a = float(i) * GA;
+        vec2 off = vec2(cos(a), sin(a)) * r;
+        vec2 su = vUv + dUVdx * off.x + dUVdy * off.y;
+        if (su.x >= 0.0 && su.x <= 1.0 && su.y >= 0.0 && su.y <= 1.0) {
+          acc += textureLod(uTex, su, lod);
+        }
+      }
+      col = acc / float(TAPS);
+    }
+  }
+
+  if (col.a < 0.002) discard;
+
+  // Optional rounded-rect page mask (keeps hero layers aligned with morphed card corners)
+  if (uUsePageMask > 0.5) {
+    vec2 center = vec2(0.0, uMaskH * 0.5);
+    vec2 halfExt = vec2(uPageW * 0.5, uMaskH * 0.5);
+    float sd = sdRoundBox(vPageXY - center, halfExt, uMaskR);
+    float fw = max(fwidth(sd), 0.75);
+    float mask = 1.0 - smoothstep(-fw * 0.5, fw * 0.75, sd);
+    col *= mask;
+  }
+
+  // Haze-first fade (<gotchas>: fade into haze color first, cut to transparent only at the very end)
+  if (uFade < 0.999) {
+    float hazeMix = smoothstep(0.18, 1.0, uFade);
+    float alphaCut = smoothstep(0.0, 0.22, uFade);
+    col.rgb = mix(uHazeColor * col.a, col.rgb, hazeMix);
+    col *= alphaCut;
+  }
+
+  if (col.a < 0.002) discard;
+  fragColor = col;
+}`);
+
+// 7. 34px White 3D Extruded Bottom Edge for the lifted Testimonial / Comparison Slab
+const progSlabEdge = createProgram(`#version 300 es
+layout(location=0) in vec2 aPos;
+layout(location=1) in vec2 aUv;
+uniform vec3 uCenter;      // front-face center (cx, cy, z)
+uniform vec2 uCardSize;    // actual card (w, h)
+uniform float uThickness;  // 34.0
+uniform float uStandAngle; // radians
+uniform vec3 uCamPos;
+uniform float uCosTilt;
+uniform float uSinTilt;
+uniform float uFocal;
+uniform vec2 uRes;
+out vec2 vUv;
+out float vDepth;
+void main() {
+  vUv = aUv;
+  float ca = cos(uStandAngle), sa = sin(uStandAngle);
+  // Front bottom edge center: (cx, cy + (h/2)*ca, z - (h/2)*sa)
+  // Front outward normal: N = (0, sa, ca)
+  // Extrude backward along -N from t=0 (front bottom) to t=uThickness (back bottom)
+  float t = aUv.y * uThickness;
+  float halfW = uCardSize.x * 0.5 - 6.0; // subtle inset matching card corner radius
+  vec3 worldPos = vec3(
+    uCenter.x + aPos.x * (halfW * 2.0),
+    uCenter.y + (uCardSize.y * 0.5) * ca - t * sa,
+    uCenter.z - (uCardSize.y * 0.5) * sa - t * ca
+  );
+  vec3 d = worldPos - uCamPos;
+  float cx = d.x;
+  float cy = -d.y * uCosTilt + d.z * uSinTilt;
+  float cz = -d.y * uSinTilt - d.z * uCosTilt;
+  vDepth = cz;
+  float nearP = 10.0, farP = 60000.0;
+  float clipZ = (cz * (farP + nearP) - 2.0 * farP * nearP) / (farP - nearP);
+  gl_Position = vec4((2.0 * uFocal / uRes.x) * cx, (2.0 * uFocal / uRes.y) * cy, clipZ, cz);
+}`, `#version 300 es
+precision highp float;
+in vec2 vUv;
+in float vDepth;
+uniform float uOpacity;
+uniform float uFocus;
+out vec4 fragColor;
+void main() {
+  if (vDepth < 20.0 || uOpacity < 0.002) discard;
+  // Crisp architectural matte white edge with subtle bevel shading & soft end rounding
+  vec3 topCol = vec3(0.99, 0.99, 0.995);
+  vec3 botCol = vec3(0.89, 0.90, 0.925);
+  vec3 col = mix(topCol, botCol, smoothstep(0.0, 1.0, vUv.y));
+  // Subtle specular lip right near front crease
+  col += vec3(0.025) * (1.0 - smoothstep(0.0, 0.14, vUv.y));
+  // Soft corner feather on left/right edges
+  float side = smoothstep(0.0, 0.025, vUv.x) * (1.0 - smoothstep(0.975, 1.0, vUv.x));
+  float a = side * uOpacity;
+  fragColor = vec4(col * a, a);
+}`);
+
+// ============================================================
+// Texture Loading (Mipmaps + 16x Anisotropic Filtering + Premultiplied Alpha)
+// ============================================================
+async function loadTexture(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
+  const blob = await res.blob();
+  const bmp = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (anisoExt && maxAniso > 0) {
+    gl.texParameterf(gl.TEXTURE_2D, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
+  }
+  const w = bmp.width, h = bmp.height;
+  const maxLod = Math.floor(Math.log2(Math.max(w, h)));
+  bmp.close();
+  return { tex, w, h, maxLod };
+}
+
+// ============================================================
+// State & Manifest Loading
+// ============================================================
+let MANIFEST = null;
+let PAGE_W = 1440;
+let PAGE_H = 10628;
+let band0Tex = null;
+let band1Tex = null;
+let logoDarkTex = null;
+let logoLightTex = null;
+let layerEntries = [];
+
+// Precomputed flight speed integration table (dt = 0.001s)
+const DT = 0.001;
+const N_STEPS = 9500;
+const flightYTable = new Float64Array(N_STEPS + 1);
+const riseLogTable = new Float64Array(1501); // 7.75..9.25 (1.50s)
+
+// Calibrated from real page landmarks in layers.json
+let LOOK_Y0 = 795;
+let V_CRUISE = 1325;
+let D_OVERHEAD = 18708.5;
+const D_START = 1360.0;
+const D_FLIGHT_END = 1700.0;
+const D_CARD = (FOCAL * 1440.0) / 1018.0; // 2659.332 -> exact 1018px wide hero card!
+const V_TOP_END = H * 0.5 - 283.0;        // +293px -> top edge at y=283!
+const V_BOT_PIN = -(H * 0.5 - 42.0);      // -534px -> bottom edge 42px above frame bottom!
+const HERO_MASK_H = 1470.0;               // hero height in page px
+const HERO_MASK_R = 38.0 / (1018.0 / 1440.0); // 53.753 page px == 38 screen px!
+
+function speedNorm(t) {
+  if (t <= 0) return 0;
+  if (t < 0.60) return 0.5 * smoothstep(0.0, 0.60, t);
+  if (t < 1.25) return 0.5;
+  if (t < 1.60) return 0.5 + 0.5 * smoothstep(1.25, 1.60, t);
+  if (t < 7.30) return 1.0;
+  if (t < 8.30) return 1.0 - 0.88 * smoothstep(7.30, 8.30, t);
+  if (t < 8.70) return 0.12 * (1.0 - smoothstep(8.30, 8.70, t));
+  return 0.0;
+}
+
+function riseTrapezoidSpeed(u) {
+  // u in [0, 1.50] representing t - 7.75
+  // speeding up 7.75-8.35 (0..0.60), even 8.35-8.95 (0.60..1.20), slowing to stop 8.95-9.25 (1.20..1.50)
+  if (u <= 0 || u >= 1.50) return 0;
+  if (u < 0.60) return smoothstep(0.0, 0.60, u);
+  if (u <= 1.20) return 1.0;
+  return 1.0 - smoothstep(1.20, 1.50, u);
+}
+
+function buildMotionTables() {
+  // Integrate normalized flight speed via trapezoidal rule
+  const normInt = new Float64Array(N_STEPS + 1);
+  normInt[0] = 0;
+  for (let i = 1; i <= N_STEPS; i++) {
+    const t0 = (i - 1) * DT;
+    const t1 = i * DT;
+    normInt[i] = normInt[i - 1] + 0.5 * (speedNorm(t0) + speedNorm(t1)) * DT;
+  }
+
+  // Exact analytical calibration:
+  // Hit Section 2 title center at t = 1.60s AND Footer CTA title center at t = 8.00s!
+  const ySec2 = MANIFEST.landmarks.sec2_h2 ? MANIFEST.landmarks.sec2_h2.cy : 1769;
+  const yFoot = MANIFEST.landmarks.footer_h2 ? MANIFEST.landmarks.footer_h2.cy : 10030;
+  const i16 = normInt[1600]; // integral 0..1.60s
+  const i80 = normInt[8000]; // integral 0..8.00s
+  V_CRUISE = (yFoot - ySec2) / (i80 - i16);
+  LOOK_Y0 = ySec2 - V_CRUISE * i16;
+
+  for (let i = 0; i <= N_STEPS; i++) {
+    flightYTable[i] = LOOK_Y0 + V_CRUISE * normInt[i];
+  }
+
+  // Exact overhead distance so whole page height fills 1152 - 2*42 = 1068px
+  D_OVERHEAD = (FOCAL * PAGE_H) / (H - 84.0);
+
+  // Integrate rise trapezoid speed over 1.50s and normalize to [0, 1]
+  riseLogTable[0] = 0;
+  for (let i = 1; i <= 1500; i++) {
+    const u0 = (i - 1) * 0.001;
+    const u1 = i * 0.001;
+    riseLogTable[i] = riseLogTable[i - 1] + 0.5 * (riseTrapezoidSpeed(u0) + riseTrapezoidSpeed(u1)) * 0.001;
+  }
+  const totalRiseArea = riseLogTable[1500];
+  for (let i = 0; i <= 1500; i++) riseLogTable[i] /= totalRiseArea;
+
+  console.log(`CALIBRATED: LOOK_Y0=${LOOK_Y0.toFixed(1)}, V_CRUISE=${V_CRUISE.toFixed(1)} px/s, D_OVERHEAD=${D_OVERHEAD.toFixed(1)}, D_CARD=${D_CARD.toFixed(1)}`);
+}
+
+function sampleFlightY(t) {
+  const x = clamp(t, 0, N_STEPS * DT) / DT;
+  const i = Math.min(N_STEPS - 1, Math.floor(x));
+  const f = x - i;
+  return flightYTable[i] + (flightYTable[i + 1] - flightYTable[i]) * f;
+}
+
+function sampleRiseP(t) {
+  if (t <= 7.75) return 0;
+  if (t >= 9.25) return 1;
+  const x = (t - 7.75) * 1000;
+  const i = Math.min(1499, Math.floor(x));
+  const f = x - i;
+  return riseLogTable[i] + (riseLogTable[i + 1] - riseLogTable[i]) * f;
+}
+
+function solveLookYFromPin(yTarget, vScreen, D, tilt) {
+  return yTarget + (vScreen * D) / (FOCAL * Math.cos(tilt) - vScreen * Math.sin(tilt));
+}
+
+// ============================================================
+// Exact Camera State at Time t
+// ============================================================
+function getCamera(t) {
+  // 1. Tilt angle off straight-down: 56° during flight, flattens 8.15 -> 8.95 to 0°
+  const tilt = 56.0 * DEG * (1.0 - smootherstep(8.15, 8.95, t));
+
+  // 2. Distance D(t)
+  let D;
+  const D_OVERHEAD_END = D_OVERHEAD / 1.035; // 3.5% closer across 9.25..9.47
+  if (t <= 7.75) {
+    // Flight: ease out smoothly from 1360 -> 1700, never back in
+    const u = clamp(t / 7.75, 0, 1);
+    D = D_START + (D_FLIGHT_END - D_START) * (1.0 - (1.0 - u) * (1.0 - u));
+  } else if (t <= 9.25) {
+    // Rise: log-scale zoom out with smooth trapezoid speed
+    const p = sampleRiseP(t);
+    D = Math.exp(lerp(Math.log(D_FLIGHT_END), Math.log(D_OVERHEAD), p));
+  } else if (t <= 9.47) {
+    // Overhead hold: creeping 3.5% closer
+    const u = (t - 9.25) / (9.47 - 9.25);
+    D = D_OVERHEAD / (1.0 + 0.035 * u);
+  } else if (t <= 9.97) {
+    // Dive: log-scale on quadratic ease in-out
+    const q = easeInOutQuad((t - 9.47) / (9.97 - 9.47));
+    D = Math.exp(lerp(Math.log(D_OVERHEAD_END), Math.log(D_CARD), q));
+  } else {
+    // End card hold: creeping 2% closer smoothly across 10.6..14.5 (gentle lead-in from 10.2)
+    const creep = 0.02 * smoothstep(10.2, 14.5, t);
+    D = D_CARD / (1.0 + creep);
+  }
+
+  // 3. Look-at pageY
+  let lookY;
+  if (t <= 8.30) {
+    lookY = sampleFlightY(t);
+  } else if (t <= 9.25) {
+    // Smooth handoff 8.30 -> 8.65 from glide to bottom-edge pinned camera (42px above frame bottom)
+    const w = smootherstep(8.30, 8.65, t);
+    const yFlight = sampleFlightY(t);
+    const yPin = solveLookYFromPin(PAGE_H, V_BOT_PIN, D, tilt);
+    lookY = lerp(yFlight, yPin, w);
+  } else if (t <= 9.47) {
+    lookY = PAGE_H * 0.5;
+  } else if (t <= 9.97) {
+    // Dive: top edge pinned near frame top while it grows, then drops cleanly to y = 283 (v = +293)
+    const u = (t - 9.47) / (9.97 - 9.47);
+    const vTopStart = (FOCAL * (PAGE_H * 0.5)) / D_OVERHEAD_END; // ~552.7px (23px below frame top)
+    // Pin gently toward frame top (+568px) while growing in first half, then drop to +293px
+    const pinKiss = lerp(vTopStart, H * 0.5 - 6.0, smoothstep(0.0, 0.35, u));
+    const dropT = smootherstep(0.42, 1.0, u);
+    const vTop = lerp(pinKiss, V_TOP_END, dropT);
+    lookY = (vTop * D) / FOCAL;
+  } else {
+    // Hold: keep card centered/anchored gracefully while creeping 2% closer
+    const lookYCard = (V_TOP_END * D_CARD) / FOCAL;
+    // Slight upward compensation so card grows symmetrically around its upper-center without touching title
+    lookY = lerp(lookYCard, lookYCard + 12.0, smoothstep(10.2, 14.5, t));
+  }
+
+  // 4. Focus distance: keep focus strictly on whatever hero/lifted subject crosses the middle of the frame!
+  let focus = D;
+  if (t < 1.35) {
+    // At t=0: hero product mockup (y ~ 1100, z ~ 20) is razor sharp while headline/buttons behind it stay crisp (6x rear DoF)
+    const mockupY = 1100.0;
+    const dMock = D - (mockupY - lookY) * Math.sin(tilt) - 20.0 * Math.cos(tilt);
+    const w = 1.0 - smootherstep(0.45, 1.35, t);
+    focus = lerp(D, dMock, w);
+  } else if (t > 2.05 && t < 3.05) {
+    // Gentle focus track onto the two lifted specialist cards crossing center at 2.5s
+    const w = envelope(t, 2.05, 2.38, 2.62, 3.05);
+    focus = D - 62.0 * w;
+  } else if (t > 5.75 && t < 7.20) {
+    // Track focus onto the lifted comparison/testimonial slabs (z=112px, y=8453) crossing center around 6.5s
+    const cardY = 8453.0;
+    const dCard = D - (cardY - lookY) * Math.sin(tilt) - 112.0 * Math.cos(tilt);
+    const w = envelope(t, 5.75, 6.25, 6.68, 7.20);
+    focus = lerp(D, dCard, w);
+  }
+
+  const camPos = [0, lookY + D * Math.sin(tilt), D * Math.cos(tilt)];
+  return {
+    lookY,
+    D,
+    tilt,
+    cosTilt: Math.cos(tilt),
+    sinTilt: Math.sin(tilt),
+    focus,
+    camPos
+  };
+}
+
+// ============================================================
+// Page Rounded-Rect Mask Morph during Dive
+// ============================================================
+function getPageMask(t) {
+  if (t <= 9.47) {
+    return { maskH: PAGE_H, maskR: 24.0, belowHeroFade: 1.0, useHeroMask: false, diveProg: 0.0 };
+  }
+  const uDive = clamp((t - 9.47) / (9.97 - 9.47), 0, 1);
+  // Log-interpolated height morph matches log-scale dive cleanly
+  const qH = smoothstep(0.05, 0.78, uDive);
+  const maskH = Math.exp(lerp(Math.log(PAGE_H), Math.log(HERO_MASK_H), qH));
+  const maskR = lerp(24.0, HERO_MASK_R, smootherstep(0.15, 0.96, uDive));
+  const belowHeroFade = 1.0 - smoothstep(0.02, 0.42, uDive);
+  return { maskH, maskR, belowHeroFade, useHeroMask: true, diveProg: uDive };
+}
+
+// ============================================================
+// Lifted Page Layers Choreography (29 disjoint captured elements)
+// ============================================================
+function computeLayerPose(entry, t, cam, mask) {
+  const L = entry.meta;
+  // Base center of the clipped texture in world coords (remember clip includes 28px pad!)
+  const clipCx = (L.clip.x + L.clip.w * 0.5) - PAGE_W * 0.5;
+  const clipCy = L.clip.y + L.clip.h * 0.5;
+  // Visual element center
+  const elCy = L.y + L.h * 0.5;
+
+  let dx = 0;
+  let dy = 0;
+  let z = 0;
+  let standDeg = 0;
+  let fade = 1.0;
+  let slab34 = 0.0;
+
+  // After t = 8.4s (during rise/overhead/dive), every page element settles flat onto the page
+  const riseSettle = 1.0 - smootherstep(8.15, 8.75, t);
+
+  // During dive, hide non-hero layers smoothly along with the below-hero page fade
+  if (L.group !== 'hero' && mask.belowHeroFade < 0.999) {
+    fade *= mask.belowHeroFade;
+  }
+
+  switch (L.role) {
+    case 'hero-chip': {
+      // Starts flat at t=0 (zero overlap on logo/headline), rises 0.1-1.35 to 60-76px and stands up 30°
+      const isBadge = L.id === 'hero-badge';
+      const lift = envelope(t, 0.10, 1.25, 2.50, 3.60);
+      z = (isBadge ? 60.0 : 72.0) * lift;
+      standDeg = 30.0 * lift;
+      break;
+    }
+    case 'hero-button': {
+      // Primary CTA button: clean at t=0, lifts gracefully 0.15-1.25, settles flat before overhead
+      const lift = envelope(t, 0.15, 1.25, 2.40, 3.50);
+      z = 38.0 * lift;
+      standDeg = 22.0 * lift;
+      break;
+    }
+    case 'hero-mockup': {
+      // Hero product mockup: gentle tactile float at t=0 with soft shadow, settles flat for overhead & end card
+      const baseFloat = 20.0 * (1.0 - smootherstep(2.8, 4.2, t));
+      const passLift = envelope(t, 0.45, 1.45, 2.40, 3.60);
+      z = baseFloat + 20.0 * passLift;
+      standDeg = 10.0 * passLift;
+      break;
+    }
+    case 'sec2-feature': {
+      // 1.35-2.7: second section's 3 central feature cards lift to 105-128px and stand up 46°
+      const idx = parseInt(L.id.split('-').pop(), 10); // 1, 2, 3
+      const peakZ = idx === 2 ? 128.0 : (idx === 1 ? 106.0 : 114.0);
+      const stagger = (idx - 1) * 0.05;
+      const up = smootherstep(1.35 + stagger, 2.35 + stagger, t);
+      const down = 1.0 - smootherstep(3.40, 4.60, t);
+      const env = up * down;
+      const idleFloat = 10.0 * riseSettle;
+      z = idleFloat + (peakZ - idleFloat) * env;
+      standDeg = 46.0 * env;
+      dy = 52.0 * env;
+      break;
+    }
+    case 'sec2-chip-fly': {
+      // 1.35-2.7: outer two pieces fly up to ~200px, stand up 54° and pass the left & right edges at 2.5s!
+      const isLeft = L.id.endsWith('-0');
+      const dir = isLeft ? -1 : 1;
+      const up = smootherstep(1.35, 2.50, t);
+      const down = 1.0 - smootherstep(3.20, 4.50, t);
+      const env = up * down;
+      const idleFloat = 10.0 * riseSettle;
+      z = idleFloat + (198.0 - idleFloat) * env;
+      standDeg = 54.0 * env;
+      const flyOut = smootherstep(1.45, 2.65, t) * down;
+      dx = dir * 136.0 * flyOut;
+      dy = 620.0 * flyOut;
+      if (t > 2.85 && t < 4.50) {
+        fade *= 1.0 - smootherstep(2.85, 3.25, t) * (1.0 - smootherstep(4.20, 4.50, t));
+      }
+      break;
+    }
+    case 'card-float': {
+      const tCenter = 1.60 + (elCy - 1769.0) / V_CRUISE;
+      const env = envelope(t, tCenter - 0.85, tCenter - 0.05, tCenter + 0.55, tCenter + 1.40);
+      const isTrial = L.id === 'trial-banner';
+      const maxZ = isTrial ? 24.0 : 34.0;
+      const maxDeg = isTrial ? 10.0 : 14.0;
+      z = (10.0 + (maxZ - 10.0) * env) * riseSettle;
+      standDeg = maxDeg * env * riseSettle;
+      break;
+    }
+    case 'chip-wave': {
+      const idx = parseInt(L.id.split('-').pop(), 10);
+      const tCenter = 1.60 + (elCy - 1769.0) / V_CRUISE + (idx - 2) * 0.05;
+      const env = envelope(t, tCenter - 0.70, tCenter - 0.05, tCenter + 0.45, tCenter + 1.25);
+      z = (10.0 + 44.0 * env) * riseSettle;
+      standDeg = 28.0 * env * riseSettle;
+      break;
+    }
+    case 'chip-lift': {
+      const tCenter = 1.60 + (elCy - 1769.0) / V_CRUISE;
+      const env = envelope(t, tCenter - 0.70, tCenter - 0.05, tCenter + 0.45, tCenter + 1.25);
+      z = (6.0 + 12.0 * env) * riseSettle;
+      standDeg = 10.0 * env * riseSettle;
+      break;
+    }
+    case 'plan-side': {
+      const tCenter = 1.60 + (elCy - 1769.0) / V_CRUISE;
+      const env = envelope(t, tCenter - 0.90, tCenter - 0.10, tCenter + 0.60, tCenter + 1.50);
+      z = (8.0 + 8.0 * env) * riseSettle;
+      standDeg = 1.2 * env * riseSettle;
+      break;
+    }
+    case 'plan-hero': {
+      const tCenter = 1.60 + (elCy - 1769.0) / V_CRUISE;
+      const env = envelope(t, tCenter - 0.95, tCenter - 0.08, tCenter + 0.65, tCenter + 1.50);
+      z = (12.0 + 12.0 * env) * riseSettle;
+      standDeg = 1.5 * env * riseSettle;
+      break;
+    }
+    case 'testimonial-slab': {
+      // 5.45-6.3 (holding proudly through 6.5s still!): rises from 22 to 112px, stands up 30° and shows a 34px white edge!
+      const isRight = L.id.endsWith('-1');
+      const stag = isRight ? 0.06 : 0.0;
+      const up = smootherstep(5.45 + stag, 6.30 + stag, t);
+      const down = 1.0 - smootherstep(7.25, 8.20, t);
+      const env = up * down;
+      const baseZ = 22.0 * riseSettle;
+      z = baseZ + (112.0 - baseZ) * env;
+      standDeg = 30.0 * env;
+      slab34 = env;
+      break;
+    }
+    case 'cta-float': {
+      const env = envelope(t, 7.10, 7.90, 8.15, 8.65);
+      z = 22.0 * env;
+      standDeg = 12.0 * env;
+      break;
+    }
+  }
+
+  return {
+    cx: clipCx + dx,
+    cy: clipCy + dy,
+    z,
+    standRad: standDeg * DEG,
+    rotZ: 0,
+    worldW: L.clip.w,
+    worldH: L.clip.h,
+    cardW: L.w,
+    cardH: L.h,
+    fade,
+    slab34,
+    texObj: entry.texObj,
+    usePageMask: (L.group === 'hero' && mask.useHeroMask) ? 1.0 : 0.0,
+    isTile: false
+  };
+}
+
+// ============================================================
+// Logo Tiles Choreography (Stay with the film from t=0 to 14.5s!)
+// ============================================================
+function computeLogoTiles(t, cam) {
+  const tiles = [];
+
+  // --- Phase 1: Four tiles start beside the hero button (32px) -> lift & grow to 140-200px
+  //     outside top corners (0.1-1.35) -> trail camera 300px down page (1.2-2.4) -> drift out top ---
+  if (t < 3.4) {
+    // Hero buttons span x = 499..940 (worldX = -221..+220), y = 748
+    const defs = [
+      // [startX, startY, cornerX, cornerY, targetSize, targetZ, rotDeg, trailExtra, dark]
+      [-260, 736, -818, 420, 176, 132, -10, 310, true],
+      [-304, 760, -768, 660, 146, 102,   8, 290, false],
+      [ 256, 736,  816, 440, 192, 146,  10, 320, true],
+      [ 300, 760,  766, 680, 152, 108,  -9, 295, false],
+    ];
+    for (let i = 0; i < defs.length; i++) {
+      const [sx, sy, cx1, cy1, sz1, z1, rDeg, trail, isDark] = defs[i];
+      const stag = i * 0.04;
+      const uLift = smootherstep(0.10 + stag, 1.35 + stag, t);
+      const uTrail = smootherstep(1.20, 2.40, t);
+      const uDrift = smootherstep(2.10, 3.20, t);
+
+      const x = lerp(sx, cx1, uLift) + (sx < 0 ? -1 : 1) * 40.0 * uDrift;
+      const y = lerp(sy, cy1, uLift) + trail * uTrail - 120.0 * uDrift;
+      const z = lerp(10.0, z1, uLift) + 20.0 * uTrail;
+      const size = lerp(32.0, sz1, uLift);
+      const rotZ = rDeg * DEG * uLift;
+      const standRad = 44.0 * DEG * uLift;
+      const fade = 1.0 - smootherstep(2.90, 3.35, t);
+
+      tiles.push({
+        cx: x, cy: y, z,
+        standRad, rotZ,
+        worldW: size, worldH: size,
+        fade, slab34: 0,
+        texObj: isDark ? logoDarkTex : logoLightTex,
+        usePageMask: 0.0,
+        isTile: true,
+        shadowScale: 1.0
+      });
+    }
+  }
+
+  // --- Phase 2: One logo tile drifts past the left edge close and blurred at 5.4s ---
+  if (t >= 4.4 && t <= 6.4) {
+    const u = (t - 4.4) / 2.0; // 0.5 right at t = 5.4s!
+    // Position it in camera-relative foreground left edge so it's reliably close & creamy blurred!
+    const depthClose = cam.focus * 0.44; // blurPx = 75 * (1 - 0.44)/0.44 = 95.5px!
+    const vScreen = lerp(-560.0, 560.0, u); // rises from bottom-left past middle-left (at 5.4s) to top-left
+    const uScreen = -620.0 + Math.sin(u * Math.PI) * 35.0; // right along left edge!
+    // Unproject camera-space (cx, cy, cz) -> world (wx, wy, wz)
+    const cxCam = (uScreen * depthClose) / FOCAL;
+    const cyCam = (vScreen * depthClose) / FOCAL;
+    const wx = cam.camPos[0] + cxCam;
+    const wy = cam.camPos[1] - cyCam * cam.cosTilt - depthClose * cam.sinTilt;
+    const wz = cam.camPos[2] + cyCam * cam.sinTilt - depthClose * cam.cosTilt;
+    const size = (250.0 * depthClose) / FOCAL; // ~250 screen px huge foreground tile
+    const fade = envelope(t, 4.45, 4.75, 6.05, 6.35);
+
+    tiles.push({
+      cx: wx, cy: wy, z: wz,
+      standRad: cam.tilt, // face camera directly!
+      rotZ: lerp(-14, 8, u) * DEG,
+      worldW: size, worldH: size,
+      fade, slab34: 0,
+      texObj: logoDarkTex,
+      usePageMask: 0.0,
+      isTile: true,
+      shadowScale: 0.0 // ultra-close lens bokeh casts no sharp floor shadow
+    });
+  }
+
+  // --- Phase 3: End Card Tiles (arrive cleanly during dive 9.52-9.97, drift a few px 10.6-14.5) ---
+  //   - Two logo tiles sit on hero card's top corners (crisp!)
+  //   - One crisp at the right edge
+  //   - Two huge soft blurs drift in at the bottom corners
+  if (t >= 9.48) {
+    const uIn = smootherstep(9.52, 9.97, t);
+    const uDrift = clamp((t - 9.97) / (14.5 - 9.97), 0, 1);
+
+    // Helper: place tile at exact screen coordinates (sx, sy from top-left 1440x1152) and depth factor relative to cam.focus
+    const addScreenTile = (sx, sy, screenSize, depthRatio, rotDeg, isDark, shadowScale, fadeIn) => {
+      if (fadeIn <= 0.001) return;
+      const depth = cam.focus * depthRatio;
+      const uScreen = sx - W * 0.5;
+      const vScreen = H * 0.5 - sy;
+      const cxCam = (uScreen * depth) / FOCAL;
+      const cyCam = (vScreen * depth) / FOCAL;
+      const wx = cam.camPos[0] + cxCam;
+      const wy = cam.camPos[1] - cyCam * cam.cosTilt - depth * cam.sinTilt;
+      const wz = cam.camPos[2] + cyCam * cam.sinTilt - depth * cam.cosTilt;
+      const worldSize = (screenSize * depth) / FOCAL;
+      tiles.push({
+        cx: wx, cy: wy, z: wz,
+        standRad: cam.tilt,
+        rotZ: rotDeg * DEG,
+        worldW: worldSize, worldH: worldSize,
+        fade: fadeIn,
+        slab34: 0,
+        texObj: isDark ? logoDarkTex : logoLightTex,
+        usePageMask: 0.0,
+        isTile: true,
+        shadowScale
+      });
+    };
+
+    // Hero card top corners are at screen x = 211 and x = 1229, y = 283 (creeping 2% closer over hold)
+    const creepScale = 1.0 + 0.02 * smoothstep(10.2, 14.5, t);
+    const cardLeft = W * 0.5 - 509 * creepScale;
+    const cardRight = W * 0.5 + 509 * creepScale;
+    const cardTop = 283.0 - 4.0 * smoothstep(10.2, 14.5, t);
+
+    // 1. Crisp tile perched cleanly beside hero card's top-left 38px rounded corner (leaving the rounded curve visible!)
+    const tlIn = smootherstep(9.58, 9.97, t);
+    addScreenTile(
+      lerp(cardLeft - 165, cardLeft - 46, tlIn) - 5.0 * uDrift,
+      lerp(cardTop - 115, cardTop - 6, tlIn) - 4.0 * uDrift,
+      lerp(74, 94, tlIn),
+      0.986,
+      -9.5 + 1.4 * uDrift,
+      true,
+      0.95,
+      smoothstep(9.55, 9.85, t)
+    );
+
+    // 2. Crisp tile perched cleanly beside hero card's top-right 38px rounded corner (leaving the rounded curve visible!)
+    const trIn = smootherstep(9.60, 9.97, t);
+    addScreenTile(
+      lerp(cardRight + 165, cardRight + 46, trIn) + 5.0 * uDrift,
+      lerp(cardTop - 95, cardTop - 2, trIn) - 3.5 * uDrift,
+      lerp(72, 90, trIn),
+      0.985,
+      8.5 - 1.2 * uDrift,
+      false,
+      0.95,
+      smoothstep(9.58, 9.88, t)
+    );
+
+    // 3. Crisp tile at the right edge
+    const reIn = smootherstep(9.64, 10.02, t);
+    addScreenTile(
+      lerp(1540, 1372, reIn) - 6.0 * uDrift,
+      lerp(700, 625, reIn) - 5.0 * uDrift,
+      128,
+      0.982,
+      6.0 + 1.5 * uDrift,
+      true,
+      0.85,
+      smoothstep(9.62, 9.94, t)
+    );
+
+    // 4. Huge soft foreground blur drifting in at bottom-left corner
+    const blIn = smootherstep(9.56, 10.12, t);
+    addScreenTile(
+      lerp(-180, 96, blIn) + 9.0 * uDrift,
+      lerp(1260, 1048, blIn) - 7.0 * uDrift,
+      310,
+      0.56, // depth = 0.56*focus -> blurPx = 75*(0.44/0.56) = 59px lush soft bokeh!
+      -16.0 + 2.0 * uDrift,
+      true,
+      0.0,
+      smoothstep(9.56, 9.95, t)
+    );
+
+    // 5. Huge soft foreground blur drifting in at bottom-right corner
+    const brIn = smootherstep(9.58, 10.16, t);
+    addScreenTile(
+      lerp(1620, 1344, brIn) - 9.0 * uDrift,
+      lerp(1280, 1068, brIn) - 6.0 * uDrift,
+      336,
+      0.52, // depth = 0.52*focus -> blurPx = 75*(0.48/0.52) = 69px lush soft bokeh!
+      14.0 - 2.2 * uDrift,
+      true,
+      0.0,
+      smoothstep(9.58, 9.98, t)
+    );
+  }
+
+  return tiles;
+}
+
+// ============================================================
+// End Card Typography Deterministic Animation (10.02s -> 14.5s)
+// ============================================================
+function updateEndCardUI(t) {
+  // Strictly ZERO text over the page before the end card (10.02s)!
+  if (t < 10.015) {
+    endcardUi.style.display = 'none';
+    return;
+  }
+  endcardUi.style.display = 'block';
+
+  // 10.02: white badge pill (logo + brand, 21px) fades in at y 44
+  const bp = easeOutCubic((t - 10.02) / 0.34);
+  badgeEl.style.opacity = bp.toFixed(4);
+  badgeEl.style.transform = `translateX(-50%) translateY(${((1 - bp) * 10).toFixed(2)}px)`;
+  badgeEl.style.filter = bp < 0.995 ? `blur(${((1 - bp) * 6).toFixed(2)}px)` : 'none';
+
+  // 10.12: line 1 at 74px, one word every 0.06s, each rising 16px out of 12px blur in 0.34s
+  for (let i = 0; i < line1Words.length; i++) {
+    const start = 10.12 + i * 0.06;
+    const p = easeOutCubic((t - start) / 0.34);
+    const el = line1Words[i];
+    el.style.opacity = p.toFixed(4);
+    el.style.transform = `translateY(${((1 - p) * 16).toFixed(2)}px)`;
+    el.style.filter = p < 0.995 ? `blur(${((1 - p) * 12).toFixed(2)}px)` : 'none';
+  }
+
+  // 10.36: italic tail at 82px in #8b8b92, one word every 0.05s, each rising 16px out of 12px blur in 0.34s
+  for (let i = 0; i < line2Words.length; i++) {
+    const start = 10.36 + i * 0.05;
+    const p = easeOutCubic((t - start) / 0.34);
+    const el = line2Words[i];
+    el.style.opacity = p.toFixed(4);
+    el.style.transform = `translateY(${((1 - p) * 16).toFixed(2)}px)`;
+    el.style.filter = p < 0.995 ? `blur(${((1 - p) * 12).toFixed(2)}px)` : 'none';
+  }
+}
+
+// ============================================================
+// Main Deterministic Render Function: renderSubframe(t, targetFbo)
+// ============================================================
+function renderSubframe(t, targetFbo = null) {
+  const cam = getCamera(t);
+  const mask = getPageMask(t);
+
+  // Collect all active lifted pieces + logo tiles
+  const drawList = [];
+  for (const entry of layerEntries) {
+    const pose = computeLayerPose(entry, t, cam, mask);
+    if (pose.fade > 0.002) drawList.push(pose);
+  }
+  const tiles = computeLogoTiles(t, cam);
+  for (const tile of tiles) {
+    if (tile.fade > 0.002) drawList.push(tile);
+  }
+
+  // Compute approximate camera depth for tie-breaking painter's sort
+  for (const item of drawList) {
+    const dy = item.cy - cam.camPos[1];
+    const dz = item.z - cam.camPos[2];
+    item._depth = -dy * cam.sinTilt - dz * cam.cosTilt;
+  }
+
+  // Sort strictly lowest z first (painter's order, no depth buffer), farthest depth first on ties
+  drawList.sort((a, b) => {
+    if (Math.abs(a.z - b.z) > 0.5) return a.z - b.z;
+    return b._depth - a._depth;
+  });
+
+  // ----------------------------------------------------------
+  // PASS 1: Render Studio Floor + Page Shadow + Base Page + Cast Shadows into sceneFBO
+  // ----------------------------------------------------------
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFbo);
+  gl.viewport(0, 0, W, H);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+  gl.disable(gl.BLEND);
+
+  // 1a. Studio floor radial gradient
+  gl.useProgram(progFloor.prog);
+  gl.bindVertexArray(fsVao);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  // Enable premultiplied alpha blending for all subsequent draws
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+  // 1b. Soft wide studio shadow around the page rounded-rect footprint
+  {
+    // Scale shadow blur gracefully in both page space and screen space so it looks plush at close flight, overhead strip, and 1018px end card
+    const worldPerScreenPx = cam.D / FOCAL;
+    const blurWide = Math.max(95.0, 56.0 * worldPerScreenPx);
+    const blurTight = Math.max(22.0, 12.0 * worldPerScreenPx);
+    const offY = Math.max(20.0, 18.0 * worldPerScreenPx);
+    const pad = blurWide * 1.4 + offY + 60.0;
+
+    gl.useProgram(progPageShadow.prog);
+    gl.uniform2f(progPageShadow.u.uPageOrigin, 0.0, mask.maskH * 0.5);
+    gl.uniform2f(progPageShadow.u.uQuadSize, PAGE_W + pad * 2.0, mask.maskH + pad * 2.0);
+    gl.uniform3f(progPageShadow.u.uCamPos, cam.camPos[0], cam.camPos[1], cam.camPos[2]);
+    gl.uniform1f(progPageShadow.u.uCosTilt, cam.cosTilt);
+    gl.uniform1f(progPageShadow.u.uSinTilt, cam.sinTilt);
+    gl.uniform1f(progPageShadow.u.uFocal, FOCAL);
+    gl.uniform2f(progPageShadow.u.uRes, W, H);
+    gl.uniform2f(progPageShadow.u.uRectHalf, PAGE_W * 0.5, mask.maskH * 0.5);
+    gl.uniform2f(progPageShadow.u.uRectCenter, 0.0, mask.maskH * 0.5);
+    gl.uniform1f(progPageShadow.u.uRadius, mask.maskR);
+    gl.uniform2f(progPageShadow.u.uShadowOffset, 0.0, offY);
+    gl.uniform1f(progPageShadow.u.uBlurWide, blurWide);
+    gl.uniform1f(progPageShadow.u.uBlurTight, blurTight);
+    // Slightly richer soft studio shadow on the landed hero card and overhead strip
+    const cardBoost = smoothstep(9.1, 9.97, t);
+    gl.uniform1f(progPageShadow.u.uOpacityWide, lerp(0.11, 0.14, cardBoost));
+    gl.uniform1f(progPageShadow.u.uOpacityTight, lerp(0.08, 0.09, cardBoost));
+    gl.uniform1f(progPageShadow.u.uMaskInterior, smoothstep(0.0, 0.08, mask.diveProg) * (1.0 - smoothstep(0.75, 0.95, mask.diveProg)));
+
+    gl.bindVertexArray(quadVao);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  // 1c. Page base quad (2 seamless overlapping bands, mipmaps + 16x AF, rounded-rect mask morph)
+  {
+    const b0 = MANIFEST.page.bands[0];
+    const b1 = MANIFEST.page.bands[1];
+    gl.useProgram(progPage.prog);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, band0Tex.tex);
+    gl.uniform1i(progPage.u.uBand0, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, band1Tex.tex);
+    gl.uniform1i(progPage.u.uBand1, 1);
+
+    gl.uniform2f(progPage.u.uPageSize, PAGE_W, PAGE_H);
+    gl.uniform3f(progPage.u.uCamPos, cam.camPos[0], cam.camPos[1], cam.camPos[2]);
+    gl.uniform1f(progPage.u.uCosTilt, cam.cosTilt);
+    gl.uniform1f(progPage.u.uSinTilt, cam.sinTilt);
+    gl.uniform1f(progPage.u.uFocal, FOCAL);
+    gl.uniform2f(progPage.u.uRes, W, H);
+    gl.uniform1f(progPage.u.uPageW, PAGE_W);
+    gl.uniform1f(progPage.u.uSplitY, MANIFEST.page.splitY);
+    gl.uniform2f(progPage.u.uBand0Range, b0.capY0, b0.capY1);
+    gl.uniform2f(progPage.u.uBand1Range, b1.capY0, b1.capY1);
+    gl.uniform1f(progPage.u.uMaskH, mask.maskH);
+    gl.uniform1f(progPage.u.uMaskR, mask.maskR);
+    gl.uniform1f(progPage.u.uHeroCutY, HERO_MASK_H);
+    gl.uniform1f(progPage.u.uBelowHeroFade, mask.belowHeroFade);
+
+    gl.bindVertexArray(quadVao);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  // 1d. Cast shadows of all lifted pieces + logo tiles onto the page/floor (z = 0)
+  //     Exact <build> item 5: flat #1a2133, offset (0.10z, 4 + 0.36z), blurred 7 + 0.5z, 26% opacity
+  gl.useProgram(progCastShadow.prog);
+  gl.uniform3f(progCastShadow.u.uCamPos, cam.camPos[0], cam.camPos[1], cam.camPos[2]);
+  gl.uniform1f(progCastShadow.u.uCosTilt, cam.cosTilt);
+  gl.uniform1f(progCastShadow.u.uSinTilt, cam.sinTilt);
+  gl.uniform1f(progCastShadow.u.uFocal, FOCAL);
+  gl.uniform2f(progCastShadow.u.uRes, W, H);
+  gl.bindVertexArray(quadVao);
+
+  for (const item of drawList) {
+    if (item.z < 1.5 || item.fade < 0.01) continue;
+    const sScale = item.isTile ? (item.shadowScale ?? 1.0) : 1.0;
+    if (sScale <= 0.001) continue;
+
+    // Fade shadow gently for pieces flying way above the floor (>260px) or settling flat (<8px)
+    const liftFade = smoothstep(1.5, 12.0, item.z) * (1.0 - smoothstep(240.0, 420.0, item.z));
+    const opacity = 0.26 * liftFade * item.fade * sScale;
+    if (opacity < 0.003) continue;
+
+    // Rough viewport visibility cull for speed
+    if (Math.abs(item.cy - cam.lookY) > Math.max(2400, cam.D * 1.6)) continue;
+
+    const blurPx = 7.0 + 0.5 * item.z;
+    const offX = 0.10 * item.z;
+    const offY = 4.0 + 0.36 * item.z;
+    const projH = item.worldH * Math.max(0.35, Math.cos(item.standRad));
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, item.texObj.tex);
+    gl.uniform1i(progCastShadow.u.uTex, 0);
+    gl.uniform2f(progCastShadow.u.uCenter, item.cx + offX, item.cy + offY);
+    gl.uniform2f(progCastShadow.u.uTexWorld, item.worldW, projH);
+    gl.uniform1f(progCastShadow.u.uPadExpand, blurPx * 1.35 + 12.0);
+    gl.uniform1f(progCastShadow.u.uRotZ, item.rotZ);
+    gl.uniform2f(progCastShadow.u.uTexSize, item.texObj.w, item.texObj.h);
+    gl.uniform1f(progCastShadow.u.uBlurPx, blurPx);
+    gl.uniform1f(progCastShadow.u.uOpacity, opacity);
+    gl.uniform1f(progCastShadow.u.uMaxLod, item.texObj.maxLod);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  // Generate mipmaps on sceneFBO color texture for Pass 2 golden-angle DoF!
+  gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+  gl.generateMipmap(gl.TEXTURE_2D);
+
+  // ----------------------------------------------------------
+  // PASS 2: Fullscreen 40-Tap Golden-Angle DoF of Floor + Page -> targetFbo
+  // ----------------------------------------------------------
+  gl.bindFramebuffer(gl.FRAMEBUFFER, targetFbo);
+  gl.viewport(0, 0, W, H);
+  gl.disable(gl.BLEND);
+  gl.useProgram(progFloorDof.prog);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+  gl.uniform1i(progFloorDof.u.uSceneTex, 0);
+  gl.uniform2f(progFloorDof.u.uRes, W, H);
+  gl.uniform1f(progFloorDof.u.uFocal, FOCAL);
+  gl.uniform1f(progFloorDof.u.uDist, cam.D);
+  gl.uniform1f(progFloorDof.u.uFocus, cam.focus);
+  gl.uniform1f(progFloorDof.u.uCosTilt, cam.cosTilt);
+  gl.uniform1f(progFloorDof.u.uSinTilt, cam.sinTilt);
+  gl.bindVertexArray(fsVao);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  // ----------------------------------------------------------
+  // PASS 3: Lifted Pieces (lowest z first) + 34px White 3D Edges + Logo Tiles
+  // ----------------------------------------------------------
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+  for (const item of drawList) {
+    if (item._depth < 40.0) continue;
+    // Broad cull off-screen page items during close flight
+    if (!item.isTile && Math.abs(item.cy - cam.lookY) > Math.max(2600, cam.D * 1.8)) continue;
+
+    // If this piece has the 34px white 3D edge (testimonial/comparison slab), draw bottom edge first!
+    if (item.slab34 > 0.02 && item.standRad > 0.03) {
+      gl.useProgram(progSlabEdge.prog);
+      gl.uniform3f(progSlabEdge.u.uCenter, item.cx, item.cy, item.z);
+      gl.uniform2f(progSlabEdge.u.uCardSize, item.cardW, item.cardH);
+      gl.uniform1f(progSlabEdge.u.uThickness, 34.0 * item.slab34);
+      gl.uniform1f(progSlabEdge.u.uStandAngle, item.standRad);
+      gl.uniform3f(progSlabEdge.u.uCamPos, cam.camPos[0], cam.camPos[1], cam.camPos[2]);
+      gl.uniform1f(progSlabEdge.u.uCosTilt, cam.cosTilt);
+      gl.uniform1f(progSlabEdge.u.uSinTilt, cam.sinTilt);
+      gl.uniform1f(progSlabEdge.u.uFocal, FOCAL);
+      gl.uniform2f(progSlabEdge.u.uRes, W, H);
+      gl.uniform1f(progSlabEdge.u.uOpacity, item.fade * smoothstep(0.02, 0.25, item.slab34));
+      gl.uniform1f(progSlabEdge.u.uFocus, cam.focus);
+      gl.bindVertexArray(quadVao);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    // Estimate worst-case blur on this quad so we expand its geometry cleanly for unclipped bokeh!
+    const estBlur = item._depth < cam.focus
+      ? Math.min(120.0, 75.0 * (cam.focus - item._depth) / Math.max(item._depth, 40.0))
+      : Math.min(120.0, 6.0 * (item._depth - cam.focus) / Math.max(item._depth, 40.0));
+    const padExpand = estBlur > 1.0 ? Math.min(480.0, (estBlur * 1.35 * item._depth) / FOCAL + 16.0) : 0.0;
+
+    gl.useProgram(progPiece.prog);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, item.texObj.tex);
+    gl.uniform1i(progPiece.u.uTex, 0);
+    gl.uniform3f(progPiece.u.uCenter, item.cx, item.cy, item.z);
+    gl.uniform2f(progPiece.u.uTexWorld, item.worldW, item.worldH);
+    gl.uniform1f(progPiece.u.uPadExpand, padExpand);
+    gl.uniform1f(progPiece.u.uStandAngle, item.standRad);
+    gl.uniform1f(progPiece.u.uRotZ, item.rotZ);
+    gl.uniform3f(progPiece.u.uCamPos, cam.camPos[0], cam.camPos[1], cam.camPos[2]);
+    gl.uniform1f(progPiece.u.uCosTilt, cam.cosTilt);
+    gl.uniform1f(progPiece.u.uSinTilt, cam.sinTilt);
+    gl.uniform1f(progPiece.u.uFocal, FOCAL);
+    gl.uniform2f(progPiece.u.uRes, W, H);
+    gl.uniform2f(progPiece.u.uTexSize, item.texObj.w, item.texObj.h);
+    gl.uniform1f(progPiece.u.uMaxLod, item.texObj.maxLod);
+    gl.uniform1f(progPiece.u.uFocus, cam.focus);
+    gl.uniform1f(progPiece.u.uFade, item.fade);
+    gl.uniform3f(progPiece.u.uHazeColor, 249 / 255, 251 / 255, 251 / 255);
+    gl.uniform1f(progPiece.u.uUsePageMask, item.usePageMask);
+    gl.uniform1f(progPiece.u.uPageW, PAGE_W);
+    gl.uniform1f(progPiece.u.uMaskH, mask.maskH);
+    gl.uniform1f(progPiece.u.uMaskR, mask.maskR);
+
+    gl.bindVertexArray(quadVao);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+}
+
+function render(t) {
+  renderSubframe(t, null);
+  gl.finish();
+  updateEndCardUI(t);
+}
+
+// 16-subframe hardware GPU motion-blur accumulation across 0.7 of a 60fps frame (in RGBA16F!)
+function renderMotionBlur(t, subframes = 16, shutter = 0.7, fps = 60) {
+  const dtShutter = shutter / fps;
+  const invN = 1.0 / subframes;
+
+  // Clear RGBA16F accumulator to 0
+  gl.bindFramebuffer(gl.FRAMEBUFFER, accumFbo);
+  gl.viewport(0, 0, W, H);
+  gl.disable(gl.BLEND);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+
+  for (let k = 0; k < subframes; k++) {
+    const tk = clamp(t + ((k + 0.5) / subframes) * dtShutter, 0, DUR);
+    renderSubframe(tk, frameFbo);
+
+    // Additively accumulate weighted subframe into RGBA16F accumFbo
+    gl.bindFramebuffer(gl.FRAMEBUFFER, accumFbo);
+    gl.viewport(0, 0, W, H);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(progBlit.prog);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, frameTex);
+    gl.uniform1i(progBlit.u.uTex, 0);
+    gl.uniform1f(progBlit.u.uWeight, invN);
+    gl.bindVertexArray(fsVao);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  // Blit accumulated result to default screen framebuffer
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, W, H);
+  gl.disable(gl.BLEND);
+  gl.useProgram(progBlit.prog);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, accumTex);
+  gl.uniform1i(progBlit.u.uTex, 0);
+  gl.uniform1f(progBlit.u.uWeight, 1.0);
+  gl.bindVertexArray(fsVao);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  gl.finish();
+  // Evaluate end-card DOM overlay at shutter midpoint (0.0s..10.0s strictly hidden)
+  updateEndCardUI(clamp(t + 0.5 * dtShutter, 0, DUR));
+}
+
+// ============================================================
+// Initialization
+// ============================================================
+window.FILM = { dur: DUR, w: W, h: H, fps: 60 };
+window.seek = (t) => {
+  render(clamp(Number(t) || 0, 0, DUR));
+};
+window.seekBlur = (t, sub = 16, shutter = 0.7, fps = 60) => {
+  renderMotionBlur(clamp(Number(t) || 0, 0, DUR), sub, shutter, fps);
+};
+window.debugCam = (t) => getCamera(t);
+
+window.READY = (async () => {
+  // Load manifest, icon SVG, fonts, and all textures in parallel
+  const [manifestRes, iconSvgRes] = await Promise.all([
+    fetch('./capture/layers.json'),
+    fetch('./capture/runa-icon.svg')
+  ]);
+  MANIFEST = await manifestRes.json();
+  document.getElementById('pill-icon-slot').innerHTML = await iconSvgRes.text();
+
+  PAGE_W = MANIFEST.page.width;
+  PAGE_H = MANIFEST.page.height;
+  buildMotionTables();
+
+  const [b0, b1, ld, ll, ...layerTexes] = await Promise.all([
+    loadTexture('./capture/' + MANIFEST.page.bands[0].file),
+    loadTexture('./capture/' + MANIFEST.page.bands[1].file),
+    loadTexture('./capture/logo_tile_dark.png'),
+    loadTexture('./capture/logo_tile_light.png'),
+    ...MANIFEST.layers.map(L => loadTexture('./capture/' + L.file))
+  ]);
+
+  band0Tex = b0;
+  band1Tex = b1;
+  logoDarkTex = ld;
+  logoLightTex = ll;
+  layerEntries = MANIFEST.layers.map((meta, idx) => ({ meta, texObj: layerTexes[idx] }));
+
+  // Ensure both Geist 500 and Instrument Serif Italic are loaded and ready
+  await document.fonts.ready;
+  await Promise.all([
+    document.fonts.load('500 74px "Geist"'),
+    document.fonts.load('500 21px "Geist"'),
+    document.fonts.load('italic 400 82px "Instrument Serif"')
+  ]);
+
+  // Initial render at t=0
+  render(0);
+  return {
+    layers: layerEntries.length,
+    maxAniso,
+    pageH: PAGE_H,
+    vCruise: V_CRUISE,
+    lookY0: LOOK_Y0
+  };
+})();
+</script>
+</body>
+</html>

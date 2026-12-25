@@ -1,0 +1,723 @@
+{
+  "sections": [
+    {
+      "tag": "NAV",
+      "id": "",
+      "cls": "runa-nav",
+      "rect": {
+        "x": 0,
+        "y": 4777,
+        "w": 1440,
+        "h": 72
+      },
+      "bg": "rgba(250, 247, 242, 0.95)",
+      "headings": []
+    },
+    {
+      "tag": "SECTION",
+      "id": "",
+      "cls": "",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 1501
+      },
+      "bg": "rgb(245, 240, 230)",
+      "headings": [
+        {
+          "tag": "H1",
+          "text": "Planejamento editorial pronto em minutos.",
+          "rect": {
+            "x": 240,
+            "y": 279,
+            "w": 960,
+            "h": 176
+          }
+        },
+        {
+          "tag": "H1",
+          "text": "Com cara de agência.",
+          "rect": {
+            "x": 400,
+            "y": 465,
+            "w": 640,
+            "h": 88
+          }
+        }
+      ]
+    },
+    {
+      "tag": "SECTION",
+      "id": "solucao",
+      "cls": "",
+      "rect": {
+        "x": 0,
+        "y": 1501,
+        "w": 1440,
+        "h": 836
+      },
+      "bg": "rgb(235, 228, 215)",
+      "headings": [
+        {
+          "tag": "H2",
+          "text": "Você responde. A Runa planeja.",
+          "rect": {
+            "x": 380,
+            "y": 1704,
+            "w": 680,
+            "h": 130
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Nicho",
+          "rect": {
+            "x": 167,
+            "y": 2078,
+            "w": 170,
+            "h": 32
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Público",
+          "rect": {
+            "x": 401,
+            "y": 2078,
+            "w": 170,
+            "h": 32
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Dores",
+          "rect": {
+            "x": 635,
+            "y": 2078,
+            "w": 170,
+            "h": 32
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Objetivo",
+          "rect": {
+            "x": 869,
+            "y": 2078,
+            "w": 170,
+            "h": 32
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Tom de voz",
+          "rect": {
+            "x": 1103,
+            "y": 2078,
+            "w": 170,
+            "h": 32
+          }
+        }
+      ]
+    },
+    {
+      "tag": "SECTION",
+      "id": "",
+      "cls": "",
+      "rect": {
+        "x": 0,
+        "y": 2337,
+        "w": 1440,
+        "h": 904
+      },
+      "bg": "rgb(22, 20, 19)",
+      "headings": [
+        {
+          "tag": "H2",
+          "text": "Dois especialistas no seu planejamento.",
+          "rect": {
+            "x": 370,
+            "y": 2544,
+            "w": 700,
+            "h": 130
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Diretor Criativo",
+          "rect": {
+            "x": 366,
+            "y": 2864,
+            "w": 168,
+            "h": 33
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Arquiteto Editorial",
+          "rect": {
+            "x": 828,
+            "y": 2864,
+            "w": 200,
+            "h": 33
+          }
+        }
+      ]
+    },
+    {
+      "tag": "SECTION",
+      "id": "presets",
+      "cls": "",
+      "rect": {
+        "x": 0,
+        "y": 3242,
+        "w": 1440,
+        "h": 1040
+      },
+      "bg": "rgb(245, 240, 230)",
+      "headings": [
+        {
+          "tag": "H2",
+          "text": "Um clique, outra identidade.",
+          "rect": {
+            "x": 390,
+            "y": 3448,
+            "w": 660,
+            "h": 130
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "MINIMAL SAND",
+          "rect": {
+            "x": 397,
+            "y": 3855,
+            "w": 233,
+            "h": 26
+          }
+        }
+      ]
+    },
+    {
+      "tag": "SECTION",
+      "id": "recursos",
+      "cls": "",
+      "rect": {
+        "x": 0,
+        "y": 4282,
+        "w": 1440,
+        "h": 1002
+      },
+      "bg": "rgb(250, 247, 242)",
+      "headings": [
+        {
+          "tag": "H2",
+          "text": "Reels, carrossel, post e stories. Tudo na mesma linha.",
+          "rect": {
+            "x": 360,
+            "y": 4489,
+            "w": 720,
+            "h": 194
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Reels",
+          "rect": {
+            "x": 189,
+            "y": 4931,
+            "w": 207,
+            "h": 33
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Carrossel",
+          "rect": {
+            "x": 474,
+            "y": 4931,
+            "w": 207,
+            "h": 33
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Posts e memes",
+          "rect": {
+            "x": 759,
+            "y": 4931,
+            "w": 207,
+            "h": 33
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Stories",
+          "rect": {
+            "x": 1044,
+            "y": 4931,
+            "w": 207,
+            "h": 33
+          }
+        }
+      ]
+    },
+    {
+      "tag": "SECTION",
+      "id": "planos",
+      "cls": "",
+      "rect": {
+        "x": 0,
+        "y": 5284,
+        "w": 1440,
+        "h": 1719
+      },
+      "bg": "rgb(245, 240, 230)",
+      "headings": [
+        {
+          "tag": "H2",
+          "text": "Escolha o plano do seu tamanho.",
+          "rect": {
+            "x": 380,
+            "y": 5495,
+            "w": 680,
+            "h": 130
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Essencial",
+          "rect": {
+            "x": 195,
+            "y": 5904,
+            "w": 289,
+            "h": 42
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Estrategista",
+          "rect": {
+            "x": 577,
+            "y": 5905,
+            "w": 287,
+            "h": 42
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Agência",
+          "rect": {
+            "x": 956,
+            "y": 5904,
+            "w": 289,
+            "h": 42
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Quer testar antes?",
+          "rect": {
+            "x": 193,
+            "y": 6683,
+            "w": 680,
+            "h": 33
+          }
+        }
+      ]
+    },
+    {
+      "tag": "SECTION",
+      "id": "",
+      "cls": "",
+      "rect": {
+        "x": 0,
+        "y": 7003,
+        "w": 1440,
+        "h": 770
+      },
+      "bg": "rgb(22, 20, 19)",
+      "headings": [
+        {
+          "tag": "H2",
+          "text": "Com a Runa, você não precisa usar várias IAs para fazer seu planejamento e ainda ter que organizar depois.",
+          "rect": {
+            "x": 260,
+            "y": 7220,
+            "w": 920,
+            "h": 276
+          }
+        }
+      ]
+    },
+    {
+      "tag": "SECTION",
+      "id": "",
+      "cls": "",
+      "rect": {
+        "x": 0,
+        "y": 7773,
+        "w": 1440,
+        "h": 1029
+      },
+      "bg": "rgb(235, 228, 215)",
+      "headings": [
+        {
+          "tag": "H2",
+          "text": "Quem usa, entrega diferente.",
+          "rect": {
+            "x": 410,
+            "y": 7976,
+            "w": 620,
+            "h": 112
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Entrega comum",
+          "rect": {
+            "x": 265,
+            "y": 8289,
+            "w": 409,
+            "h": 36
+          }
+        },
+        {
+          "tag": "H3",
+          "text": "Com o Dossiê Runa",
+          "rect": {
+            "x": 767,
+            "y": 8290,
+            "w": 407,
+            "h": 36
+          }
+        }
+      ]
+    },
+    {
+      "tag": "SECTION",
+      "id": "faq",
+      "cls": "",
+      "rect": {
+        "x": 0,
+        "y": 8802,
+        "w": 1440,
+        "h": 904
+      },
+      "bg": "rgb(245, 240, 230)",
+      "headings": [
+        {
+          "tag": "H2",
+          "text": "Perguntas que importam.",
+          "rect": {
+            "x": 360,
+            "y": 9004,
+            "w": 720,
+            "h": 78
+          }
+        }
+      ]
+    },
+    {
+      "tag": "SECTION",
+      "id": "",
+      "cls": "",
+      "rect": {
+        "x": 0,
+        "y": 9706,
+        "w": 1440,
+        "h": 799
+      },
+      "bg": "rgb(22, 20, 19)",
+      "headings": [
+        {
+          "tag": "H2",
+          "text": "Pare de entregar lista. Entregue estratégia.",
+          "rect": {
+            "x": 310,
+            "y": 9944,
+            "w": 820,
+            "h": 173
+          }
+        }
+      ]
+    },
+    {
+      "tag": "FOOTER",
+      "id": "",
+      "cls": "",
+      "rect": {
+        "x": 0,
+        "y": 10505,
+        "w": 1440,
+        "h": 123
+      },
+      "bg": "rgb(22, 20, 19)",
+      "headings": []
+    }
+  ],
+  "allText": [
+    "PLANEJAMENTO EDITORIAL",
+    "COMO FUNCIONA",
+    "PRESETS",
+    "FORMATOS",
+    "PLANOS",
+    "FAQ",
+    "ENTRAR",
+    "PARA SOCIAL MEDIAS E DESIGNERS",
+    "Planejamento editorial pronto em minutos.",
+    "Com cara de agência.",
+    "Responda 5 perguntas sobre o cliente. A Runa monta o cronograma, as legendas e os roteiros, e organiza tudo no Dossiê Runa — pronto para apresentar com seu layout e sua assinatura.",
+    "TESTAR GRÁTIS",
+    "Ver como funciona",
+    "Sem cartão de crédito. 1 planejamento completo por nossa conta.",
+    "USERUNA.COM · PRÉVIA",
+    "VER COMPLETO (50S)",
+    "SCROLL",
+    "COMO FUNCIONA",
+    "Você responde.",
+    "A Runa planeja.",
+    "Sem escrever prompt. Sem começar do zero.",
+    "01",
+    "Nicho",
+    "Em que mercado seu cliente atua?",
+    "02",
+    "Público",
+    "Quem ele quer atingir? O que essa pessoa deseja e teme?",
+    "03",
+    "Dores",
+    "Qual problema o conteúdo precisa resolver?",
+    "04",
+    "Objetivo",
+    "Alcance, autoridade ou venda? O que vamos medir?",
+    "05",
+    "Tom de voz",
+    "Como a marca fala?",
+    "OS DOIS ESPECIALISTAS",
+    "Dois especialistas",
+    "no seu planejamento.",
+    "Um cuida do impacto criativo e da direção de arte; o outro garante ordem, coerência e sequência editorial.",
+    "Diretor Criativo",
+    "CUIDA DO IMPACTO",
+    "Ganchos que seguram o scroll",
+    "Legendas que vendem sem parecer venda",
+    "Direção de arte para cada peça",
+    "CTA certo para cada etapa do funil",
+    "Arquiteto Editorial",
+    "CUIDA DA ORGANIZAÇÃO",
+    "Ordem e hierarquia do conteúdo",
+    "Sequência clara de publicações",
+    "Coerência entre formatos e plataformas",
+    "Jornada que constrói autoridade",
+    "IDENTIDADE VISUAL EM 1 CLIQUE",
+    "Um clique,",
+    "outra identidade.",
+    "Troque o preset e fonte, cores e layout mudam juntos. Sem refazer nada. Veja 5 dos 12+ presets disponíveis na plataforma.",
+    "CLASSIC GOLD",
+    "DARK ONYX",
+    "MODERN OBSIDIAN",
+    "LUXURY CREAM",
+    "MINIMAL SAND",
+    "ESTILO MINIMALISTA",
+    "MINIMAL SAND",
+    "Tons terrosos e tipografia limpa. Para marcas de bem-estar, arquitetura e design sustentável.",
+    "MINIMAL · SESSÃO 05",
+    "ARQUITETURA · BEM-ESTAR · ESSÊNCIA",
+    "ESTILO MINIMALISTA",
+    "TIPOGRAFIA LIMPA E BEM ESPAÇADA",
+    "ESTILO MINIMALISTA",
+    "PALETA PRONTA PARA O CLIENTE",
+    "FORMATOS",
+    "Reels, carrossel, post e stories.",
+    "Tudo na mesma linha.",
+    "Cada peça sai alinhada à mesma estratégia e pronta para passar direto para o design ou gravação.",
+    "VÍDEO",
+    "Reels",
+    "Gancho de 3 segundos, cenas numeradas, CTA e sugestão de áudio.",
+    "GANCHO 3S",
+    "CENAS",
+    "CTA",
+    "ÁUDIO",
+    "CARROSSEL",
+    "Carrossel",
+    "Briefing tela a tela, com texto, direção de arte e hierarquia.",
+    "TELA A TELA",
+    "TEXTO",
+    "DIREÇÃO DE ARTE",
+    "HIERARQUIA",
+    "POST",
+    "Posts e memes",
+    "Composição, copy e paleta prontos para a criação.",
+    "COMPOSIÇÃO",
+    "COPY",
+    "PALETA",
+    "FORMATO",
+    "STORIES",
+    "Stories",
+    "Sequências de 3 a 5, com narrativa, CTA e horário sugerido.",
+    "3 A 5 STORIES",
+    "NARRATIVA",
+    "CTA",
+    "HORÁRIO",
+    "PLANOS",
+    "Escolha o plano",
+    "do seu tamanho.",
+    "Para social medias, designers e agências. Alterne entre mensal e anual para ver os valores com parcelamento em até 12x.",
+    "MENSAL",
+    "ANUAL",
+    "-19%",
+    "1 A 3 CLIENTES",
+    "Essencial",
+    "Para quem atende de 1 a 3 clientes.",
+    "R$",
+    "47",
+    "/mês",
+    "10 planejamentos por mês",
+    "Até 3 clientes salvos",
+    "5 presets de identidade visual",
+    "Dossiê Runa em PDF sem o selo da Runa",
+    "Suporte por e-mail",
+    "COMEÇAR NO ESSENCIAL",
+    "MAIS ESCOLHIDO",
+    "4 A 15 CLIENTES",
+    "Estrategista",
+    "Para quem atende de 4 a 15 clientes.",
+    "R$",
+    "97",
+    "/mês",
+    "Planejamentos ilimitados",
+    "Edição com IA bloco a bloco",
+    "Até 15 clientes salvos, com paleta, logo e assinaturas de cada um",
+    "Link para o cliente aprovar a pauta com 1 clique, sem login",
+    "Modo para apresentar o diagnóstico em reunião de venda",
+    "Dossiê Runa em versão para celular e teleprompter para Reels",
+    "12+ presets, sua própria marca d'água e assinatura de Designer, Social Media e Agência",
+    "ASSINAR ESTRATEGISTA",
+    "AGÊNCIAS E CONSULTORIAS",
+    "Agência",
+    "Para agências e consultorias.",
+    "R$",
+    "197",
+    "/mês",
+    "Tudo do Estrategista, sem limites",
+    "Clientes e projetos ilimitados",
+    "White-label: Dossiê Runa e link de aprovação com a sua marca",
+    "Exportação para CSV e Notion",
+    "Suporte prioritário por WhatsApp",
+    "ASSINAR AGÊNCIA",
+    "TESTE GRÁTIS · R$ 0",
+    "SEM CARTÃO DE CRÉDITO",
+    "Quer testar antes?",
+    "Crie sua conta grátis e gere 1 planejamento completo no Dossiê Runa, com 1 cliente salvo e exportação em PDF (com selo discreto \"Produzido com Runa\"). Sem cartão.",
+    "TESTAR GRÁTIS →",
+    "Anual: Essencial R$ 468/ano (12x de R$ 39) · Estrategista R$ 948/ano (12x de R$ 79) · Agência R$ 1.908/ano (12x de R$ 159).",
+    "7 dias de garantia. Cancele quando quiser.",
+    "RUNA",
+    "Com a Runa, você não precisa",
+    "usar várias IAs para fazer seu",
+    "planejamento e ainda ter que organizar depois.",
+    "Aqui seu conteúdo já sai pronto pra aprovação do seu cliente e designer, com estratégia, criativos e tudo alinhado.",
+    "PLANEJE · CRIE · APROVE · PUBLIQUE — TUDO EM UM SÓ LUGAR.",
+    "ANTES E DEPOIS",
+    "Quem usa,",
+    "entrega diferente.",
+    "A diferença entre enviar uma lista de pautas e apresentar um Dossiê Runa com cara de agência.",
+    "ANTES",
+    "Entrega comum",
+    "Lista de ideias soltas em documento de texto ou planilha sem contexto",
+    "Horas perdidas escrevendo prompts técnicos e ajustando copy manualmente",
+    "Briefing confuso para o designer, sem direção de arte nem hierarquia clara",
+    "Aprovação arrastada no WhatsApp, com o cliente questionando o valor do serviço",
+    "Identidade visual improvisada a cada cliente novo",
+    "DEPOIS",
+    "Com o Dossiê Runa",
+    "Dossiê Runa completo: estratégia, cronograma, roteiros, legendas e direção de arte",
+    "5 respostas objetivas sobre o cliente e o planejamento inteiro pronto em minutos",
+    "Briefing tela a tela para carrossel, cenas numeradas de Reels e paleta definida para o designer",
+    "Apresentação clara que o cliente entende, aprova com 1 clique e valoriza",
+    "Preset visual salvo por cliente, com sua própria marca d'água e assinaturas",
+    "DÚVIDAS FREQUENTES",
+    "Perguntas que importam.",
+    "Preciso saber usar IA?",
+    "Meus dados e os dos meus clientes estão seguros?",
+    "Posso colocar minha marca no documento?",
+    "Qual a diferença para geradores de post?",
+    "Funciona para qualquer nicho?",
+    "Posso trocar o preset depois?",
+    "COMECE HOJE",
+    "Pare de entregar lista.",
+    "Entregue estratégia.",
+    "Seu próximo planejamento pode mudar como o cliente enxerga o seu trabalho.",
+    "TESTAR GRÁTIS",
+    "Sem cartão de crédito",
+    "1 planejamento completo",
+    "Dossiê Runa incluso",
+    "PRIVACIDADE",
+    "TERMOS DE USO",
+    "CONTATO",
+    "© 2026 RUNA. TODOS OS DIREITOS RESERVADOS."
+  ],
+  "fixedOrSticky": [
+    {
+      "tag": "svg",
+      "cls": "",
+      "pos": "fixed",
+      "rect": {
+        "x": 0,
+        "y": 4777,
+        "w": 1440,
+        "h": 900
+      }
+    },
+    {
+      "tag": "NAV",
+      "cls": "runa-nav",
+      "pos": "fixed",
+      "rect": {
+        "x": 0,
+        "y": 4777,
+        "w": 1440,
+        "h": 72
+      }
+    }
+  ],
+  "media": [
+    {
+      "tag": "svg",
+      "src": "",
+      "alt": "",
+      "cls": "",
+      "rect": {
+        "x": 0,
+        "y": 4777,
+        "w": 1440,
+        "h": 900
+      }
+    },
+    {
+      "tag": "svg",
+      "src": "",
+      "alt": "",
+      "cls": "",
+      "rect": {
+        "x": 664,
+        "y": 120,
+        "w": 113,
+        "h": 64
+      }
+    },
+    {
+      "tag": "VIDEO",
+      "src": null,
+      "alt": "",
+      "cls": "",
+      "rect": {
+        "x": 306,
+        "y": 919,
+        "w": 828,
+        "h": 466
+      }
+    }
+  ]
+}
